@@ -7,10 +7,16 @@ distributed copy carries a build marker.
 
 # Carpe Diem for Windows — standalone app
 
-**Build 1090, 12 November 2026.** The About panel in the app ends with
-"Build 1090 · 528171090".
+**Build 1091, 14 November 2026.** The About panel in the app ends with
+"Build 1091 · 528171091".
 
-## New in build 1090
+## New in build 1091
+
+The Library's Thread shows its needle points again: the knots on the golden thread beside the books' spines grow in
+and shine, with their twinkles, as they were made to. The way build 1070 rests what cannot be seen had held them at
+nothing before they could appear; a part of no size is now judged by the place of the part around it.
+
+## Earlier, in build 1090
 
 No change in this edition's pages: build 1090 brings the demonstrations up to date with builds 1082 to 1089, and in
 their Guidebook places the Projects chapter in Your projects (it had fallen into a tenth section of its own).
