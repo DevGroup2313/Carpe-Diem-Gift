@@ -7,11 +7,17 @@ distributed copy carries a build marker.
 
 # Carpe Diem for Mac
 
-**Build 1092, 28 November 2026.** The About panel in the app ends with
-"Build 1092 · 528171092". Finder's Get Info on the app shows
-version 1092.
+**Build 1093, 28 November 2026.** The About panel in the app ends with
+"Build 1093 · 528171093". Finder's Get Info on the app shows
+version 1093.
 
-## New in build 1092
+## New in build 1093
+
+Four new sticky note papers, the wisteria shades the family's notes now share: Hydrangea, Orchid, Lilac grey and
+Wisteria, each with its own deep night. Primrose keeps its pastel yellow by day and turns a champagne taupe by night
+in place of the olive bronze. The six papers you know are otherwise as they were.
+
+## Earlier, in build 1092
 
 The Schedae panel's Tabula and Imago keys are their own size again, as in Magister's dock: two small stones side by
 side at the head of the panel, no longer stretched across it.

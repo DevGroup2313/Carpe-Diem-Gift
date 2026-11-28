@@ -8,9 +8,9 @@ distributed copy carries a build marker.
 CARPE DIEM FOR THE FIRE TABLET
 ==============================
 
-Build 1092, 28 November 2026. The About panel inside the app ends with
-"Build 1092 · 528171092".
-The app's own version is 1092 too; Android usually shows it on the
+Build 1093, 28 November 2026. The About panel inside the app ends with
+"Build 1093 · 528171093".
+The app's own version is 1093 too; Android usually shows it on the
 app's information page (on a Fire tablet: Settings, then Apps &
 Notifications).
 
@@ -22,7 +22,13 @@ whenever something in it can make use of a connection. It needs no app
 store, no account and no browser.
 
 
-NEW IN BUILD 1092
+NEW IN BUILD 1093
+  Four new sticky note papers, the wisteria shades the family's notes now share: Hydrangea, Orchid, Lilac grey and
+  Wisteria, each with its own deep night. Primrose keeps its pastel yellow by day and turns a champagne taupe by night
+  in place of the olive bronze. The six papers you know are otherwise as they were.
+
+
+EARLIER, IN BUILD 1092
   The Schedae panel's Tabula and Imago keys are their own size again, as in Magister's dock: two small stones side by
   side at the head of the panel, no longer stretched across it.
 
