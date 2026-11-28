@@ -7,10 +7,15 @@ distributed copy carries a build marker.
 
 # Carpe Diem for Windows — standalone app
 
-**Build 1091, 14 November 2026.** The About panel in the app ends with
-"Build 1091 · 528171091".
+**Build 1092, 28 November 2026.** The About panel in the app ends with
+"Build 1092 · 528171092".
 
-## New in build 1091
+## New in build 1092
+
+The Schedae panel's Tabula and Imago keys are their own size again, as in Magister's dock: two small stones side by
+side at the head of the panel, no longer stretched across it.
+
+## Earlier, in build 1091
 
 The Library's Thread shows its needle points again: the knots on the golden thread beside the books' spines grow in
 and shine, with their twinkles, as they were made to. The way build 1070 rests what cannot be seen had held them at

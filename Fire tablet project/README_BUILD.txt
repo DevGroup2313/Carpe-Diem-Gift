@@ -8,9 +8,9 @@ distributed copy carries a build marker.
 CARPE DIEM FOR THE FIRE TABLET
 ==============================
 
-Build 1091, 14 November 2026. The About panel inside the app ends with
-"Build 1091 · 528171091".
-The app's own version is 1091 too; Android usually shows it on the
+Build 1092, 28 November 2026. The About panel inside the app ends with
+"Build 1092 · 528171092".
+The app's own version is 1092 too; Android usually shows it on the
 app's information page (on a Fire tablet: Settings, then Apps &
 Notifications).
 
@@ -22,7 +22,12 @@ whenever something in it can make use of a connection. It needs no app
 store, no account and no browser.
 
 
-NEW IN BUILD 1091
+NEW IN BUILD 1092
+  The Schedae panel's Tabula and Imago keys are their own size again, as in Magister's dock: two small stones side by
+  side at the head of the panel, no longer stretched across it.
+
+
+EARLIER, IN BUILD 1091
   The Library's Thread shows its needle points again: the knots on the golden thread beside the books' spines grow in
   and shine, with their twinkles, as they were made to. The way build 1070 rests what cannot be seen had held them at
   nothing before they could appear; a part of no size is now judged by the place of the part around it.
