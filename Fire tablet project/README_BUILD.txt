@@ -8,9 +8,9 @@ distributed copy carries a build marker.
 CARPE DIEM FOR THE FIRE TABLET
 ==============================
 
-Build 1094, 3 December 2026. The About panel inside the app ends with
-"Build 1094 · 528171094".
-The app's own version is 1094 too; Android usually shows it on the
+Build 1095, 3 December 2026. The About panel inside the app ends with
+"Build 1095 · 528171095".
+The app's own version is 1095 too; Android usually shows it on the
 app's information page (on a Fire tablet: Settings, then Apps &
 Notifications).
 
@@ -22,7 +22,18 @@ whenever something in it can make use of a connection. It needs no app
 store, no account and no browser.
 
 
-NEW IN BUILD 1094
+NEW IN BUILD 1095
+  Vesta. The Focus page is now Vesta, made as Ingenium's Vesta in Carpe Diem's own colours. It opens on a head of
+  stepping stones across still water, drawn in 3D: the stones are the steps of your task, the stone in the light is the
+  step to do, and a stone pressed makes the water answer, with the sound of a stone meeting water when Carpe Diem's
+  sounds are on. By day a morning sky over a blue lake, by night a sky full of stars and northern lights. Below the head
+  the page is in four parts (Today, Work, Calm and Supports) under four raised card tabs, each saying what stands in it
+  now. The side bar's keys now lie flat at rest in every look, as Ingenium's and Phaistos's rows do: a soft tint and a
+  slight lift under the pointer, the chosen page marked by its colour. The Quiet Screen's side key shows a dove, as in
+  Ingenium. Pressing the day and night key on another page no longer brings Home's seal and title onto it.
+
+
+EARLIER, IN BUILD 1094
   The sticky notes as Ingenium's. As you write near a note's foot, the note scrolls so the line you are on stands a
   little above the middle, with room below it; a note you have resized keeps your size. The note's menu, the right-click
   menu and the Status menu are one raised card whose rows rise under the pointer, the paper swatches stand up by day and
