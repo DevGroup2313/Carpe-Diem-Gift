@@ -7,10 +7,18 @@ distributed copy carries a build marker.
 
 # Carpe Diem for Windows — standalone app
 
-**Build 1093, 28 November 2026.** The About panel in the app ends with
-"Build 1093 · 528171093".
+**Build 1094, 3 December 2026.** The About panel in the app ends with
+"Build 1094 · 528171094".
 
-## New in build 1093
+## New in build 1094
+
+The sticky notes as Ingenium's. As you write near a note's foot, the note scrolls so the line you are on stands a
+little above the middle, with room below it; a note you have resized keeps your size. The note's menu, the right-click
+menu and the Status menu are one raised card whose rows rise under the pointer, the paper swatches stand up by day and
+by night, and the notes in the Schedae panel pop out under the pointer. The thoughts panel and the support module are
+Ingenium 8.30's own, so the 💭 panel, the Inbox and Break it down are the same in both apps.
+
+## Earlier, in build 1093
 
 Four new sticky note papers, the wisteria shades the family's notes now share: Hydrangea, Orchid, Lilac grey and
 Wisteria, each with its own deep night. Primrose keeps its pastel yellow by day and turns a champagne taupe by night
