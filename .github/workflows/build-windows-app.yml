@@ -65,6 +65,15 @@ jobs:
           python -c "import carpe_diem_app as a; r = a.read_clipboard(); print(r); assert 'copied outside the app' in r['text']"
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
+      - name: Keep a backup as the page does
+        # build 1074: the page's Backup sheet hands the app a backup in pieces of 768 KB; the app keeps it in Documents
+        # (the folder Windows names, which OneDrive may have moved), Carpe Diem, Backups, or in a cloud folder it finds,
+        # and gives it its name only when its last piece is on the disk. Checked with the program itself, on real Windows.
+        run: |
+          Set-Location $env:PROJ
+          python "$env:GITHUB_WORKSPACE\.github\test-files\t_backup_host.py" carpe_diem_app.py
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
       - name: Build Carpe Diem.exe
         run: |
           Set-Location $env:PROJ
@@ -93,7 +102,11 @@ jobs:
             "Screenshot taken."
           } catch { "No screenshot: $($_.Exception.Message)" }
           $alive = -not $p.HasExited
-          if ($alive) { "Still running after 30 seconds."; Stop-Process -Id $p.Id -Force } else { "EXITED EARLY with code $($p.ExitCode)" }
+          if ($alive) { "Still running after 30 seconds." } else { "EXITED EARLY with code $($p.ExitCode)" }
+          # the single file starts a second process of the same name: every Carpe Diem process is stopped, so the
+          # next step does not find a copy already open (build 1063 opens one copy at a time)
+          Get-Process -Name 'Carpe Diem' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 2
           "--- what the app recorded ---"
           if (Test-Path carpe_diem_crash.log) { Get-Content carpe_diem_crash.log } else { "(nothing)" }
           if ((Test-Path carpe_diem_crash.log) -and (Select-String -Path carpe_diem_crash.log -Pattern "Traceback" -Quiet)) { Write-Error "A fault was recorded."; exit 1 }
@@ -127,7 +140,9 @@ jobs:
           $p = Start-Process -FilePath ".\Carpe Diem.exe" -PassThru
           Start-Sleep -Seconds 25
           $alive = -not $p.HasExited
-          if ($alive) { "Still running after 25 seconds."; Stop-Process -Id $p.Id -Force } else { "EXITED EARLY with code $($p.ExitCode)" }
+          if ($alive) { "Still running after 25 seconds." } else { "EXITED EARLY with code $($p.ExitCode)" }
+          Get-Process -Name 'Carpe Diem' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 2
           "--- what the app recorded ---"
           if (Test-Path carpe_diem_crash.log) { Get-Content carpe_diem_crash.log } else { "(nothing)" }
           if ((Test-Path carpe_diem_crash.log) -and (Select-String -Path carpe_diem_crash.log -Pattern "Traceback" -Quiet)) { Write-Error "A fault was recorded."; exit 1 }
@@ -149,6 +164,7 @@ jobs:
 
       - name: Install, open, and uninstall it, as a person would
         run: |
+          Get-Process -Name 'Carpe Diem' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
           $setup = "$env:GITHUB_WORKSPACE\out\$env:SETUP_NAME"
           $app = Join-Path $env:LOCALAPPDATA "Programs\Carpe Diem"
           $store = Join-Path $env:LOCALAPPDATA "CarpeDiem\storage"
@@ -162,12 +178,148 @@ jobs:
           "Desktop shortcut: $(Test-Path (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Carpe Diem.lnk'))"
           $bk = Get-ChildItem (Join-Path $env:LOCALAPPDATA "CarpeDiem\backups") -Directory -ErrorAction SilentlyContinue
           "safety copies before install: $(@($bk).Count)"
+          # build 1063: the five rooms in the Start menu, each opening in a window of its own
+          foreach ($r in 'Tabula','Abacus','Imago','Scriba','Fontes') {
+            $rl = Join-Path ([Environment]::GetFolderPath('Programs')) "$r.lnk"
+            if (-not (Test-Path $rl)) { Write-Error "The Start menu has no shortcut for $r"; exit 1 }
+          }
+          "Start menu: Carpe Diem and its five rooms."
+          # build 1073: each room's shortcut carries the room's own icon, installed beside the program
+          $sh = New-Object -ComObject WScript.Shell
+          foreach ($r in @(@('Tabula', 'tabula'), @('Abacus', 'abacus'), @('Imago', 'slides'), @('Scriba', 'scriba'), @('Fontes', 'fontes'))) {
+            $icon = $sh.CreateShortcut((Join-Path ([Environment]::GetFolderPath('Programs')) "$($r[0]).lnk")).IconLocation
+            "$($r[0]): $icon"
+            if ($icon -notlike "*\rooms\$($r[1]).ico*") { Write-Error "$($r[0])'s shortcut does not carry its own icon."; exit 1 }
+            if (-not (Test-Path "$app\rooms\$($r[1]).ico")) { Write-Error "$($r[1]).ico was not installed."; exit 1 }
+          }
+          "Each room's shortcut carries its own icon."
           $p = Start-Process -FilePath "$app\Carpe Diem.exe" -PassThru
           Start-Sleep -Seconds 25
           $alive = -not $p.HasExited
-          if ($alive) { "The installed Carpe Diem is running."; Stop-Process -Id $p.Id -Force } else { "EXITED EARLY with code $($p.ExitCode)" }
-          if (Test-Path "$app\carpe_diem_crash.log") { Get-Content "$app\carpe_diem_crash.log" }
-          if (-not $alive) { exit 1 }
+          if (-not $alive) { "EXITED EARLY with code $($p.ExitCode)"; if (Test-Path "$app\carpe_diem_crash.log") { Get-Content "$app\carpe_diem_crash.log" }; exit 1 }
+          "The installed Carpe Diem is running."
+          # build 1065: on Windows the window reads its page from the installed file (no address serves it, so no
+          # cache of an address can hold an earlier build); the installed page is this build's, and the program noted
+          # this build's first start, when it empties the web view's cache of pages
+          $want = ((Select-String -Path "$env:PROJ\BUILD_INFO.txt" -Pattern '^Pass:').Line -replace '[^0-9]', '')
+          $page = Get-ChildItem -Path $app -Recurse -Filter 'carpe_diem.html' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $page) { Write-Error "The installed program has no page."; exit 1 }
+          if (-not (Select-String -Path $page.FullName -Pattern ('pass:"' + $want + '"') -SimpleMatch -Quiet)) { Write-Error "The installed page is not build $want."; exit 1 }
+          $noted = Get-Content (Join-Path $env:LOCALAPPDATA "CarpeDiem\page_build.txt") -ErrorAction SilentlyContinue
+          "The build the program noted: $noted"
+          if ("$noted" -notmatch ('^' + $want + ' ')) { Write-Error "The program did not note build $want's first start."; exit 1 }
+          "The installed page is build $want, read from the installed file."
+          # one copy at a time: a second start, here asking for Tabula, hands the room to the open copy and ends at once
+          $q = Start-Process -FilePath "$app\Carpe Diem.exe" -ArgumentList '--room','tabula' -PassThru
+          if (-not $q.WaitForExit(40000)) { Stop-Process -Id $q.Id -Force; Write-Error "A second start did not end: two copies would be open."; exit 1 }
+          $n = @(Get-Process -Name 'Carpe Diem' -ErrorAction SilentlyContinue).Count
+          "Copies of Carpe Diem running after a second start: $n"
+          if ($n -ne 1) { Write-Error "Expected one copy of Carpe Diem, found $n."; exit 1 }
+          $seen = $false
+          for ($k = 0; $k -lt 60 -and -not $seen; $k++) { Start-Sleep -Seconds 1; $seen = [bool](Select-String -Path "$app\carpe_diem_crash.log" -Pattern "room tabula asked by a shortcut" -Quiet -ErrorAction SilentlyContinue) }
+          "Room request left for the open copy: $(Test-Path (Join-Path $env:LOCALAPPDATA 'CarpeDiem\open-room.txt')) (it is taken away once read)"
+          Get-Process -Name 'Carpe Diem' -ErrorAction SilentlyContinue | ForEach-Object { "Open copy $($_.Id): window answering: $($_.Responding); title: '$($_.MainWindowTitle)'; threads: $($_.Threads.Count)" }
+          if (Test-Path "$app\carpe_diem_crash.log") { Get-Content "$app\carpe_diem_crash.log" | Select-String -Pattern "room|copy|care|windows" | ForEach-Object { $_.Line } } else { "(no record beside the program)" }
+          if (-not (Select-String -Path "$app\carpe_diem_crash.log" -Pattern "room tabula asked by a shortcut: opened" -Quiet -ErrorAction SilentlyContinue)) { "--- the program's record ---"; Get-Content "$app\carpe_diem_crash.log" -ErrorAction SilentlyContinue | Select-Object -Last 60; Write-Error "Tabula's shortcut did not open its window in the open copy."; exit 1 }
+          "Tabula's shortcut opened Tabula's window in the open copy."
+          # build 1073: Tabula's window is Tabula's own on the taskbar: its own button, icon and name
+          $own = $false
+          for ($k = 0; $k -lt 30 -and -not $own; $k++) { Start-Sleep -Seconds 1; $own = [bool](Select-String -Path "$app\carpe_diem_crash.log" -Pattern "room tabula: a taskbar button of its own" -SimpleMatch -Quiet -ErrorAction SilentlyContinue) }
+          Get-Content "$app\carpe_diem_crash.log" -ErrorAction SilentlyContinue | Select-String -Pattern "taskbar|room window" | ForEach-Object { $_.Line }
+          if (-not $own) { "--- the program's record ---"; Get-Content "$app\carpe_diem_crash.log" -ErrorAction SilentlyContinue | Select-Object -Last 60; Write-Error "Tabula's window did not get a taskbar button of its own."; exit 1 }
+          "Tabula's window has a taskbar button of its own, with Tabula's icon."
+          # build 1065: a newer build started while an older one is open takes its place, and does not merely bring the
+          # older one forward (a portable copy can be started beside an installed one); the build noted as open is made
+          # an older one here
+          $first = @(Get-Process -Name 'Carpe Diem' -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id)
+          Set-Content -Path (Join-Path $env:LOCALAPPDATA "CarpeDiem\page_build.txt") -Value "1000 0" -NoNewline
+          $z = Start-Process -FilePath "$app\Carpe Diem.exe" -PassThru
+          Start-Sleep -Seconds 30
+          $now = @(Get-Process -Name 'Carpe Diem' -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id)
+          "Open before: $($first -join ', '); open after: $($now -join ', '); the newer start: $($z.Id)"
+          if ($z.HasExited) { Write-Error "The newer start ended instead of taking the older one's place."; exit 1 }
+          foreach ($f in $first) { if ($now -contains $f) { Write-Error "The older copy ($f) is still open."; exit 1 } }
+          Get-Content "$app\carpe_diem_crash.log" | Select-String -Pattern "another build|other build" | ForEach-Object { $_.Line }
+          if (-not (Select-String -Path "$app\carpe_diem_crash.log" -Pattern "the other build has closed" -SimpleMatch -Quiet)) { Write-Error "The record does not say the older copy closed."; exit 1 }
+          "A newer build took the older one's place."
+          # build 1072: Explorer's Open With offers Carpe Diem for .docx and .pdf; a file opened with it goes to Tabula,
+          # when it starts the app and, through a second start that hands it over, when the app is already open
+          $ow = @('.docx', '.pdf', '.txt', '.html', '.htm', '.md') | ForEach-Object { [bool]((Get-Item "HKCU:\Software\Classes\$_\OpenWithProgids" -ErrorAction SilentlyContinue).Property -contains 'CarpeDiem.Tabula') }
+          "Open With offers Carpe Diem for .docx, .pdf, .txt, .html, .htm and .md: $($ow -join ', ')"
+          if ($ow -contains $false) { Write-Error "The installer did not offer Carpe Diem under Open With."; exit 1 }
+          "Open With's command: $((Get-ItemProperty 'HKCU:\Software\Classes\CarpeDiem.Tabula\shell\open\command').'(default)')"
+          Stop-Process -Name 'Carpe Diem' -Force -ErrorAction SilentlyContinue
+          # the web view's helper processes outlive a forced stop for a few seconds and hold its storage; a start made
+          # before they end can wait on them without its page ever loading (a stop from outside, not a person's Quit)
+          for ($k = 0; $k -lt 30; $k++) { $h = @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like '*CarpeDiem*' }); if ($h.Count -eq 0) { break }; Start-Sleep -Seconds 1 }
+          "The web view's helpers still running after the stop: $($h.Count)"
+          $h | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+          Start-Sleep -Seconds 3
+          Remove-Item "$app\carpe_diem_crash.log" -ErrorAction SilentlyContinue
+          # the runs above were stopped from outside, which the app counts as endings that did not finish
+          Remove-Item (Join-Path $store "carpe_session.flag") -ErrorAction SilentlyContinue
+          $F = Join-Path $env:GITHUB_WORKSPACE ".github\test-files"
+          $o = Start-Process -FilePath "$app\Carpe Diem.exe" -ArgumentList ('"' + (Join-Path $F 'chapter.pdf') + '"') -PassThru
+          $ok = $false
+          for ($k = 0; $k -lt 150 -and -not $ok; $k++) { Start-Sleep -Seconds 1; $ok = [bool](Select-String -Path "$app\carpe_diem_crash.log" -Pattern "file: chapter.pdf opened" -SimpleMatch -Quiet -ErrorAction SilentlyContinue) }
+          Get-Content "$app\carpe_diem_crash.log" -ErrorAction SilentlyContinue | Select-String -Pattern "file" | ForEach-Object { $_.Line }
+          if (-not $ok) { "--- the program's record ---"; Get-Content "$app\carpe_diem_crash.log" -ErrorAction SilentlyContinue | Select-Object -Last 60; Write-Error "A PDF that started Carpe Diem did not open in Tabula."; exit 1 }
+          "A PDF that started Carpe Diem opened in Tabula."
+          $s = Start-Process -FilePath "$app\Carpe Diem.exe" -ArgumentList ('"' + (Join-Path $F 'chapter.docx') + '"') -PassThru
+          if (-not $s.WaitForExit(40000)) { Stop-Process -Id $s.Id -Force; Write-Error "A second start with a file did not end: two copies would be open."; exit 1 }
+          $ok = $false
+          for ($k = 0; $k -lt 60 -and -not $ok; $k++) { Start-Sleep -Seconds 1; $ok = [bool](Select-String -Path "$app\carpe_diem_crash.log" -Pattern "file: chapter.docx handed to Tabula" -SimpleMatch -Quiet -ErrorAction SilentlyContinue) }
+          Get-Content "$app\carpe_diem_crash.log" -ErrorAction SilentlyContinue | Select-String -Pattern "chapter.docx|second start" | ForEach-Object { $_.Line }
+          if (-not $ok) { "--- the program's record ---"; Get-Content "$app\carpe_diem_crash.log" -ErrorAction SilentlyContinue | Select-Object -Last 60; Write-Error "A Word file opened while Carpe Diem was open did not reach Tabula."; exit 1 }
+          "A Word file opened while Carpe Diem was open reached Tabula in the open copy."
+          # build 1073: Open With says Tabula, and Explorer's command opens the file in Tabula's own window
+          $cmd = (Get-ItemProperty 'HKCU:\Software\Classes\CarpeDiem.Tabula\shell\open\command').'(default)'
+          $nm = (Get-ItemProperty 'HKCU:\Software\Classes\CarpeDiem.Tabula\shell\open').FriendlyAppName
+          "Open With: $nm; command: $cmd"
+          if ($nm -ne 'Tabula' -or $cmd -notmatch '--room tabula') { Write-Error "Open With does not name Tabula or open its own window."; exit 1 }
+          $t = Start-Process -FilePath "$app\Carpe Diem.exe" -ArgumentList '--room', 'tabula', ('"' + (Join-Path $F 'chapter.pdf') + '"') -PassThru
+          if (-not $t.WaitForExit(40000)) { Stop-Process -Id $t.Id -Force; Write-Error "Open With's start did not end: two copies would be open."; exit 1 }
+          $ok = $false
+          for ($k = 0; $k -lt 90 -and -not $ok; $k++) { Start-Sleep -Seconds 1; $ok = [bool](Select-String -Path "$app\carpe_diem_crash.log" -Pattern "file: chapter.pdf handed to Tabula \(\d+ bytes\) in its own window" -Quiet -ErrorAction SilentlyContinue) }
+          Get-Content "$app\carpe_diem_crash.log" -ErrorAction SilentlyContinue | Select-String -Pattern "chapter.pdf|room tabula" | ForEach-Object { $_.Line }
+          if (-not $ok) { "--- the program's record ---"; Get-Content "$app\carpe_diem_crash.log" -ErrorAction SilentlyContinue | Select-Object -Last 60; Write-Error "A PDF opened with Tabula did not reach Tabula's own window."; exit 1 }
+          "A PDF opened with Tabula went to Tabula's own window."
+          if (Select-String -Path "$app\carpe_diem_crash.log" -Pattern "Traceback" -Quiet -ErrorAction SilentlyContinue) { Get-Content "$app\carpe_diem_crash.log"; Write-Error "A fault was recorded."; exit 1 }
+          # build 1073: a room's shortcut while Carpe Diem is closed: Carpe Diem starts, and the room opens in a window of its
+          # own, with its own taskbar button, as soon as Carpe Diem's page has loaded (from 1063 to 1072 it waited two minutes)
+          Stop-Process -Name 'Carpe Diem' -Force -ErrorAction SilentlyContinue
+          for ($k = 0; $k -lt 30; $k++) { $h = @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like '*CarpeDiem*' }); if ($h.Count -eq 0) { break }; Start-Sleep -Seconds 1 }
+          $h | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+          Start-Sleep -Seconds 3
+          Remove-Item "$app\carpe_diem_crash.log", (Join-Path $store "carpe_session.flag"), (Join-Path $store "carpe_room.flag") -ErrorAction SilentlyContinue
+          $t0 = Get-Date
+          $a = Start-Process -FilePath "$app\Carpe Diem.exe" -ArgumentList '--room', 'abacus' -PassThru
+          $ok = $false
+          for ($k = 0; $k -lt 120 -and -not $ok; $k++) { Start-Sleep -Seconds 1; $ok = [bool](Select-String -Path "$app\carpe_diem_crash.log" -Pattern "room abacus asked by a shortcut: opened in a window of its own" -SimpleMatch -Quiet -ErrorAction SilentlyContinue) }
+          $secs = [int]((Get-Date) - $t0).TotalSeconds
+          Get-Content "$app\carpe_diem_crash.log" -ErrorAction SilentlyContinue | Select-String -Pattern "room|taskbar" | ForEach-Object { $_.Line }
+          if (-not $ok) { "--- the program's record ---"; Get-Content "$app\carpe_diem_crash.log" -ErrorAction SilentlyContinue | Select-Object -Last 60; Write-Error "Abacus's shortcut did not open Abacus in its own window when Carpe Diem was closed."; exit 1 }
+          if ($secs -gt 75) { Write-Error "Abacus's shortcut took $secs seconds to open Abacus."; exit 1 }
+          $own = $false
+          for ($k = 0; $k -lt 30 -and -not $own; $k++) { Start-Sleep -Seconds 1; $own = [bool](Select-String -Path "$app\carpe_diem_crash.log" -Pattern "room abacus: a taskbar button of its own" -SimpleMatch -Quiet -ErrorAction SilentlyContinue) }
+          if (-not $own) { Write-Error "Abacus's window did not get a taskbar button of its own."; exit 1 }
+          "Abacus's shortcut started Carpe Diem and opened Abacus in its own window, with its own taskbar button, after $secs seconds."
+          if (Select-String -Path "$app\carpe_diem_crash.log" -Pattern "Traceback" -Quiet -ErrorAction SilentlyContinue) { Get-Content "$app\carpe_diem_crash.log"; Write-Error "A fault was recorded."; exit 1 }
+          # build 1088: a Markdown file opened with Tabula while Carpe Diem is closed (Open With's own command): Carpe Diem
+          # starts and Tabula's own window takes it (the first file it is given; a window already holding text asks first)
+          Stop-Process -Name 'Carpe Diem' -Force -ErrorAction SilentlyContinue
+          for ($k = 0; $k -lt 30; $k++) { $h = @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like '*CarpeDiem*' }); if ($h.Count -eq 0) { break }; Start-Sleep -Seconds 1 }
+          $h | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+          Start-Sleep -Seconds 3
+          Remove-Item "$app\carpe_diem_crash.log", (Join-Path $store "carpe_session.flag"), (Join-Path $store "carpe_room.flag") -ErrorAction SilentlyContinue
+          $md = Start-Process -FilePath "$app\Carpe Diem.exe" -ArgumentList '--room', 'tabula', ('"' + (Join-Path $F 'chapter.md') + '"') -PassThru
+          $ok = $false
+          for ($k = 0; $k -lt 150 -and -not $ok; $k++) { Start-Sleep -Seconds 1; $ok = [bool](Select-String -Path "$app\carpe_diem_crash.log" -Pattern "file: chapter.md handed to Tabula \(\d+ bytes\) in its own window" -Quiet -ErrorAction SilentlyContinue) }
+          Get-Content "$app\carpe_diem_crash.log" -ErrorAction SilentlyContinue | Select-String -Pattern "chapter.md|room tabula" | ForEach-Object { $_.Line }
+          if (-not $ok) { "--- the program's record ---"; Get-Content "$app\carpe_diem_crash.log" -ErrorAction SilentlyContinue | Select-Object -Last 60; Write-Error "A Markdown file opened with Tabula, Carpe Diem closed, did not reach Tabula's own window."; exit 1 }
+          "A Markdown file opened with Tabula, Carpe Diem closed, went to Tabula's own window."
+          if (Select-String -Path "$app\carpe_diem_crash.log" -Pattern "Traceback" -Quiet -ErrorAction SilentlyContinue) { Get-Content "$app\carpe_diem_crash.log"; Write-Error "A fault was recorded."; exit 1 }
+          Stop-Process -Name 'Carpe Diem' -Force -ErrorAction SilentlyContinue
           Start-Sleep -Seconds 2
           $u = Start-Process -FilePath "$app\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -PassThru -Wait
           # the uninstaller hands its work to a copy of itself, so wait until the program is gone
@@ -175,6 +327,9 @@ jobs:
           "uninstaller exit code: $($u.ExitCode)"
           if (Test-Path "$app\Carpe Diem.exe") { Write-Error "Uninstalling left the program behind."; exit 1 }
           if (-not (Test-Path (Join-Path $store "keep-me.txt"))) { Write-Error "Uninstalling touched the work folder."; exit 1 }
+          if (Test-Path "HKCU:\Software\Classes\CarpeDiem.Tabula") { Write-Error "Uninstalling left Open With's entry behind."; exit 1 }
+          if ((Get-Item "HKCU:\Software\Classes\.pdf\OpenWithProgids" -ErrorAction SilentlyContinue).Property -contains 'CarpeDiem.Tabula') { Write-Error "Uninstalling left Carpe Diem under Open With for .pdf."; exit 1 }
+          if ((Get-Item "HKCU:\Software\Classes\.md\OpenWithProgids" -ErrorAction SilentlyContinue).Property -contains 'CarpeDiem.Tabula') { Write-Error "Uninstalling left Carpe Diem under Open With for .md."; exit 1 }
           "Uninstalled cleanly; the work folder is untouched."
 
       - name: Keep the installer with this run
@@ -204,9 +359,11 @@ jobs:
           $tag = "carpe-diem-windows"
           $pass = ((Select-String -Path "$env:PROJ\BUILD_INFO.txt" -Pattern '^Pass:').Line -replace '[^0-9]', '')
           $notes = "Carpe Diem for Windows, build $pass. Built $((Get-Date).ToUniversalTime().ToString('dd MMMM yyyy, HH:mm')) UTC from branch $env:GITHUB_REF_NAME, commit $($env:GITHUB_SHA.Substring(0,7)). RECOMMENDED: download $env:SETUP_NAME and open it. It installs Carpe Diem for you only, with no administrator password, adds it to the Start menu (and the Desktop if you tick it), and should open sooner than the single file, because nothing is unpacked at each start. Python is not needed. If Windows SmartScreen says it protected your PC, choose More info, then Run anyway (the installer is not signed with a paid certificate). To remove it: Settings, Apps, Carpe Diem, Uninstall; your work stays. For a USB stick instead: Carpe-Diem-Windows.zip holds the portable Carpe Diem.exe. Both open the same work."
+          # build 1063: the same installer under a name that never changes, so a saved link always gives the newest
+          Copy-Item "out/$env:SETUP_NAME" "out/carpe-diem-windows-setup.exe" -Force
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload $tag Carpe-Diem-Windows.zip "out/$env:SETUP_NAME" --clobber
+            gh release upload $tag Carpe-Diem-Windows.zip "out/$env:SETUP_NAME" "out/carpe-diem-windows-setup.exe" --clobber
             gh release edit $tag --notes $notes
             # only this build's installer stays on the page, so there is one file to choose
             $names = gh release view $tag --json assets -q '.assets[].name'
@@ -215,5 +372,5 @@ jobs:
             }
             $global:LASTEXITCODE = 0   # tidying the page never fails the build
           } else {
-            gh release create $tag Carpe-Diem-Windows.zip "out/$env:SETUP_NAME" --target $env:GITHUB_SHA --title "Carpe Diem for Windows" --notes $notes
+            gh release create $tag Carpe-Diem-Windows.zip "out/$env:SETUP_NAME" "out/carpe-diem-windows-setup.exe" --target $env:GITHUB_SHA --title "Carpe Diem for Windows" --notes $notes
           }

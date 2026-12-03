@@ -1,16 +1,509 @@
 CARPE DIEM  |  Copyright (c) 2026 Yannie D. Forest. All rights reserved.
-NO LICENCE IS GRANTED. No copying, adaptation, redistribution, reverse
-engineering or commercial use without the author's written permission.
-See LICENCE.txt. Every distributed copy carries a build marker.
+The sole original work of Yannie D. Forest. NO LICENCE IS GRANTED: no
+right of use, access, copying, adaptation or distribution without the
+author's written, revocable permission. See LICENCE.txt. Every
+distributed copy carries a build marker.
 --------------------------------------------------------------------------
 
 # Carpe Diem for Mac
 
-**Build 1048, 9 October 2026.** The About panel in the app ends with
-"Build 2026-10-09 · 1048 · 528171048". Finder's Get Info on the app shows
-version 1048.
+**Build 1093, 28 November 2026.** The About panel in the app ends with
+"Build 1093 · 528171093". Finder's Get Info on the app shows
+version 1093.
 
-## New in build 1048
+## New in build 1093
+
+Four new sticky note papers, the wisteria shades the family's notes now share: Hydrangea, Orchid, Lilac grey and
+Wisteria, each with its own deep night. Primrose keeps its pastel yellow by day and turns a champagne taupe by night
+in place of the olive bronze. The six papers you know are otherwise as they were.
+
+## Earlier, in build 1092
+
+The Schedae panel's Tabula and Imago keys are their own size again, as in Magister's dock: two small stones side by
+side at the head of the panel, no longer stretched across it.
+
+## Earlier, in build 1091
+
+The Library's Thread shows its needle points again: the knots on the golden thread beside the books' spines grow in
+and shine, with their twinkles, as they were made to. The way build 1070 rests what cannot be seen had held them at
+nothing before they could appear; a part of no size is now judged by the place of the part around it.
+
+## Earlier, in build 1090
+
+No change in this edition's pages: build 1090 brings the demonstrations up to date with builds 1082 to 1089, and in
+their Guidebook places the Projects chapter in Your projects (it had fallen into a tenth section of its own).
+
+## Earlier, in build 1089
+
+The Guidebook and the tour, tidied. The Guidebook's chapters now stand in nine sections (Your day, Focus
+and small tools, Reading and study, Tutors and practice, Your projects, The five studios, Around the desk, Your
+copy of Carpe Diem, For the author), with a search field, a contents strip and a line saying how long each tour
+takes. Two notes on the look of the page are set aside, the Focus page has a chapter at last, and the chapters
+that described an earlier build are put right, in English and in French. The guided tour is short by default:
+71 of its 201 cards, about thirty-five minutes; the full tour starts from the Guidebook. A tour card no longer
+lands below the screen. The install kits are made even when Ubuntu's package server does not answer.
+
+## Earlier, in build 1088
+
+Tabula is offered under Open With on every device, for the files it reads. Until now the Mac and Windows apps
+offered it for Word and PDF files only. Now Tabula opens Word (.docx), PDF, plain text, web pages and Markdown,
+whose headings, lists and emphasis become Tabula's own; a kind it cannot read is refused in words. On a Mac,
+Tabula's own app is offered for the five kinds; on Windows, Explorer's Open With offers Tabula for .txt, .html,
+.htm and .md besides .docx and .pdf; on the Fire tablet, Open with and Share offer Carpe Diem, and shared words open
+as plain text; on an iPhone or iPad, "Open in Carpe Diem"; the installed web edition names the same kinds.
+Tested in Chromium, Safari's engine and Firefox with three stand-in hosts. Not tried on a Fire tablet, an iPhone
+or an iPad; .doc, RTF and OpenDocument files are not offered, because Tabula cannot read them yet.
+
+## Earlier, in build 1087
+
+The Writing Rooms, each with a face of its own. Proposal, Curriculum, Research Writing and the French Tutor
+opened in one shared frame and looked alike and flat. Each now has its medallion (a quill, a laurelled book, a compass
+rose, a fleur-de-lis), its colour (ink blue, oxblood, forest green, French blue), its Latin line (PROPOSITVM,
+CVRRICVLVM, ARS SCRIBENDI, LINGVA GALLICA) and its emblem faintly behind the page. Its doors are raised cards with a
+badge each, which lift under the pointer and come in one after another; the pages inside a room keep its face,
+smaller, and number their sections in Roman numerals. The French Tutor's modes, sets, score and question are drawn in
+the same hand, the question at full width, the answers lettered, a right answer marked with a tick and a wrong one
+with a cross. Night mode, folio mode, French, a phone's width and the reader's Motion and Depth settings are followed.
+What any page does is unchanged. Tested in Chromium, Safari's engine and Firefox: every door of every room opens its
+page, Back comes back, and the French Tutor marks, moves on, checks a typed answer and shows its tables.
+
+## Earlier, in build 1086
+
+A sign-in for Carpe Diem, as Ingenium has it, and what it keeps on this device sealed. The welcome card has a lock
+key at its top left: "Protect this copy with a sign-in" asks for a user name and a password of at least eight
+characters, shows the ten words of a recovery phrase to write down, and asks two of them back. Carpe Diem then seals
+what it keeps on the device with AES-256-GCM: the desk (planner, notes, proposals, curriculum, French tutor,
+settings), Fontes's sources, Abacus's workbooks, Imago's decks, Tabula's documents, Scriba's recordings with their
+sound and transcripts, the signatures, and the backups kept in the browser.
+
+From then on Carpe Diem opens to the sign-in, and nothing else of it runs until the password or the phrase opens the
+data key. A wrong password opens nothing and changes nothing. The lock key's sheet locks now, locks by itself after
+five minutes, a quarter of an hour, an hour or never, changes the password, shows the recovery phrase after the
+password, and turns the sign-in off, which opens everything again. Forgot your password? The phrase opens the copy
+and a new password is chosen. A backup holds the work opened, so it restores anywhere with its own passphrase; the
+sign-in's record never travels in one. The welcome card also gains "Open straight to Home from now on".
+
+Not yet sealed: the Forge's own stores. Tested in Chromium, Safari's engine and Firefox from a fresh copy: setting
+it up, every value sealed, a new window showing only the sign-in, a wrong and a right password, Lock now, the phrase
+and a new password, a backup, and turning it off.
+
+## Earlier, in build 1085
+
+Tabula keeps its paragraphs and bullet points in good order. Until now Tabula left lists, indents and new
+paragraphs to the browser's own editing, and the browsers make the same faults: a list made inside a paragraph (which
+also kept it from filling the page), text after a list run into that paragraph, a paragraph after a heading made as a
+different kind of block with no space after it, Increase Indent turning a paragraph into an italic grey quotation, Tab
+moving the caret out of the document and losing what was typed next, bullets taken off a list running its items into
+one paragraph, a nested list hung outside any item, and Backspace at the start of the first item doing nothing.
+
+Tabula now does these things itself. Bullets and Numbering go on and off paragraph by paragraph; Tab and Shift+Tab
+move an item in and out a level (Tab on the first item moves the whole list in, as in Word); within a line, Tab is a
+tab, at Word's half inch; in a table, Tab goes to the next cell and past the last cell adds a row. Increase and
+Decrease Indent are a real indent of half an inch. Enter on an empty item moves it out a level, and again ends the
+list; Backspace at the start of an item takes its bullet off. The Bullet and Numbering Libraries and the multilevel
+lists work as before. After every change Tabula checks the paragraphs around the caret and puts any stray structure
+back in order without losing a word, and a document made before this build is put in order when it opens (its
+paragraphs typed after a heading gain the space a paragraph has).
+
+Because the browser's undo cannot follow such changes, Tabula keeps its own history of the document: Undo and Redo,
+by the keys and by the buttons, a step for each change and for each pause in typing, up to 400 steps. In a document of
+about 100,000 words a list is made in under 10 ms and an Undo takes under half a second in the three engines tested.
+A Word file made from Tabula now carries tabs and indents (left, first line and hanging), and a Word file opened in
+Tabula brings its indents in.
+
+Tested by keyboard in Chromium, Safari's engine and Firefox: 19 cases of lists and paragraphs, 10 of the libraries,
+pasting, Word and a long document, and runs of 300 to 400 random keys and buttons, each checked for lost words and
+broken structure. Record corrected: the 1084 note says the French test passes in Firefox; it was run in Chromium and
+Safari's engine, and the Firefox run did not finish.
+
+## Earlier, in build 1084
+
+The five rooms speak French throughout. In French, Tabula's ribbon, its hover words and its File page, Abacus's
+ribbon and the bar at the foot of its sheet, Imago's hover words, Scriba's two tabs and the whole of Fontes's form
+are now French: 343 words and sentences in all, gathered from the rooms as you see them, tab by tab and menu by
+menu. Names that are not words of the language are left as they are: the fonts, Word, Excel, PowerPoint, BibTeX,
+RIS and CSL-JSON, the styles of citation (APA, OSCOLA, MLA, Chicago, Harvard) and the tongues in Scriba's list,
+which name themselves.
+
+The Guidebook was found to be whole in French already: its 40 chapters and 39 Tips keys were read and nothing of
+them was English. A test now keeps it so, and keeps the rooms so, in Chromium, in Safari's engine and in Firefox.
+
+## Earlier, in build 1083
+
+On a Mac, Tabula, Abacus, Imago, Scriba and Fontes are easy to find as apps of their own. A new sheet, "The rooms as
+apps on this Mac", puts all five in the Dock in one step, puts an alias of each on the Desktop, or shows them in the
+Finder. It is in the menu of any room's floating window (the key with the arrow), and a note offers it once on a Mac
+where none of the five is in the Dock or on the Desktop. They are kept in your home folder, in Applications, Carpe
+Diem Rooms, and Spotlight finds each by its name.
+
+On a Mac, a room's own window is checked before Carpe Diem counts it as open. The app used to say the window had
+opened as soon as it had asked for it, and the floating window then closed; if the Mac did not show the new window,
+the room was gone from the screen. The app now waits until the Mac really shows the window. One that is not shown
+is brought out (out of the Dock, out of Carpe Diem's tabs, onto the main screen, to the front); if it still is not
+shown, the room stays in its floating window, and a note offers the app's own record to copy, so that the cause
+can be read. This was written for the Mac mini on macOS 27, where no window opened for a room; it could not be
+tried on macOS 27, which GitHub does not offer yet, only on macOS 26, where the windows open.
+
+The rule that keeps rooms in Carpe Diem's window after a bad ending now counts only an ending within seconds of a
+room's window opening, not any bad ending however long after (a Mac switched off at the wall hours later counted).
+
+## Earlier, in build 1082
+
+Tabula prints in colour. Print now sends the document itself to the print dialog: its text colours, highlights,
+shaded table cells and pictures, as they look by day, even when the app is in night mode. In the Mac app, Print used
+to make a plain PDF of black text and hand that to Preview, which is why every print came out without colour; the
+Mac's own print panel now opens over the window, with a preview. Highlights and shading print without ticking any
+"background" box. Export, PDF Document, is as it was.
+
+In Tabula, a list that reaches the end of a page is split there. A bulleted or numbered list used to move to the
+next page in one piece and leave the rest of the page empty (and a list longer than a page ran across the gap
+between pages). Each page is now filled: the first item that does not fit starts the next page with its bullet or
+number beside it, and an item of several lines is divided between two lines.
+
+A Word or web page file made from a document no longer carries the screen's page marks (the spacing that moved a
+paragraph to the next page on the screen).
+
+## Earlier, in build 1081
+
+On Windows, the side keys of a floating window hold one look: the Quiet Screen's leaf no longer flickers between two
+drawings, and the bell and the thought balloon are never empty. The moon or sun changes once per change, without a
+flash of the old drawing.
+
+Day and night reach a room's own window at once: the room is drawn first and the desk hidden beneath it after, so the
+change shows in a fraction of the time it took. In the Mac and Windows apps, each window is told directly, without
+waiting for the others.
+
+The Guidebook's film is made again, sharp: filmed at twice the resolution and shown no larger than it stays sharp. Its
+side keys are no longer part of the picture: the player draws them over the film with the keys this device itself
+shows, so on a Mac they are Apple's, and they follow every frame. The player has its own slim bar below the film, so
+nothing covers the keys or the captions.
+
+## Earlier, in build 1080
+
+The little cards that name a key when the pointer rests on it now have a solid surface by night, on Ascensus and
+everywhere else: by night they had taken the key's faint glass face alone, so the page showed through them.
+
+The side keys stay with the Librarian's and Magister's conversations: they show above the conversation and the
+chevron folds them there, instead of hiding while it is open and appearing behind it afterwards.
+
+The Fontes keys of the Proposal and the Citations (in the demonstrations, Drafts and Citations) carry Fontes's small
+drawing, as the key on Home does.
+
+Offline by design is white acrylic in Classic by day, so it sits with the rest of the page; it stays tan in Folio.
+
+## Earlier, in build 1079
+
+Ascensus has its neon lights back, as before, in its new design: the labours and the rank card glow again through
+gold, blue, lilac, teal and rose, each labour a little out of step with the next; Calm, minimal motion and a device's
+reduced motion keep a still, soft gold glow instead.
+
+The Guidebook has a film, Carpe Diem in action: about a minute of the app at work, with no sound and with captions,
+in a calm player. Nothing plays until Play is pressed; the film can be slowed to three quarters or quickened, started
+again, jumped through by scene, or read instead as a list of what it shows; Space plays and pauses, the arrows move five
+seconds, Escape closes, and the speed and captions are remembered. It opens from a card at the top of the Guidebook, and the
+tour's first chapter and its end offer it too. The film is in the page itself, so
+it plays with the network off. It was filmed with sample entries: no one's own details appear in it.
+
+## Earlier, in build 1078
+
+Home's tabs are the Forge's: Home and Overview sit, compact and sized to their words, at the left of the Backup
+key's row. Offline by design is a cream card with its lock key, in its own words. How Candidatus works is redesigned
+and at the top of the Overview: the four rooms as keys that open them, Milestones marked Start here; Fold away keeps it
+as one line. Assessments and Ascensus are redesigned in the Overview's look, with the Forge's tabs: Assessments with
+How marks work at the top, the overall and proposal cards, and Quizzes, Seminars and Records as cards with keys sized
+to their words; Records and Marks as calm lists, without raised lines. Ascensus with its rank card, the fire as a
+switch, the labours with their boxes, Tips and Swap, Doctorate mode, the Examen, a card for each course and the Record.
+Ascensus's courses are numbered I to XIII: Dissertatio keeps Course V, The Press becomes Course VI and each course after
+it moves one on, with every mention of their numbers. The Curriculum and the seal behind Home are unchanged.
+
+## Earlier, in build 1077
+
+The Librarian's and Magister's conversations have their new look, as approved: Ingenium's chat in Carpe Diem's
+colours, the Librarian in cream and gold, Magister in blue, in three looks chosen from the ⋯ menu and kept (Carpe Diem:
+the conversation in its raised card, each message raised; Soft: quieter messages; Clean: flat and open, like a page),
+by day and by night. Each message lifts under the pointer and has its own keys (read aloud, copy, keep in my notes;
+edit, copy, ask again); the Librarian's books are cards with their spines and Open the book; the moods and prompts are
+keys; Enter sends and Shift+Enter breaks a line. Everything the two pages did, they still do; nothing else changes.
+
+Home is no longer empty on a low-energy day. Choosing Low on an Overview's energy card (or on the Focus page) makes
+the day a low day, which shows only the essentials on Home; on a day with no next step, such as a weekend, nothing was
+left, so Home looked missing after leaving the Overview. Home now shows the low day's own card at its top, saying what
+is showing and why, with Make today a Gentle Day and Show everything again, which brings the whole of Home back at
+once. The energy cards say that Home shows only the essentials on a low day.
+
+The install kits inside the app carry this very build in each project's record (BUILD_INFO), the Windows installer's
+version, the Fire tablet's version name and the READMEs; the kits of build 1076 still said 1075 there, and GitHub's
+check of the kits stopped on it.
+
+## Earlier, in build 1076
+
+Candidatus's Applications, Proposal, Milestones and Citations are redesigned like its Overview. Applications: the
+three buckets as raised tiles, each programme a card with its checklist ring, opening on its status, deadlines,
+notes, pros and cons and checklist. Proposal: the proposal's card with its ring, the title as a key, the workshop's
+keys, and each section a card with its ring, opening on its parts, mark, workshop and notes. Milestones: the road of
+dated milestones standing up, a date key on each, funding and visa as checklists. Citations: a card for each
+reference, and the form for a new one. Every key on the new pages now stands raised on its edge, rises under the
+pointer and sinks when pressed, as the rest of the app's keys do; the cards lift; nothing that can be pressed is
+flat; the cards pop in, the rings, bars and roads fill in, a finished step bows out and a new one arrives. At a
+phone's width every key keeps clear of the dock at the right edge.
+
+## Earlier, in build 1075
+
+Candidatus's Overview is redesigned, as approved: the next step with its time and size, Begin with the Clepsydra,
+Break it into smaller steps, Another step and Done; today's energy (Low is the app's own low-energy day, so short steps
+come first); where you left off, with Resume; Now, Next and Later, Now holding three at most, moved by keys or by
+dragging; the road to the offer; rings for the Proposal, Applications, Funding and Visa; what was done this week;
+thoughts parked for later; and five guides at hand, a model email to a potential supervisor among them. Home's
+Overview has the same makeover: today with its parts of the day, the day's energy with the next task on the Agenda,
+Ascensus, reading and streak, French, and the proposal with its next step. Cream, light blue, sage and butter cards
+in Carpe Diem's blue and gold, by day and by night, in English and in French. The backup sheet now names the study in
+every edition and Tabula's large documents.
+
+## Earlier, in build 1074
+
+The loading page is the Forge's and Ingenium's own: Carpe Diem's seal in a ring that turns, its name, how much of
+the page is painted, and Refresh and Keep waiting when it is slow, in Carpe Diem's blue and gold, by day and by night.
+Backups: Back up now keeps all your work (the study, Tabula's documents, Abacus, Imago, Scriba's notes and recordings,
+Fontes, the Forge's files) in one compressed file, sealed with a passphrase if you wish (AES-256); the app writes it in
+Documents, Carpe Diem, Backups or in a cloud folder it finds (iCloud Drive, OneDrive, Google Drive, Dropbox, Box,
+always sealed there), in pieces, each tried three times, with the progress shown. Every day... keeps one backup a day,
+the last ten. Restore keeps a copy of your work first, then Merge or Replace. A failure says why, with Try again, Save
+another way and Reload Carpe Diem. The mini Forge now speaks Carpe Diem's language itself, so in French its menus and
+keys no longer flicker between English and French; its app menu offers Another app beside Carpe Diem. The notes' menu
+and keys are in French in French mode, in a room's own window too.
+
+## Earlier, in build 1073
+
+Rooms in windows of their own, as asked. In a room's floating window, the window key now offers
+Side by side with Carpe Diem (the room in a window of its own beside Carpe Diem's: on the Mac as a
+tab, "Carpe Diem | Tabula" across the top; on Windows, Carpe Diem on the left half of the screen and
+the room on the right) and Its own window, on the Dock or on the taskbar. On the Mac, Tabula, Abacus,
+Imago, Scriba and Fontes are apps of their own, each with its own name and icon, in Applications,
+Carpe Diem Rooms; that choice puts the room's icon in the Dock, which opens it from there. On Windows
+each room's window has its own taskbar button, with its own icon and its name when the pointer rests
+on it; Pin to taskbar keeps it, and the rooms' shortcuts carry their own icons. At the taskbar's size
+the icons show the rooms' colours with no letters; Scriba and Fontes keep their symbols. Open With on
+a Word or PDF file says Tabula, with Tabula's icon, and the file opens in Tabula's own window.
+
+## Earlier, in build 1072
+
+Word and PDF files open in Tabula from the Finder and from Explorer. On the Mac, a .docx
+or .pdf shows Carpe Diem under Open With (and, once chosen in Get Info, opens with it by a
+double click); on Windows the installer adds Tabula (Carpe Diem) to Open With for both.
+Neither takes over as the default: that stays your choice. The file opens in Tabula
+whether Carpe Diem was closed or already open, through the same readers as File, Open.
+A Word or PDF file dropped on the desk now uses those readers too.
+
+## Earlier, in build 1071
+
+Tabula opens a PDF as a document to write in. File, Open (or a PDF dropped on Tabula)
+brings its words in: paragraphs, headings, centred lines, lists, bold and italic, and
+footnotes, whose raised numbers in the text are matched with the notes at the page feet
+and become Tabula's own footnotes. Words broken by a hyphen at a line's end are made
+whole; running heads and page numbers are left out; a PDF that holds only pictures of its
+pages says so, and a long one can be stopped. Tested with a 253-page dissertation: about
+two seconds, all 310 footnotes in place, and saved back to Word with all 310. The PDF
+reader is fetched once, the first time, and used only if it matches its published
+fingerprint. Mended: Fill a PDF refused every PDF ("This is a PDF. Tabula writes .docx
+documents"); it opens them again.
+
+## Earlier, in build 1070
+
+A lighter, quicker app. With nothing touched, the moving decorations (the glitter and
+glow on the app keys, the seal, the bell, the dots) kept the processor painting about half
+of every second, and went on moving behind Tabula where no one can see them. Each now has
+a drawing layer of its own and looks the same, and whatever cannot be seen (Home behind
+an open app or a room, a key behind a panel or past the edge) holds still until it can be
+seen again. Two older helpers that kept waking each other to rewrite the top bar's fold key
+now write only a change. Measured: idle painting falls by about 97 per cent, the page's
+own idle work by more than half, and typing in a 100,000-word document with 310 footnotes
+is about 40 per cent quicker.
+
+## Earlier, in build 1069
+
+Tabula opens Word documents whole, by either key. The Word key on the Home ribbon used an
+older reader that left out tables, images and footnotes; it now uses the same full reader
+as File, Open, and asks before replacing the page only when the page holds writing. A
+footnote's number no longer comes in as a superscript inside a superscript (too small, too
+high, and pushing its line apart), and lists whose bullets or numbers come from Word's
+List Bullet or List Number styles now arrive as lists. Save .docx offers the document's
+own name. Tested with a 100,000-word dissertation with 310 footnotes in the Chicago
+manner: it opens in about two seconds, a footnote added near the start renumbers all the
+others, and it saves back to Word with every note in place.
+
+## Earlier, in build 1068
+
+Abacus types as Excel does. One click on a cell (or the Name Box) chooses it, and typing
+replaces what it holds; until now the text went in beside what was there ("Item" and
+"Name" became "ItemName"), which also stopped the number formats working. A double
+click or F2 writes inside the cell, Backspace empties it and writes, Delete empties it,
+and the arrow keys move from cell to cell. Currency shows thousands as Excel does
+($1,234.50), and the comma style keeps two decimals. Imago's ribbon was tested the same
+way and holds.
+
+## Earlier, in build 1067
+
+Tabula's ribbon does what it says. Choosing a size now gives that size (18 had made the
+text 48 px, the largest there is), and with nothing selected the size waits for what you
+type next. The text colour key (A) and the highlight key (H) now colour the selection with
+the colour shown under the letter, as in Word, instead of opening the system's colour
+chooser and losing the selection; the arrow beside each opens the palette, and "More
+colours…" opens the chooser. This holds in Tabula's floating window and its own window too.
+
+## Earlier, in build 1066
+
+In the writing rooms, the line under a room's header counts its rooms correctly and is in
+French when the desk is in French (the French Tutor no longer says "Five rooms in this
+workspace": it was counting its answers). Research Writing no longer says that lessons it
+already holds are still being added. The rooms otherwise keep their look.
+
+Mac: a new start asks an earlier Carpe Diem that is still open to quit in Carpe Diem's
+own way, which needs no permission, and opens in its place. Windows: a newer copy started
+beside another build finds that build's windows by their program and takes its place.
+
+## Earlier, in build 1065
+
+Refresh is back where it belongs: the first row of the Display panel, as in Ingenium and
+The Forge, drawn like the panel's other rows; the top bar keeps Display, Guide and About.
+It refreshes at once, saving the work of every open room first.
+
+The door rings again. A touch while the page was still opening was taken for the day's
+first touch, so the chime rang under the loading page and the door opened in silence.
+Now the chime waits for the door.
+
+On a Mac, an earlier Carpe Diem left open can no longer stand in for the new one: a new
+start asks it to quit, as Quit does (its work is kept), and opens in its place; and a
+Carpe Diem that is open when a newer one is put in its place offers to restart into it.
+Quitting with Command-Q now counts as a clean ending (two Quits in a row could make the
+next start open in the browser). On Windows, a newer copy started beside an older open
+one takes its place the same way.
+
+## Earlier, in build 1064
+
+The Mac app shows the build that is installed. After an update, the Mac's web view
+could keep showing the page of an earlier build (1059, for the owner, after installing
+1062 and 1063), because the app's own address served its page without saying it must not
+be kept. Now every answer from that address says it is not to be kept, the first start of
+a new build empties the web view's cache of pages (never your work), and if the window
+still shows an earlier build's page, the app loads the page again by itself. Windows has
+the same, and the address answers only Carpe Diem's own window.
+
+The Quiet Screen's leaf follows its neighbours: it steps aside in the writing rooms, folds
+and moves exactly as the other side keys do.
+
+## Earlier, in build 1063
+
+Windows: Carpe Diem installs, opens and uninstalls as a proper app, on the pattern of
+The Forge's installer. An update first clears the program's old libraries, so nothing
+stale is left behind, and never counts as a bad ending; uninstalling asks an open
+Carpe Diem to close the way its own close button does, then removes it from Settings,
+Apps, leaving your work where it is. A PC without Microsoft Edge WebView2 is told so on
+one calm page. A Desktop or Start menu shortcut left by an older copy that says "the
+file has moved" is mended to open the installed one, and if an antivirus removes the
+program just after it is installed, the installer says what to do.
+
+Carpe Diem now has its own place on the Windows taskbar, and opens one copy at a time:
+a second click brings the open window forward. The Start menu holds Tabula, Abacus,
+Imago, Scriba and Fontes beside Carpe Diem; each opens its room in a window of its own
+(in the open Carpe Diem, or starting it). If the page's own process stops, the page is
+loaded again by itself. The Releases page also keeps the installer under a name that
+never changes, carpe-diem-windows-setup.exe.
+
+Everywhere: while the page is only being read (no key, pointer or touch for twenty
+seconds, or the window not in front), its background checks run at a third of their
+pace, so the app sits lighter on a laptop; the first touch brings them back at once.
+A running Clepsydra is never slowed.
+
+## Earlier, in build 1062
+
+Ingenium's Quiet Screen is in Carpe Diem. The leaf 🌿 in the side column (under
+the bell, above the 💭) opens it: a still, dim page with one line of words and a slow
+circle to breathe with, cream by day and a soft night blue by night, in English or
+French. Reminders and the thought bubble wait while it is open; "I am ready to come
+back" or Esc closes it. Focus has the same way in, beside the clock of Now, and its
+"I need quiet" opens it too. The leaf is in a floating window's column as well.
+
+The mini Forge in the Author Studio is now The Forge 656 (it was The Forge 641), with
+every fix the Forge has had since: among them the Editor's live preview, which holds
+still while the room scrolls, and the loading page. That loading page now speaks
+French when Carpe Diem does, and follows its day or night. "Edit this app" still opens
+this very build in it: in your own edition, the full Carpe Diem.
+
+## Earlier, in build 1061
+
+Carpe Diem and a room can now share the screen. The ↗ key of a floating window
+(Tabula, Abacus, Imago, Scriba or Fontes) offers, second, "Side by side with Carpe
+Diem": the room fills the right of the window and Carpe Diem the left, divided by a
+line you can drag (or move with the arrow keys); the width is remembered, and the
+same place then offers "Float again". It works on every device, the Fire tablet and
+the iPad included. On a Mac, the first choice, the room's own window, now joins Carpe
+Diem's window as a tab ("Carpe Diem | Tabula" across the top), as it did when Carpe
+Diem filled the screen. The copy of a room as a page in the browser (which opened
+Safari) is no longer offered there. The small notes at the foot of the screen take
+the reminders' pastel card too.
+
+## Earlier, in build 1060
+
+The proposal no longer carries a date of its own. Earlier builds set a target date
+42 days after the first start, and three lines wrote "16 September 2026" whatever
+was chosen. Your desk's proposal date is cleared once, as you asked, and no edition
+ever chooses one for you: choose one if and when it suits you, in Candidatus,
+Proposal, "Rename the proposal". That key now opens the proposal's own details: its
+working title, its target date (with a key to clear it) and its sections' names. The
+curriculum's names have their own panel, "Rename the curriculum". The first-draft
+milestone follows the proposal's date, and a passed date is said calmly, once.
+
+The side buttons inside a floating window are drawn as the main window's are,
+without the stacked dark shadows, which were slow and showed as dark squares on a
+Mac; they keep their lift, the bell's ring and the hourglass's turn. The 💭 there
+shows the number of thoughts too, and that number is one flat colour, as the bell's.
+
+Timed reminders ("In five minutes: ...", the two-minute clock, a thought asking to
+come back, and Custodia's pause) come in Carpe Diem's own blue card with a fine gold
+rim, by day and by night. Custodia's card and its keys are styled again.
+
+On Windows 10 the side buttons show Microsoft's flat emoji drawings, as on Windows
+11, without the heavy black outline.
+
+While Carpe Diem starts, the loading page says that the page is still being painted
+and how far it has got, in English or French; after a long wait it offers to start
+again. Refresh (the ↻ key beside Display, the first row of the Display menu, F5, or
+Ctrl+Shift+R, Command+Shift+R on a Mac) saves the work of every open room, then
+starts Carpe Diem again.
+
+The About panel is shorter. The workflows that build the apps on GitHub use actions
+that run on Node.js 24, so the Node.js 20 notice no longer appears.
+
+## Earlier, in build 1059
+
+The seal fills the app's icon on the desktop and in the Dock. The icon is
+redrawn so the round seal covers it edge to edge, and the app gives itself the
+seal as its own custom icon, which macOS shows as it is instead of shrinking
+it into a grey square. The GitHub build and Build Mac App.command do the same.
+A room asks for its own window at Carpe Diem's own address, 127.0.0.1:42049,
+so it shares the desk's notes and work.
+
+The floating windows and their dock are back. Tabula, Abacus, Imago, Scriba
+and Fontes open again in a floating window inside Carpe Diem, and a folded
+window waits in the dock. The ↗ key on a window now asks where it should go:
+its own window on this device, its own page (a file), or nowhere (close). A
+room in its own window is a whole Carpe Diem, with the same side buttons at
+full size, the same solid notes panel, and right-click copy and paste in the
+notes and in Tabula. The light window of builds 1051 to 1058, which caused the
+odd layout, is gone.
+
+The licence now says plainly that Carpe Diem is the sole original work of
+Yannie D. Forest, that no one else has any right to it or any access to it,
+and that any permission is limited, personal and revocable at any time
+(LICENCE.txt; a French translation is in LICENCE-FR.txt). The open-source
+parts the apps use are named in THIRD_PARTY_NOTICES.txt.
+
+The page carries a security policy that limits where it may load code from and
+where it may send data. It also carries an integrity seal: if a copy has been
+altered since it was built, the About panel says so. Old comments and stale
+instructions are removed from the code; the copyright and licence lines stay.
+
+## Earlier, in build 1048
 
 **The book spines, mended.** On Home's Current readings and on every shelf of
 the Library, each spine had white panels over its leather by day, and navy

@@ -66,6 +66,14 @@ jobs:
           printf 'Carpe 1048, copied outside the app: https://example.org/x' | pbcopy
           "$VPY" -c "import carpe_diem_app as a; r = a.read_clipboard(); print(r); assert 'copied outside the app' in r['text']"
 
+      - name: Keep a backup as the page does
+        # build 1074: the page's Backup sheet hands the app a backup in pieces of 768 KB; the app keeps it in Documents,
+        # Carpe Diem, Backups, or in a cloud folder it finds (named by a label, never by its path), and gives it its name
+        # only when its last piece is on the disk. Checked with the program itself, on this Mac.
+        run: |
+          cd "$PROJ"
+          "$VPY" "$GITHUB_WORKSPACE/.github/test-files/t_backup_host.py" carpe_diem_app.py
+
       - name: Check every compiled part is universal
         # A universal app can only be made from parts that carry both kinds of
         # Mac code. Any part that does not is named here, before building.
@@ -121,6 +129,20 @@ jobs:
               if [ "$CODE" = "200" ]; then break; fi
             done
             echo "$MODE: the app's page server answered $CODE after $T seconds"
+            # build 1064: the page goes out not to be kept, and it is this build's page (the owner saw 1059 after
+            # installing 1062 and 1063, a page the web view had kept from the earlier build)
+            if [ "$CODE" = "200" ]; then
+              HDR=$(curl -s -D - -o "$RUNNER_TEMP/page-$MODE.html" --max-time 20 http://127.0.0.1:42049/carpe_diem.html | tr -d '\r')
+              echo "$HDR" | grep -i -E '^(cache-control|etag|last-modified|pragma|expires):' || true
+              echo "$HDR" | grep -qi '^cache-control: no-store' || { echo "::error::$MODE: the page is not served no-store"; kill $PID; exit 1; }
+              if echo "$HDR" | grep -qi -E '^(etag|last-modified):'; then echo "::error::$MODE: the page still carries a validator a cache keeps"; kill $PID; exit 1; fi
+              WANT=$(grep -m1 '^Pass:' BUILD_INFO.txt | tr -dc '0-9')
+              grep -q "pass:\"$WANT\"" "$RUNNER_TEMP/page-$MODE.html" || { echo "::error::$MODE: the served page is not build $WANT"; kill $PID; exit 1; }
+              echo "$MODE: the page is build $WANT, served no-store"
+              BAD=$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: elsewhere.example' --max-time 5 http://127.0.0.1:42049/carpe_diem.html || true)
+              echo "$MODE: a request under another name is answered $BAD"
+              [ "$BAD" = "421" ] || { echo "::error::$MODE: the address answers a page under another name"; kill $PID; exit 1; }
+            fi
             screencapture -x "$RUNNER_TEMP/shots/mac-$MODE-first.png" 2>/dev/null || echo "no screenshot"
             if [ $T -lt 40 ]; then sleep $((40-T)); fi
             screencapture -x "$RUNNER_TEMP/shots/mac-$MODE-40s.png" 2>/dev/null || echo "no screenshot"
@@ -132,6 +154,143 @@ jobs:
           done
           rm -f "$LOG"
 
+      - name: Open it again while it is open
+        # build 1065: a Carpe Diem left open keeps the app's own address, so a newly installed one beside it would show
+        # the open one's page (the owner saw 1059 after installing 1062 and 1063). A second start asks the open one to
+        # quit, as Quit in its Dock menu does, and then serves the page itself.
+        run: |
+          cd "$PROJ"
+          APP="dist/Carpe Diem.app/Contents/MacOS/Carpe Diem"
+          LOG="dist/Carpe Diem.app/Contents/MacOS/carpe_diem_crash.log"
+          rm -f "$LOG" "$HOME/carpe_diem_crash.log"
+          # the runs above were stopped from outside, which the app counts as endings that did not finish
+          rm -f "$HOME/Library/Application Support/CarpeDiem/carpe_session.flag"
+          "$APP" > "$RUNNER_TEMP/first.txt" 2>&1 &
+          A=$!
+          T=0; until [ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1:42049/carpe_diem.html || true)" = "200" ] || [ $T -ge 60 ]; do sleep 2; T=$((T+2)); done
+          echo "The first Carpe Diem (process $A) answers after $T seconds."
+          sleep 5
+          "$APP" > "$RUNNER_TEMP/second.txt" 2>&1 &
+          B=$!
+          T=0; while kill -0 $A 2>/dev/null && [ $T -lt 45 ]; do sleep 1; T=$((T+1)); done
+          cat "$LOG" "$HOME/carpe_diem_crash.log" 2>/dev/null | grep -E "another Carpe Diem|has closed|did not close" || true
+          if kill -0 $A 2>/dev/null; then echo "::error::the open Carpe Diem did not quit when a second one started"; kill $A $B 2>/dev/null; exit 1; fi
+          echo "The open Carpe Diem quit $T seconds after the second start."
+          T=0; CODE=000
+          while [ $T -lt 60 ]; do CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1:42049/carpe_diem.html || true); [ "$CODE" = "200" ] && break; sleep 2; T=$((T+2)); done
+          HOLDER=$(lsof -nP -t -iTCP:42049 -sTCP:LISTEN 2>/dev/null | head -n 1)
+          echo "The address answers $CODE, served by process $HOLDER; the second start is process $B."
+          if [ "$HOLDER" != "$B" ]; then echo "::error::the page is not served by the second start"; kill $B 2>/dev/null; exit 1; fi
+          if grep -q "Traceback" "$LOG" "$HOME/carpe_diem_crash.log" 2>/dev/null; then cat "$LOG" "$HOME/carpe_diem_crash.log" 2>/dev/null; echo "a fault was recorded"; kill $B; exit 1; fi
+          kill $B; sleep 3; rm -f "$LOG"
+
+      - name: Open a PDF and a Word file with it, as the Finder does
+        # build 1072: a file opened with Carpe Diem goes to Tabula, when it starts the app (the file arrives in the
+        # program's arguments) and when the app is already open (the Finder's Apple event, heard by the app's delegate).
+        # The page reports back how each one went. Build 1073: the Finder offers Tabula's own app under Open With (the
+        # next step), which hands the file here.
+        run: |
+          cd "$PROJ"
+          APPDIR="$PWD/dist/Carpe Diem.app"
+          LOG="$APPDIR/Contents/MacOS/carpe_diem_crash.log"
+          rm -f "$LOG" "$HOME/carpe_diem_crash.log" "$HOME/Library/Application Support/CarpeDiem/carpe_session.flag"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleURLTypes" "$APPDIR/Contents/Info.plist"
+          /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$APPDIR" || true
+          F="$GITHUB_WORKSPACE/.github/test-files"
+          rec() { cat "$LOG" "$HOME/carpe_diem_crash.log" 2>/dev/null; }
+          stop() { pkill -f "Carpe Diem.app/Contents/MacOS/Carpe Diem" 2>/dev/null || true; }
+          open -a "$APPDIR" "$F/chapter.pdf"
+          T=0; until rec | grep -q "file: chapter.pdf opened" || [ $T -ge 150 ]; do sleep 3; T=$((T+3)); done
+          rec | grep -E "file:|files:" || true
+          if ! rec | grep -q "file: chapter.pdf opened"; then echo "::error::a PDF that started Carpe Diem did not open in Tabula"; rec | tail -40; stop; exit 1; fi
+          echo "A PDF that started Carpe Diem opened in Tabula after $T seconds."
+          open -a "$APPDIR" "$F/chapter.docx"
+          T=0; until rec | grep -q "file: chapter.docx handed to Tabula" || [ $T -ge 60 ]; do sleep 2; T=$((T+2)); done
+          rec | grep -E "file: chapter.docx" || true
+          if ! rec | grep -q "file: chapter.docx handed to Tabula"; then echo "::error::a Word file opened while Carpe Diem was open did not reach Tabula"; rec | tail -40; stop; exit 1; fi
+          echo "A Word file opened while Carpe Diem was open reached Tabula."
+          if rec | grep -q "Traceback"; then rec; echo "a fault was recorded"; stop; exit 1; fi
+          stop; sleep 3; rm -f "$LOG"
+
+      - name: The rooms as apps of their own, Tabula under Open With, and the Dock
+        # build 1073: Carpe Diem makes Tabula, Abacus, Imago, Scriba and Fontes as apps of their own, each with its own
+        # name and icon, in ~/Applications/Carpe Diem Rooms. Tabula's is offered under Open With for the files it reads
+        # (Carpe Diem itself no longer is). Each opens its room in a window of its own (carpediem://room/<room>), Carpe
+        # Diem closed or open, and one can be kept in the Dock.
+        run: |
+          cd "$PROJ"
+          APPDIR="$PWD/dist/Carpe Diem.app"
+          EXE="$APPDIR/Contents/MacOS/Carpe Diem"
+          LOG="$APPDIR/Contents/MacOS/carpe_diem_crash.log"
+          ROOMS="$HOME/Applications/Carpe Diem Rooms"
+          F="$GITHUB_WORKSPACE/.github/test-files"
+          STORE="$HOME/Library/Application Support/CarpeDiem"
+          rec() { cat "$LOG" "$HOME/carpe_diem_crash.log" 2>/dev/null; }
+          stop() { pkill -f "Carpe Diem.app/Contents/MacOS/Carpe Diem" 2>/dev/null || true; }
+          rm -f "$LOG" "$HOME/carpe_diem_crash.log" "$STORE/carpe_session.flag" "$STORE/carpe_room.flag"
+          "$EXE" --make-room-apps
+          for r in Tabula Abacus Imago Scriba Fontes; do
+            if [ ! -d "$ROOMS/$r.app" ]; then echo "::error::Carpe Diem did not make $r.app"; rec | tail -30; exit 1; fi
+            if [ ! -f "$ROOMS/$r.app/Contents/Resources/room.icns" ]; then echo "::error::$r.app has no icon of its own"; exit 1; fi
+            echo "$r.app: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$ROOMS/$r.app/Contents/Info.plist"), named $(/usr/libexec/PlistBuddy -c 'Print :CFBundleName' "$ROOMS/$r.app/Contents/Info.plist"), icon $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconFile' "$ROOMS/$r.app/Contents/Info.plist"); custom icon: $([ -f "$ROOMS/$r.app/Icon"$'\r' ] && echo yes || echo no)"
+            codesign -dv "$ROOMS/$r.app" 2>&1 | grep -E "^Identifier|^Signature" || true
+          done
+          /usr/libexec/PlistBuddy -c "Print :CFBundleDocumentTypes" "$ROOMS/Tabula.app/Contents/Info.plist"
+          # the Finder's Open With for each kind of file Tabula reads: Tabula, not Carpe Diem
+          for f in chapter.docx chapter.pdf chapter.txt chapter.html chapter.md; do
+            W=$(osascript -l JavaScript -e 'ObjC.import("AppKit"); var u = $.NSWorkspace.sharedWorkspace.URLsForApplicationsToOpenURL($.NSURL.fileURLWithPath("'"$F/$f"'")); var o = []; for (var i = 0; i < u.count; i++) o.push(u.objectAtIndex(i).path.js); o.join("\n")')
+            echo "Open With for $f:"; echo "$W" | sed 's/^/  /'
+            if ! echo "$W" | grep -q "Carpe Diem Rooms/Tabula.app"; then echo "::error::Open With does not offer Tabula for $f"; exit 1; fi
+            if echo "$W" | grep -q "/Carpe Diem.app"; then echo "::error::Open With still offers Carpe Diem itself for $f"; exit 1; fi
+          done
+          # Abacus's own app while Carpe Diem is closed: Carpe Diem starts, and Abacus opens in a window of its own
+          open "$ROOMS/Abacus.app"
+          T=0; until rec | grep -q "room: abacus opened in a window of its own" || [ $T -ge 150 ]; do sleep 3; T=$((T+3)); done
+          rec | grep -E "room" || true
+          if ! rec | grep -q "room: abacus opened in a window of its own"; then echo "::error::Abacus's own app did not open Abacus in a window of its own"; rec | tail -40; stop; exit 1; fi
+          echo "Abacus's own app started Carpe Diem and opened Abacus in a window of its own after $T seconds."
+          # a Word file opened with Tabula while Carpe Diem is open: Tabula opens in a window of its own and takes it
+          open -a "$ROOMS/Tabula.app" "$F/chapter.docx"
+          T=0; until rec | grep -q "file: chapter.docx handed to Tabula .* in its own window" || [ $T -ge 120 ]; do sleep 2; T=$((T+2)); done
+          rec | grep -E "room: tabula|chapter.docx" || true
+          if ! rec | grep -q "file: chapter.docx handed to Tabula .* in its own window"; then echo "::error::a Word file opened with Tabula did not reach Tabula's own window"; rec | tail -40; stop; exit 1; fi
+          echo "A Word file opened with Tabula went to Tabula's own window after $T seconds."
+          if rec | grep -q "Traceback"; then rec; echo "a fault was recorded"; stop; exit 1; fi
+          stop; sleep 3
+          # build 1088: a Markdown file opened with Tabula while Carpe Diem is closed: Carpe Diem starts and Tabula's
+          # own window takes it (the first file it is given; a window already holding text asks before replacing it)
+          rm -f "$LOG" "$HOME/carpe_diem_crash.log" "$STORE/carpe_session.flag" "$STORE/carpe_room.flag"
+          open -a "$ROOMS/Tabula.app" "$F/chapter.md"
+          T=0; until rec | grep -q "file: chapter.md handed to Tabula .* in its own window" || [ $T -ge 150 ]; do sleep 3; T=$((T+3)); done
+          rec | grep -E "room: tabula|chapter.md" || true
+          if ! rec | grep -q "file: chapter.md handed to Tabula .* in its own window"; then echo "::error::a Markdown file opened with Tabula, Carpe Diem closed, did not reach Tabula's own window"; rec | tail -40; stop; exit 1; fi
+          echo "A Markdown file opened with Tabula, Carpe Diem closed, went to Tabula's own window after $T seconds."
+          if rec | grep -q "Traceback"; then rec; echo "a fault was recorded"; stop; exit 1; fi
+          stop; sleep 3
+          # kept in the Dock, once however often it is asked
+          "$EXE" --room-to-dock fontes
+          "$EXE" --room-to-dock fontes
+          n=$(defaults read com.apple.dock persistent-apps | grep -c "Carpe%20Diem%20Rooms/Fontes.app" || true)
+          if [ "$n" != "1" ]; then echo "::error::Fontes is in the Dock $n times, not once"; defaults read com.apple.dock persistent-apps | tail -30; exit 1; fi
+          echo "Fontes's own app is in the Dock, once."
+          # build 1083: all five in the Dock at one request, each once however often it is asked, and an alias of each
+          # on the Desktop (the page's sheet "The rooms as apps on this Mac" asks for both)
+          "$EXE" --rooms-to-dock
+          "$EXE" --rooms-to-dock
+          for r in Tabula Abacus Imago Scriba Fontes; do
+            n=$(defaults read com.apple.dock persistent-apps | grep -c "Carpe%20Diem%20Rooms/$r.app" || true)
+            if [ "$n" != "1" ]; then echo "::error::$r is in the Dock $n times, not once"; exit 1; fi
+          done
+          echo "All five rooms' own apps are in the Dock, each once."
+          "$EXE" --rooms-to-desktop
+          for r in Tabula Abacus Imago Scriba Fontes; do
+            if [ ! -e "$HOME/Desktop/$r" ]; then echo "::error::no alias of $r on the Desktop"; ls -la "$HOME/Desktop"; exit 1; fi
+          done
+          ls -la "$HOME/Desktop" | grep -E "Tabula|Abacus|Imago|Scriba|Fontes" || true
+          echo "An alias of each room's own app is on the Desktop."
+          rec | grep -E "room window:|rooms:" || true
+          rm -f "$LOG" "$STORE/carpe_session.flag" "$STORE/carpe_room.flag"
+
       - name: Keep the screenshots with this run
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2, runs on Node.js 24
@@ -140,11 +299,35 @@ jobs:
           path: ${{ runner.temp }}/shots
           if-no-files-found: warn
 
+      - name: Give the app its own seal as a custom icon
+        # macOS 26 draws an app's bundle icon shrunk inside a grey square when it is not Apple's
+        # rounded square, but shows a custom icon (the kind Finder's Get Info sets) as it is. This
+        # is seal_icon from Build Mac App.command, for the copy on the Releases page: the icon is
+        # a file "Icon\r" at the bundle root plus a Finder flag, which ditto keeps below.
+        # To undo on a Mac: Get Info on the app, click the small icon at the top, press Delete.
+        run: |
+          cd "$PROJ"
+          osascript -l JavaScript - "$PWD/carpe_diem.png" "$PWD/dist/Carpe Diem.app" <<'JS' || echo "seal: osascript failed (the app is still complete)"
+          ObjC.import('AppKit');
+          function run(a){var i=$.NSImage.alloc.initWithContentsOfFile(a[0]);if(!i||i.isNil())return 'seal: no picture';return $.NSWorkspace.sharedWorkspace.setIconForFileOptions(i,a[1],0)?'seal: set':'seal: refused';}
+          JS
+          if [ -f "dist/Carpe Diem.app/Icon"$'\r' ]; then echo "seal: the Icon file is in the bundle"; else echo "seal: NO Icon file in the bundle"; fi
+
       - name: Pack the app
+        # --sequesterRsrc keeps the custom icon (its resource fork and the Finder flag) in the zip.
+        # build 1067: the zip opens as a folder named for its build ("Carpe Diem 1067"), so a download is never taken
+        # for an earlier one left in Downloads under the same name
         run: |
           cd "$PROJ/dist"
-          ditto -c -k --sequesterRsrc --keepParent "Carpe Diem.app" "$GITHUB_WORKSPACE/Carpe-Diem-Mac.zip"
+          PASS=$(grep -m1 '^Pass:' ../BUILD_INFO.txt | tr -dc '0-9')
+          DIR="Carpe Diem $PASS"
+          rm -rf pack && mkdir -p "pack/$DIR"
+          ditto "Carpe Diem.app" "pack/$DIR/Carpe Diem.app"
+          printf 'Carpe Diem, build %s\n\n1. If Carpe Diem is open, quit it: Carpe Diem menu, Quit Carpe Diem (or Command-Q).\n2. Drag Carpe Diem.app from this folder into Applications, and choose Replace.\n3. Open Carpe Diem. The About panel ends with "Build %s".\n\nYour work is kept by the Mac, not by the app, so replacing the app never touches it.\n' "$PASS" "$PASS" > "pack/$DIR/How to install.txt"
+          cd pack
+          ditto -c -k --sequesterRsrc --keepParent "$DIR" "$GITHUB_WORKSPACE/Carpe-Diem-Mac.zip"
           ls -la "$GITHUB_WORKSPACE/Carpe-Diem-Mac.zip"
+          unzip -l "$GITHUB_WORKSPACE/Carpe-Diem-Mac.zip" | grep -E "How to install|Contents/Info.plist$" | head -3
 
       - name: Keep the app with this run
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2, runs on Node.js 24
@@ -161,7 +344,7 @@ jobs:
           TAG=carpe-diem-mac
           PASS=$(grep -m1 '^Pass:' "$PROJ/BUILD_INFO.txt" | tr -dc '0-9')
           NOTES="Carpe Diem for Mac, build ${PASS}. One app for Intel and Apple silicon Macs. Built $(date -u '+%d %B %Y, %H:%M UTC') from branch ${GITHUB_REF_NAME}, commit ${GITHUB_SHA:0:7}.
-          Unzip, drag Carpe Diem.app to Applications, then follow the READ ME for the first open."
+          The zip opens as the folder \"Carpe Diem ${PASS}\". Quit Carpe Diem if it is open, then drag Carpe Diem.app from that folder into Applications and choose Replace. The About panel then ends with \"Build ${PASS}\"."
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" Carpe-Diem-Mac.zip --clobber
             gh release edit "$TAG" --notes "$NOTES"

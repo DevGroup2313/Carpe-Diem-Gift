@@ -1,0 +1,53 @@
+# CARPE DIEM  |  Copyright (c) 2026 Yannie D. Forest. All rights reserved.
+# NO LICENCE IS GRANTED. See LICENCE.txt.
+#
+# A check, not a build: Carpe Diem's Mac program is run from its source on GitHub's newest Mac (macos-latest; in
+# November 2026 that is macOS 26, and GitHub offers no macOS 27 yet), and rooms are asked for in windows of their own.
+# The windows the Mac really shows are listed. It runs only when this file or the check itself changes; it makes no
+# app and publishes nothing.
+
+name: Check printing and the rooms' windows on the newest macOS
+
+on:
+  push:
+    paths:
+      - '.github/workflows/check-mac-newest.yml'
+      - '.github/mac-check/**'
+
+permissions:
+  contents: read
+
+jobs:
+  rooms:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - name: Get the project
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1, runs on Node.js 24
+
+      - name: This Mac
+        run: |
+          sw_vers
+          uname -a
+          echo "tabs preference: $(defaults read -g AppleWindowTabbingMode 2>/dev/null || echo '(not set)')"
+          system_profiler SPDisplaysDataType 2>/dev/null | grep -E "Resolution|Display Type|Main Display" || true
+
+      - name: Python and the window component
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0, runs on Node.js 24
+        with:
+          python-version: '3.12'
+
+      - name: Install pywebview
+        run: |
+          python -m pip install --quiet --upgrade pip
+          python -m pip install --quiet pywebview
+          python -m pip list | grep -i -E "pywebview|pyobjc-core|pyobjc-framework-(Cocoa|WebKit|Quartz)" || true
+
+      - name: Print from Tabula, then ask for rooms in windows of their own
+        run: |
+          rm -f "$HOME/Library/Application Support/CarpeDiem/carpe_session.flag" "$HOME/Library/Application Support/CarpeDiem/carpe_room.flag"
+          python .github/mac-check/t_mac_windows.py "$GITHUB_WORKSPACE/Mac project"

@@ -26,6 +26,12 @@ MIN_WIDTH = 380      # the app works down to a narrow width
 MIN_HEIGHT = 560
 ACCENT_BLUE = "#1B6B93"   # the Carpe Diem sigil blue
 
+# Build 1063, as The Forge 649 and 9s57: Carpe Diem's own identity on Windows (its taskbar button, its pins and its Start
+# menu shortcut are one), one copy at a time in a sign-in, and the rooms a Start menu shortcut can open by name.
+APP_USER_MODEL_ID = "com.yannieforest.carpediem"
+SINGLE_INSTANCE_NAME = "Local\\CarpeDiem.windows.single"
+ROOMS = ("tabula", "abacus", "slides", "scriba", "fontes")
+
 
 def tell_user(text, title="Carpe Diem"):
     """Say something the person will actually see.
@@ -416,6 +422,323 @@ def read_clipboard():
     return out
 
 
+# ===========================================================================================================
+# Build 1074: backups, kept in pieces.
+# The page's Backup sheet gathers the work, compresses it, seals it when asked (AES-256, from a passphrase that never
+# leaves the page) and hands it here in pieces of 768 KB, each tried three times. A backup is written under a hidden
+# name and given its own name only when its last piece is on the disk, so one that stops part way leaves nothing that
+# looks like a backup. The places are Documents > Carpe Diem > Backups and each cloud folder found on this computer;
+# the page is given a label for each, never a path (a cloud folder's path can carry the account's address).
+# ===========================================================================================================
+_BK = {"lock": None, "open": {}, "done": {}, "name": None}
+
+
+def _bk_init():
+    import re, threading
+    if _BK["lock"] is None:
+        _BK["lock"] = threading.Lock()
+        _BK["name"] = re.compile(r"^carpe-diem-[A-Za-z0-9-]+(\.cdbackup|\.json\.gz|\.json)$")
+
+
+def _bk_documents():
+    """The person's Documents folder (on Windows the one the system names, which OneDrive may have moved)."""
+    import os
+    if sys.platform.startswith("win"):
+        try:
+            import ctypes
+            buf = ctypes.create_unicode_buffer(1024)
+            if ctypes.windll.shell32.SHGetFolderPathW(None, 5, None, 0, buf) == 0 and buf.value:
+                return buf.value
+        except Exception:
+            pass
+    return os.path.join(os.path.expanduser("~"), "Documents")
+
+
+def _bk_clouds():
+    """Each cloud folder found on this computer, as (label, folder); two of a kind are told apart by a number."""
+    import json, os
+    home = os.path.expanduser("~")
+    found = []
+
+    def add(label, path):
+        try:
+            if path and os.path.isdir(path):
+                real = os.path.realpath(path)
+                if all(os.path.realpath(p) != real for _, p in found):
+                    found.append((label, path))
+        except Exception:
+            pass
+    if sys.platform == "darwin":
+        add("iCloud Drive", os.path.join(home, "Library", "Mobile Documents", "com~apple~CloudDocs"))
+        cs = os.path.join(home, "Library", "CloudStorage")
+        try:
+            names = sorted(os.listdir(cs)) if os.path.isdir(cs) else []
+        except Exception:
+            names = []
+        for n in names:
+            p = os.path.join(cs, n)
+            if n.startswith("OneDrive"):
+                org = n[len("OneDrive"):].lstrip("-").strip()
+                add("OneDrive" + ("" if org in ("", "Personal") else " (" + org + ")"), p)
+            elif n.startswith("GoogleDrive"):
+                md = os.path.join(p, "My Drive")
+                add("Google Drive", md if os.path.isdir(md) else p)
+            elif n.startswith("Dropbox"):
+                add("Dropbox", p)
+            elif n.startswith("Box"):
+                add("Box", p)
+        add("Dropbox", os.path.join(home, "Dropbox"))
+    elif sys.platform.startswith("win"):
+        for var in ("OneDriveConsumer", "OneDriveCommercial", "OneDrive"):
+            v = os.environ.get(var)
+            if v:
+                base = os.path.basename(v.rstrip("\\/"))
+                org = base[len("OneDrive"):].lstrip(" -").strip() if base.startswith("OneDrive") else ""
+                add("OneDrive" + (" (" + org + ")" if org and org != "Personal" else ""), v)
+        add("iCloud Drive", os.path.join(home, "iCloudDrive"))
+        for d in "GHIJK":
+            if os.path.isdir(d + ":\\My Drive"):
+                add("Google Drive", d + ":\\My Drive")
+                break
+        add("Google Drive", os.path.join(home, "Google Drive"))
+        for f in (os.path.join(os.environ.get("LOCALAPPDATA", ""), "Dropbox", "info.json"),
+                  os.path.join(os.environ.get("APPDATA", ""), "Dropbox", "info.json")):
+            try:
+                with open(f, encoding="utf-8") as fh:
+                    info = json.load(fh)
+                for k in ("personal", "business"):
+                    if (info.get(k) or {}).get("path"):
+                        add("Dropbox", info[k]["path"])
+            except Exception:
+                pass
+        add("Dropbox", os.path.join(home, "Dropbox"))
+        add("Box", os.path.join(home, "Box"))
+    seen, out = {}, []
+    for label, path in found:
+        seen[label] = seen.get(label, 0) + 1
+        out.append((label if seen[label] == 1 else "%s %d" % (label, seen[label]), path))
+    return out
+
+
+def _bk_places():
+    import os
+    out = [{"id": "documents", "label": "Documents › Carpe Diem › Backups", "cloud": False,
+            "dir": os.path.join(_bk_documents(), "Carpe Diem", "Backups")}]
+    for label, path in _bk_clouds():
+        out.append({"id": "cloud:" + label, "label": label + " › Carpe Diem Backups", "cloud": True,
+                    "dir": os.path.join(path, "Carpe Diem Backups")})
+    return out
+
+
+def backup_places():
+    """The places offered to the page: an id and a label each, never a path."""
+    try:
+        return [{"id": p["id"], "label": p["label"], "cloud": p["cloud"]} for p in _bk_places()]
+    except Exception:
+        log_note("backup: the places could not be listed")
+        return [{"id": "documents", "label": "Documents › Carpe Diem › Backups", "cloud": False}]
+
+
+def _bk_unique(path):
+    import os
+    if not os.path.exists(path):
+        return path
+    folder, name = os.path.split(path)
+    for ext in (".json.gz", ".cdbackup", ".json"):
+        if name.endswith(ext):
+            stem = name[:-len(ext)]
+            break
+    else:
+        stem, ext = os.path.splitext(name)
+    for n in range(2, 1000):
+        p = os.path.join(folder, "%s-%d%s" % (stem, n, ext))
+        if not os.path.exists(p):
+            return p
+    return path
+
+
+def _bk_sweep(folder):
+    """Hidden pieces of a backup that stopped more than a day ago are taken away."""
+    import os, time
+    try:
+        for n in os.listdir(folder):
+            if n.startswith(".carpe-diem-") and n.endswith(".partial"):
+                p = os.path.join(folder, n)
+                if time.time() - os.path.getmtime(p) > 86400:
+                    os.remove(p)
+    except Exception:
+        pass
+
+
+def backup_begin(win, place, name):
+    """A backup begins: its place ("ask" is a save dialog), its name (carpe-diem-...); a key for its pieces."""
+    import os, secrets
+    _bk_init()
+    name = str(name or "")
+    if not _BK["name"].match(name):
+        return {"error": "That is not a backup's name."}
+    if place == "ask":
+        try:
+            import webview
+            w = win
+            if w is None:
+                ws = [x for x in (getattr(webview, "windows", None) or []) if x is not None]
+                w = ws[0] if ws else None
+            if w is None:
+                return {"error": "No window to ask where."}
+            start = os.path.join(_bk_documents(), "Carpe Diem", "Backups")
+            try:
+                os.makedirs(start, exist_ok=True)
+            except Exception:
+                start = _bk_documents()
+            res = w.create_file_dialog(webview.SAVE_DIALOG, directory=start, save_filename=name)
+            if not res:
+                return {"cancelled": True}
+            final = res if isinstance(res, str) else res[0]
+        except Exception:
+            log_note("backup: the save dialog could not be shown")
+            return {"error": "The save dialog could not be shown."}
+    else:
+        p = [x for x in _bk_places() if x["id"] == place]
+        if not p:
+            return {"error": "That place is not on this computer now."}
+        try:
+            os.makedirs(p[0]["dir"], exist_ok=True)
+        except Exception:
+            log_note("backup: the folder for %s could not be made" % p[0]["label"])
+            return {"error": "The folder could not be made in " + p[0]["label"] + "."}
+        final = _bk_unique(os.path.join(p[0]["dir"], name))
+    folder = os.path.dirname(final)
+    tmp = os.path.join(folder, "." + os.path.basename(final) + ".partial")
+    try:
+        fh = open(tmp, "wb")
+    except Exception:
+        log_note("backup: could not write in the chosen folder")
+        return {"error": "Carpe Diem cannot write in that folder."}
+    import threading
+    key = secrets.token_hex(12)
+    with _BK["lock"]:
+        _BK["open"][key] = {"final": final, "tmp": tmp, "fh": fh, "next": 0, "pos": 0, "lock": threading.Lock()}
+    _bk_sweep(folder)
+    return {"key": key}
+
+
+def backup_part(key, i, data_b64):
+    """One piece, in its turn. A piece asked again after it arrived (its answer was lost) is taken as done; a piece
+    that failed part way is written again from where the last good one ended."""
+    import base64
+    _bk_init()
+    with _BK["lock"]:
+        rec = _BK["open"].get(key)
+    if not rec:
+        return False
+    try:
+        i = int(i)
+    except Exception:
+        return False
+    with rec["lock"]:
+        if i < rec["next"]:
+            return True
+        if i != rec["next"]:
+            return False
+        try:
+            raw = base64.b64decode(data_b64 or "", validate=True)
+            fh = rec["fh"]
+            fh.seek(rec["pos"])
+            fh.truncate()
+            fh.write(raw)
+            fh.flush()
+            rec["pos"] += len(raw)
+            rec["next"] += 1
+            return True
+        except Exception:
+            log_note("backup: piece %d was not written" % i)
+            return False
+
+
+def backup_end(key, keep=0, prefix=""):
+    """The last piece is on the disk: the backup takes its name. Daily ones beyond the number kept go."""
+    import os, secrets
+    _bk_init()
+    with _BK["lock"]:
+        rec = _BK["open"].pop(key, None)
+    if not rec:
+        return {"ok": False, "error": "That backup was not begun."}
+    fh = rec["fh"]
+    try:
+        fh.flush()
+        os.fsync(fh.fileno())
+        fh.close()
+        os.replace(rec["tmp"], rec["final"])
+    except Exception:
+        try:
+            fh.close()
+        except Exception:
+            pass
+        try:
+            os.remove(rec["tmp"])
+        except Exception:
+            pass
+        log_note("backup: could not be finished on the disk")
+        return {"ok": False, "error": "The backup could not be finished on the disk."}
+    try:
+        keep = int(keep or 0)
+    except Exception:
+        keep = 0
+    if keep > 0 and str(prefix or "").startswith("carpe-diem-auto-"):
+        try:
+            folder = os.path.dirname(rec["final"])
+            mine = sorted(n for n in os.listdir(folder) if n.startswith(prefix) and _BK["name"].match(n))
+            for n in mine[:-keep]:
+                os.remove(os.path.join(folder, n))
+        except Exception:
+            log_note("backup: older daily backups could not be cleared")
+    token = secrets.token_hex(12)
+    with _BK["lock"]:
+        _BK["done"][token] = rec["final"]
+    log_note("backup: kept, %d bytes" % rec["pos"])
+    return {"ok": True, "token": token, "name": os.path.basename(rec["final"]), "size": rec["pos"]}
+
+
+def backup_abort(key):
+    import os
+    _bk_init()
+    with _BK["lock"]:
+        rec = _BK["open"].pop(key, None)
+    if not rec:
+        return False
+    try:
+        rec["fh"].close()
+    except Exception:
+        pass
+    try:
+        os.remove(rec["tmp"])
+    except Exception:
+        pass
+    return True
+
+
+def backup_reveal(token):
+    """Show a backup just kept, selected, in the Finder or in File Explorer."""
+    import os, subprocess
+    _bk_init()
+    with _BK["lock"]:
+        path = _BK["done"].get(token)
+    if not path or not os.path.exists(path):
+        return False
+    try:
+        if sys.platform == "darwin":
+            subprocess.Popen(["open", "-R", path])
+        elif sys.platform.startswith("win"):
+            subprocess.Popen(["explorer", "/select,", os.path.normpath(path)])
+        else:
+            subprocess.Popen(["xdg-open", os.path.dirname(path)])
+        return True
+    except Exception:
+        log_note("backup: could not be shown")
+        return False
+
+
 class TabulaWindowApi:
     """JS API for a floating app window: close, save, and open a sibling window.
 
@@ -425,16 +748,39 @@ class TabulaWindowApi:
     is the heaviest thing a secondary web view can be asked to do.
     """
 
+
+    # Build 1073: pywebview lists the methods a page may call by walking every public attribute of this object, and
+    # followed main_window into the window's own platform objects (on Windows, .NET's AccessibilityObject.Bounds.Empty.
+    # Empty... without end), which held the window unanswering. What is not a request of the page is kept from it.
+    def __dir__(self):
+        return [n for n in object.__dir__(self) if n not in ("main_window", "host", "win", "server_name", "server_port")]
     def __init__(self, host=None):
         self.win = None
         self.host = host
 
-    def open_app(self, which):
+    def open_app(self, which, base=None, mode="beside"):
         try:
             if self.host is not None:
-                return self.host.open_app(which)
+                return self.host.open_app(which, base, mode)
         except Exception:
             log_problem("TabulaWindowApi.open_app(%r)" % (which,))
+        return False
+
+    def room_to_dock(self, which):
+        """Build 1073: the room kept on the taskbar (Windows leaves the pinning to the person; see room_to_dock)."""
+        return room_to_dock(which)
+
+    def broadcast_theme(self, dark):
+        """Build 1059: a day or night change made in this window reaches the desk and every other window.
+        Build 1080: every window but this one, which has the change already."""
+        try:
+            if self.host is not None:
+                relay = getattr(self.host, "_relay_theme", None)
+                if relay is not None:
+                    return relay(dark, self.win)
+                return self.host.broadcast_theme(dark)
+        except Exception:
+            log_problem("TabulaWindowApi.broadcast_theme")
         return False
 
 
@@ -445,6 +791,19 @@ class TabulaWindowApi:
     def read_clipboard(self):
         """Build 1048: the page's Paste reads the system clipboard through the app."""
         return read_clipboard()
+
+    def file_opened(self, name, how):
+        """Build 1072: how a file opened with Carpe Diem went in Tabula, for the record."""
+        log_note("file: %s %s" % (str(name)[:120], str(how)[:200]))
+        return True
+
+    def take_file(self, where="desk"):
+        """Build 1072: a Word or PDF file waiting to open in Tabula, asked for by the page."""
+        return _take_file(getattr(self, "host", None) or self, where)
+
+    def file_part(self, key, i):
+        """Build 1072: one piece of that file."""
+        return _file_part(key, i)
 
     def save_file(self, name, mime, data_b64):
         """The floating window previously had no way to write a file at all."""
@@ -497,7 +856,7 @@ def _end_session():
     """A clean ending, so the next run knows the last one was well."""
     import os
     try:
-        lite_clear()
+        room_clear()
     except Exception:
         pass
     try:
@@ -548,7 +907,7 @@ def _prepare_windows_graphics(prior_failures):
 
 
 class CarpeApiSingle:
-    """The API offered on Windows by default: no second native window.
+    """The API offered when CARPE_DIEM_NATIVE_WINDOWS=0: no second native window.
 
     Why: a second web view in the same process is what killed the Intel machine
     the moment a studio was opened. The page asks Python for a native window only
@@ -557,9 +916,17 @@ class CarpeApiSingle:
     poor relation: they resize from every edge, remember their size and place,
     fold into the dock and answer the desk tabs. Nothing is lost except the crash.
 
-    Anyone who wants the old behaviour can set CARPE_DIEM_NATIVE_WINDOWS=1.
+    From build 1059 native room windows are on by default (CarpeApi), opened
+    from the ↗ key of a floating window; a run that follows a bad ending while
+    one was open offers none. CARPE_DIEM_NATIVE_WINDOWS=0 chooses this API.
     """
 
+
+    # Build 1073: pywebview lists the methods a page may call by walking every public attribute of this object, and
+    # followed main_window into the window's own platform objects (on Windows, .NET's AccessibilityObject.Bounds.Empty.
+    # Empty... without end), which held the window unanswering. What is not a request of the page is kept from it.
+    def __dir__(self):
+        return [n for n in object.__dir__(self) if n not in ("main_window", "host", "win", "server_name", "server_port")]
     def __init__(self, app_url):
         self._app_url = app_url
         self.main_window = None
@@ -573,20 +940,45 @@ class CarpeApiSingle:
         """Build 1048: the page's Paste reads the system clipboard through the app."""
         return read_clipboard()
 
+    def file_opened(self, name, how):
+        """Build 1072: how a file opened with Carpe Diem went in Tabula, for the record."""
+        log_note("file: %s %s" % (str(name)[:120], str(how)[:200]))
+        return True
+
+    def take_file(self, where="desk"):
+        """Build 1072: a Word or PDF file waiting to open in Tabula, asked for by the page."""
+        return _take_file(getattr(self, "host", None) or self, where)
+
+    def file_part(self, key, i):
+        """Build 1072: one piece of that file."""
+        return _file_part(key, i)
+
     def save_file(self, name, mime, data_b64):
         return save_bytes(None, name, mime, data_b64)
 
-    def open_lite(self, payload_json):
-        """Build 1051: a light window (the room alone, with the desk's side keys) beside Carpe Diem."""
-        return open_lite_window(self._app_url, payload_json)
+    def backup_places(self):
+        """Build 1074: where a backup can be kept, as labels (never a path)."""
+        return backup_places()
 
-    def lite_taken(self, tok):
-        """Build 1051: whether that light window has taken its room (only then does Carpe Diem let it go)."""
-        return lite_taken(tok)
+    def backup_begin(self, place, name):
+        """Build 1074: a backup begins (its place, or "ask" for a save dialog, and its name); a key for its pieces."""
+        return backup_begin(getattr(self, "main_window", None), place, name)
 
-    def lite_cancel(self, tok):
-        """Build 1051: withdraw a room a light window has not taken in time; False if it already has it."""
-        return lite_cancel(tok)
+    def backup_part(self, key, i, data_b64):
+        """Build 1074: one piece of a backup, in its turn."""
+        return backup_part(key, i, data_b64)
+
+    def backup_end(self, key, keep=0, prefix=""):
+        """Build 1074: the backup's last piece is on the disk; it takes its name."""
+        return backup_end(key, keep, prefix)
+
+    def backup_abort(self, key):
+        """Build 1074: a backup that stopped leaves nothing behind."""
+        return backup_abort(key)
+
+    def backup_reveal(self, token):
+        """Build 1074: show a backup just kept, in the Finder or File Explorer."""
+        return backup_reveal(token)
 
     def carry_state(self):
         """Build 1050: whether the work kept at the old address still has to come across (asked by the page)."""
@@ -610,14 +1002,20 @@ class CarpeApiSingle:
 class CarpeApi:
     """JS API exposed to the main window as window.pywebview.api.
 
-    Opens Tabula, Abacus, or Imago in its own native window (the in-app floating
-    button calls open_app). The windows share the same on-disk localStorage where
+    Opens Tabula, Abacus, Imago, Scriba or Fontes in its own native window (the ↗ key
+    of a floating window calls open_app; build 1059). The windows share the same on-disk localStorage where
     the platform web view allows it; each app re-reads its saved work on load.
     """
 
     APP_TITLES = {"tabula": "Tabula", "abacus": "Abacus", "slides": "Imago", "scriba": "Scriba", "fontes": "Fontes"}
     APP_COLORS = {"tabula": "#2A2622", "abacus": "#1E3D2C", "slides": "#7A2530", "scriba": "#22304A", "fontes": "#F1EBE1"}
 
+
+    # Build 1073: pywebview lists the methods a page may call by walking every public attribute of this object, and
+    # followed main_window into the window's own platform objects (on Windows, .NET's AccessibilityObject.Bounds.Empty.
+    # Empty... without end), which held the window unanswering. What is not a request of the page is kept from it.
+    def __dir__(self):
+        return [n for n in object.__dir__(self) if n not in ("main_window", "host", "win", "server_name", "server_port")]
     def __init__(self, app_url):
         import threading
         self._app_url = app_url
@@ -650,8 +1048,45 @@ class CarpeApi:
         """Build 1048: the page's Paste reads the system clipboard through the app."""
         return read_clipboard()
 
+    def file_opened(self, name, how):
+        """Build 1072: how a file opened with Carpe Diem went in Tabula, for the record."""
+        log_note("file: %s %s" % (str(name)[:120], str(how)[:200]))
+        return True
+
+    def take_file(self, where="desk"):
+        """Build 1072: a Word or PDF file waiting to open in Tabula, asked for by the page."""
+        return _take_file(getattr(self, "host", None) or self, where)
+
+    def file_part(self, key, i):
+        """Build 1072: one piece of that file."""
+        return _file_part(key, i)
+
     def save_file(self, name, mime, data_b64):
         return save_bytes(None, name, mime, data_b64)
+
+    def backup_places(self):
+        """Build 1074: where a backup can be kept, as labels (never a path)."""
+        return backup_places()
+
+    def backup_begin(self, place, name):
+        """Build 1074: a backup begins (its place, or "ask" for a save dialog, and its name); a key for its pieces."""
+        return backup_begin(getattr(self, "main_window", None), place, name)
+
+    def backup_part(self, key, i, data_b64):
+        """Build 1074: one piece of a backup, in its turn."""
+        return backup_part(key, i, data_b64)
+
+    def backup_end(self, key, keep=0, prefix=""):
+        """Build 1074: the backup's last piece is on the disk; it takes its name."""
+        return backup_end(key, keep, prefix)
+
+    def backup_abort(self, key):
+        """Build 1074: a backup that stopped leaves nothing behind."""
+        return backup_abort(key)
+
+    def backup_reveal(self, token):
+        """Build 1074: show a backup just kept, in the Finder or File Explorer."""
+        return backup_reveal(token)
 
     def close_app(self, which):
         """Close a native studio window, so the desk bar's cross can reach it.
@@ -687,23 +1122,53 @@ class CarpeApi:
             pass
         return True
 
-    def open_app(self, which):
-        """Open (or focus) a separate native window for the app. True on success."""
+    def _room_url(self, base):
+        """Carpe Diem's own address when the page gives it (http://127.0.0.1:<port>, where the desk's
+        storage lives, so the window shares the work), else the file URI."""
+        try:
+            b = str(base or "").split("#")[0]
+            own = str(self._app_url or "").split("#")[0]
+            if b and (b.startswith("http://127.0.0.1:") or b.startswith("http://localhost:") or b == own):
+                return b
+        except Exception:
+            pass
+        return self._app_url
+
+    def room_to_dock(self, which):
+        """Build 1073: the room kept on the taskbar (asked by the page's "Its own window, on the taskbar")."""
+        return room_to_dock(which)
+
+    def open_app(self, which, base=None, mode="beside"):
+        """Open (or focus) a separate native window for the app. True on success;
+        {"ok": False, "why": "safety"} when this run offers no native windows (build 1059).
+        Build 1073: every room's window is the room's own on the taskbar (its own button, icon and name, which Pin to
+        taskbar keeps). Mode "beside" also sets it beside Carpe Diem: Carpe Diem on the left half of the screen, the
+        room on the right (the page's "Side by side with Carpe Diem"); mode "own" leaves it a window of its own (a
+        room's shortcut, and "Its own window, on the taskbar")."""
         if which not in self.APP_TITLES:
             return False
+        if _ROOM.get("off"):
+            return {"ok": False, "why": "safety"}
+        mode = "own" if mode == "own" else "beside"
         with self._lock:
-            if self._alive(which):
-                return self.focus_app(which)
-            if which in self._creating:
-                log_problem("open_app(%r): already opening, ignored" % (which,))
-                return False
-            self._creating.add(which)
+            alive = self._alive(which)
+            if not alive:
+                if which in self._creating:
+                    log_problem("open_app(%r): already opening, ignored" % (which,))
+                    return False
+                self._creating.add(which)
+        if alive:
+            # placed outside the lock: placing waits on the windows' own thread
+            if mode == "beside":
+                _side_by_side(self.main_window, self._wins.get(which))
+            return self.focus_app(which)
         try:
             import webview
             win_api = TabulaWindowApi(host=self)
+            _room_mark()
             win = webview.create_window(
                 self.APP_TITLES[which],
-                url=self._app_url + "#cd=" + which,
+                url=self._room_url(base) + "#cd=" + which,
                 width=1050,
                 height=760,
                 min_size=(MIN_WIDTH, MIN_HEIGHT),
@@ -718,6 +1183,10 @@ class CarpeApi:
                 win.events.closed += (lambda *a, w=which: self._wins.pop(w, None))
             except Exception:
                 pass
+            try:
+                win.events.shown += (lambda *a, w=which, m=mode, rw=win: self._dress(w, rw, m))
+            except Exception:
+                log_problem("room %s: no shown event" % which)
             return True
         except Exception:
             log_problem("open_app(%r)" % (which,))
@@ -727,19 +1196,13 @@ class CarpeApi:
             with self._lock:
                 self._creating.discard(which)
 
+    def _dress(self, which, win, mode):
+        """Once the room's window shows: its own taskbar identity and icon, then its place."""
+        _room_identity(win, which)
+        if mode == "beside":
+            _side_by_side(self.main_window, win)
+
     # Backward compatible names kept for older builds of the app HTML.
-    def open_lite(self, payload_json):
-        """Build 1051: a light window (the room alone, with the desk's side keys) beside Carpe Diem."""
-        return open_lite_window(self._app_url, payload_json)
-
-    def lite_taken(self, tok):
-        """Build 1051: whether that light window has taken its room (only then does Carpe Diem let it go)."""
-        return lite_taken(tok)
-
-    def lite_cancel(self, tok):
-        """Build 1051: withdraw a room a light window has not taken in time; False if it already has it."""
-        return lite_cancel(tok)
-
     def carry_state(self):
         """Build 1050: whether the work kept at the old address still has to come across (asked by the page)."""
         return carry_state()
@@ -754,6 +1217,13 @@ class CarpeApi:
         Separate webviews do not reliably observe one another's localStorage
         writes, so the main window asks Python to relay the change directly.
         """
+        return self._relay_theme(dark, self.main_window)
+
+    def _relay_theme(self, dark, sender=None):
+        """Build 1080: the change goes to every window but the one that made it, each window on a thread of its own.
+        pywebview's evaluate_js waits for the page's answer, so in turn the room windows waited first for Carpe Diem's
+        window, which had made the change itself and was busy redrawing; now none waits for another."""
+        import threading
         js = "try{window.cdApplyThemeExternal&&window.cdApplyThemeExternal(%s);}catch(e){}" % (
             "true" if dark else "false",
         )
@@ -764,13 +1234,19 @@ class CarpeApi:
             pass
         with self._lock:
             targets.extend(list(self._wins.values()))
-        for w in targets:
-            if w is None:
-                continue
+
+        def send(w):
             try:
                 w.evaluate_js(js)
             except Exception:
                 pass
+        for w in targets:
+            if w is None or w is sender:
+                continue
+            try:
+                threading.Thread(target=send, args=(w,), daemon=True).start()
+            except Exception:
+                send(w)
         return True
 
     def open_tabula(self):
@@ -779,6 +1255,272 @@ class CarpeApi:
     def focus_tabula(self):
         return self.focus_app("tabula")
 
+
+
+def log_note(tag):
+    """One line in the record with nothing under it (log_problem writes the exception being handled beneath its line,
+    and a traceback in the record stops the GitHub build's open test)."""
+    import datetime
+    try:
+        with open(crash_log_path(), "a", encoding="utf-8") as fh:
+            fh.write("\n=== %s  %s ===\n" % (datetime.datetime.now().isoformat(timespec="seconds"), tag))
+    except Exception:
+        pass
+
+
+# Build 1072: a Word or PDF file the app is asked to open (Open With in the Finder or in Explorer, or a double click once
+# Carpe Diem is chosen for it) goes to Tabula, through the same readers as Tabula's File, Open.
+# Build 1088: and plain text, web pages and Markdown, which Tabula reads too
+OPENABLE = (".docx", ".pdf", ".txt", ".text", ".html", ".htm", ".md", ".markdown")
+_OPENED = {"queue": [], "parts": {}}
+_PART = 1 << 20
+
+
+def _openable(path):
+    try:
+        return isinstance(path, str) and path.lower().endswith(OPENABLE) and os.path.isfile(path)
+    except Exception:
+        return False
+
+
+def _hear_pywebview():
+    """Build 1072: pywebview's own errors (a request from the page that failed inside it, say) are written to the record,
+    where they can be read; otherwise they go to a console a windowed app does not have."""
+    import logging
+
+    class ToRecord(logging.Handler):
+        def emit(self, rec):
+            try:
+                msg = str(self.format(rec)).replace("Traceback", "trace")
+                log_note("pywebview: " + msg[:1500])
+            except Exception:
+                pass
+    try:
+        h = ToRecord()
+        h.setLevel(logging.ERROR)
+        logging.getLogger("pywebview").addHandler(h)
+    except Exception:
+        pass
+
+
+def files_asked(paths):
+    """Files Tabula reads (Word, PDF, text, web pages, Markdown), to hand to it as soon as the page can take them."""
+    got = [os.path.abspath(p) for p in (paths or []) if _openable(p)]
+    for p in got:
+        log_note("file: %s asked to open" % os.path.basename(p))
+    _OPENED["queue"].extend(got)
+    return len(got)
+
+
+def _take_file(api, where):
+    """The page asks for a file waiting to open (it asks every second or so). Tabula's own window takes it when one is
+    open, else Carpe Diem's window. The bytes wait here, in pieces the page fetches one at a time (file_part): a long
+    PDF is many megabytes. Nothing here calls into the page, so nothing here can wait on a page that is not ready."""
+    try:
+        return _take_file_now(api, where)
+    except Exception:
+        log_problem("file: the page's request for a file failed")
+        return None
+
+
+def files_wait_for_tabula(seconds=90.0):
+    """Build 1073: files that came with a request for Tabula's own window (Open With, Tabula) wait for that window to
+    take them, for a while at most; 0 lets Carpe Diem's window take them (Tabula's window cannot open this run)."""
+    import time
+    _OPENED["for_tabula"] = (time.time() + seconds) if seconds else 0
+
+
+def _take_file_now(api, where):
+    import base64
+    import math
+    import time
+    import uuid
+    if where not in ("desk", "tabula") or not _OPENED["queue"]:
+        return None
+    try:
+        tabula_open = bool(getattr(api, "_alive", None) and api._alive("tabula"))
+    except Exception:
+        tabula_open = False
+    if where == "desk" and tabula_open:
+        if not _OPENED.get("held"):
+            _OPENED["held"] = True
+            log_note("file: waiting for Tabula's own window, which is open, to take it")
+        return None
+    if where == "desk" and _OPENED.get("for_tabula", 0) > time.time():
+        if not _OPENED.get("held_opening"):
+            _OPENED["held_opening"] = True
+            log_note("file: waiting for Tabula's own window, which is opening, to take it")
+        return None
+    try:
+        path = _OPENED["queue"].pop(0)
+    except IndexError:
+        return None
+    name = os.path.basename(path)
+    try:
+        with open(path, "rb") as fh:
+            data = fh.read()
+    except Exception:
+        log_note("file: %s could not be read (%s)" % (name, sys.exc_info()[1]))
+        return None
+    key = uuid.uuid4().hex
+    b64 = base64.b64encode(data).decode("ascii")
+    _OPENED["parts"][key] = b64
+    log_note("file: %s handed to Tabula (%d bytes) in %s" % (name, len(data), "its own window" if where == "tabula" else "Carpe Diem's window"))
+    return {"key": key, "name": name, "parts": max(1, int(math.ceil(len(b64) / float(_PART))))}
+
+
+def _file_part(key, i):
+    """One piece of a file the page is taking; the last piece lets the file go."""
+    b64 = _OPENED["parts"].get(str(key))
+    if b64 is None:
+        return ""
+    i = int(i)
+    piece = b64[i * _PART:(i + 1) * _PART]
+    if (i + 1) * _PART >= len(b64):
+        _OPENED["parts"].pop(str(key), None)
+    return piece
+
+def _no_store(start_response):
+    """Build 1064, as The Forge 647: every answer from Carpe Diem's own address says it is not to be kept, so the web
+    view never shows a page kept from an earlier build (the owner saw 1059 after installing 1062 and 1063)."""
+    def sr(status, headers, exc_info=None):
+        keep = [(k, v) for (k, v) in headers if k.lower() not in ("cache-control", "expires", "pragma", "etag", "last-modified")]
+        keep += [("Cache-Control", "no-store, max-age=0"), ("Pragma", "no-cache"), ("Expires", "0")]
+        if exc_info is not None:
+            return start_response(status, keep, exc_info)
+        return start_response(status, keep)
+    return sr
+
+
+def _guard_local_server():
+    """Build 1064, as The Forge 647: the server for Carpe Diem's own address answers only Carpe Diem's own window
+    (127.0.0.1 or localhost at its port; a page elsewhere that renames itself cannot read from it), and every answer goes
+    out not to be kept."""
+    try:
+        import webview.http as _wh
+    except Exception:
+        return False
+    b = getattr(_wh, "bottle", None)
+    if b is None or getattr(b.run, "_cd_guard", False):
+        return bool(b)
+    orig = b.run
+
+    def run(app=None, *a, **kw):
+        port, inner = kw.get("port") or (a[2] if len(a) > 2 else None), app
+
+        def guarded(environ, start_response):
+            host = (environ.get("HTTP_HOST") or "").strip().lower()
+            name = host if host.endswith("]") else host.rsplit(":", 1)[0]
+            if (port and host in ("127.0.0.1:%s" % port, "localhost:%s" % port, "[::1]:%s" % port)) or \
+                    (not port and name in ("127.0.0.1", "localhost", "[::1]")):
+                return inner(environ, _no_store(start_response))
+            body = b"This address answers only Carpe Diem's own window."
+            start_response("421 Misdirected Request", [("Content-Type", "text/plain; charset=utf-8"),
+                                                       ("Content-Length", str(len(body)))])
+            return [body]
+        return orig(guarded, *a, **kw)
+    run._cd_guard = True
+    b.run = run
+    return True
+
+
+def _page_build(path):
+    """The build the page names (window.CD_BUILD's pass and stamp), read from the file, or ''."""
+    import re as _re
+    try:
+        with open(path, "rb") as fh:
+            data = fh.read()
+        m = _re.search(rb'window\.CD_BUILD=\{date:"[^"]*",pass:"(\d+)",stamp:"([^"]*)"', data)
+        return (m.group(1) + b" " + m.group(2)).decode("ascii", "replace") if m else ""
+    except Exception:
+        return ""
+
+
+def _empty_page_cache(store):
+    """The web view's cache of pages (never its local storage or its databases)."""
+    try:
+        if sys.platform == "darwin":
+            import time as _t
+            import WebKit
+            from Foundation import NSDate, NSRunLoop, NSSet
+            kinds = NSSet.setWithArray_([WebKit.WKWebsiteDataTypeDiskCache, WebKit.WKWebsiteDataTypeMemoryCache])
+            done = {"ok": False}
+
+            def _done():
+                done["ok"] = True
+            WebKit.WKWebsiteDataStore.defaultDataStore().removeDataOfTypes_modifiedSince_completionHandler_(
+                kinds, NSDate.dateWithTimeIntervalSince1970_(0), _done)
+            end = _t.time() + 5
+            while not done["ok"] and _t.time() < end:
+                NSRunLoop.currentRunLoop().runUntilDate_(NSDate.dateWithTimeIntervalSinceNow_(0.05))
+            return done["ok"]
+        if sys.platform.startswith("win") and store:
+            import shutil as _sh
+            for rel in (("EBWebView", "Default", "Cache"), ("EBWebView", "Default", "Code Cache")):
+                p = os.path.join(store, *rel)
+                if os.path.isdir(p):
+                    _sh.rmtree(p, ignore_errors=True)
+            return True
+    except Exception:
+        log_note("page cache: could not be emptied (%s)" % (sys.exc_info()[1],))
+    return False
+
+
+def _forget_old_pages(app_html):
+    """Build 1064, as The Forge 647: the first time a build starts, the web view's cache of pages is emptied, so the
+    window shows this build's page and not one kept from an earlier build at the same address."""
+    build = _page_build(app_html)
+    store = storage_dir()
+    if not build or not store:
+        return
+    note = os.path.join(os.path.dirname(store), "page_build.txt")
+    try:
+        with open(note, encoding="utf-8") as fh:
+            before = fh.read().strip()
+    except Exception:
+        before = ""
+    if before == build:
+        return
+    emptied = _empty_page_cache(store)
+    log_note("page: build %s starts (the build before: %s); the web view's cache of pages %s"
+             % (build, before or "none noted", "emptied" if emptied else "NOT emptied"))
+    if emptied:
+        try:
+            with open(note, "w", encoding="utf-8") as fh:
+                fh.write(build)
+        except Exception:
+            pass
+
+
+def _check_page_build(window, app_html):
+    """Build 1064: once the page has loaded, the build it shows is compared with the build installed. If an earlier
+    build's page was shown, it is loaded again from Carpe Diem's own address under a new name, which no cache holds,
+    once; the address itself is the same, so the work is the same."""
+    want = (_page_build(app_html).split(" ") or [""])[0]
+    state = {"done": False}
+
+    def check(*_a):
+        if state["done"] or not want:
+            return
+        state["done"] = True
+        try:
+            shown = str(window.evaluate_js("(window.CD_BUILD && window.CD_BUILD.pass) || ''") or "")
+        except Exception:
+            return
+        if not shown or shown == want:
+            return
+        log_note("page: the window showed build %s, but build %s is installed; it is loaded again" % (shown, want))
+        try:
+            url = str(window.get_current_url() or "")
+            if url.startswith("http://127.0.0.1:") or url.startswith("http://localhost:"):
+                base = url.split("#")[0].split("?")[0]
+                window.load_url(base + "?build=" + want)
+        except Exception:
+            log_note("page: could not be loaded again (%s)" % (sys.exc_info()[1],))
+    try:
+        window.events.loaded += check
+    except Exception:
+        pass
 
 def _make_window(webview, api, app_url):
     """The main window, in one place so its creation can be guarded.
@@ -790,6 +1532,7 @@ def _make_window(webview, api, app_url):
     before any Python error can be raised, which is why the window died with
     nothing written down.
     """
+    _guard_local_server()
     return webview.create_window(
         WINDOW_TITLE,
         url=app_url,
@@ -1229,44 +1972,48 @@ def start_carry_server():
 
 
 # ---------------------------------------------------------------------------
-# Build 1051: light windows. The ↗ key on a floating window opens its room in a
-# window of its own beside Carpe Diem: the room alone, with the desk's side keys
-# (notes, Clepsydra, bell, day and night, thoughts), never a second copy of the
-# whole app, which is what made a second window heavy enough to crash. Any number
-# may be open, and they all share the one desk. If a run ever ends badly while
-# light windows were open, the next run keeps rooms in Carpe Diem's own floating
-# windows and says why; the run after that offers light windows again.
+# Build 1059: native room windows (Tabula, Abacus, Imago, Scriba, Fontes in a
+# window of their own, asked for by the ↗ key of a floating window) are on by
+# default. A breadcrumb records that one was opened; if the run then ends badly,
+# the next run offers no native window (open_app answers {"ok": False, "why":
+# "safety"}) and the page keeps its own floating windows and says so; the run
+# after that offers them again. CARPE_DIEM_NATIVE_WINDOWS=0 keeps one window.
 # ---------------------------------------------------------------------------
-LITE_COLORS = {"tabula": "#2A2622", "abacus": "#1E3D2C", "slides": "#7A2530", "scriba": "#22304A", "fontes": "#F1EBE1"}
-import threading as _lite_threading
-_LITE = {"wins": [], "off": False, "lock": _lite_threading.RLock(), "parcels": {}}
+_ROOM = {"off": False}
 
 
-def _lite_flag_path():
+def _room_flag_path():
     try:
         f = _session_flag()
         if f is None:
             return None
-        return os.path.join(os.path.dirname(str(f)), "carpe_lite.flag")
+        return os.path.join(os.path.dirname(str(f)), "carpe_room.flag")
     except Exception:
         return None
 
 
-def lite_check_start(prior_bad):
-    """At start: if the last run ended badly while light windows were open, keep them off for this run only."""
-    p = _lite_flag_path()
+def room_check_start(prior_bad):
+    """At start: if the last run ended badly while a native room window was open, offer none for this run only."""
+    p = _room_flag_path()
     try:
         if p and os.path.isfile(p):
             if prior_bad:
-                _LITE["off"] = True
-                log_problem("light windows: the last run ended badly while they were open; off for this run")
+                _ROOM["off"] = True
+                log_problem("native windows: the last run ended badly while one was open; off for this run")
             os.remove(p)
+    except Exception:
+        pass
+    try:
+        # the light windows of build 1051 are gone; their breadcrumb with them
+        old = os.path.join(os.path.dirname(str(p)), "carpe_lite.flag") if p else None
+        if old and os.path.isfile(old):
+            os.remove(old)
     except Exception:
         pass
 
 
-def _lite_mark():
-    p = _lite_flag_path()
+def _room_mark():
+    p = _room_flag_path()
     try:
         if p and not os.path.isfile(p):
             with open(p, "w", encoding="utf-8") as fh:
@@ -1275,9 +2022,9 @@ def _lite_mark():
         pass
 
 
-def lite_clear():
-    """A clean ending: light windows were not to blame for anything."""
-    p = _lite_flag_path()
+def room_clear():
+    """A clean ending: native windows were not to blame for anything."""
+    p = _room_flag_path()
     try:
         if p and os.path.isfile(p):
             os.remove(p)
@@ -1285,134 +2032,634 @@ def lite_clear():
         pass
 
 
-class LiteWindowApi:
-    """window.pywebview.api inside a light window. Its room is handed over once, then let go.
-
-    The handing over is recorded here, in the app, so Carpe Diem lets the room go only once
-    this window truly has it, and a window that is too slow is closed with the room still
-    safe in Carpe Diem: never lost, never open twice."""
-
-    def __init__(self, payload, tok):
-        self._payload = payload
-        self._tok = tok
-        self._state = "waiting"
-        self._win = None
-
-    def lite_payload(self):
-        with _LITE["lock"]:
-            if self._state != "waiting":
-                return None
-            self._state = "taken"
-            p, self._payload = self._payload, None
-            return p
-
-    def save_file(self, name, mime, data_b64):
-        return save_bytes(self._win, name, mime, data_b64)
-
-    def print_document(self, name, mime, data_b64):
-        return print_document(self._win, name, mime, data_b64)
-
-    def read_clipboard(self):
-        return read_clipboard()
-
-    def open_export(self, name, data_b64):
-        return open_export(None, name, data_b64)
-
-    def close_self(self):
-        try:
-            if self._win is not None:
-                self._win.destroy()
-                return True
-        except Exception:
-            pass
-        return False
-
-
-def lite_taken(tok):
-    a = _LITE["parcels"].get(str(tok))
-    return bool(a is not None and a._state == "taken")
-
-
-def lite_cancel(tok):
-    """True: withdrawn before the window took it (the window is closed). False: too late, the window has it."""
-    with _LITE["lock"]:
-        a = _LITE["parcels"].get(str(tok))
-        if a is None:
-            return True
-        if a._state == "taken":
-            return False
-        a._state = "cancelled"
-        a._payload = None
+def _own_taskbar_identity():
+    """Carpe Diem's own AppUserModelID, set before any window, so its taskbar button and its pins are its own and match
+    the installer's Start menu shortcut, even when it runs from the kit's script as python.exe."""
+    if not sys.platform.startswith("win"):
+        return
     try:
-        if a._win is not None:
-            a._win.destroy()
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_USER_MODEL_ID)
+    except Exception:
+        log_problem("taskbar identity: not set")
+
+
+def _room_asked():
+    """The room a shortcut asked for (--room tabula, abacus, slides, scriba or fontes), or None."""
+    args = sys.argv[1:]
+    for i, a in enumerate(args):
+        w = None
+        if a.lower() in ("--room", "/room") and i + 1 < len(args):
+            w = args[i + 1]
+        elif a.lower().startswith("--room="):
+            w = a.split("=", 1)[1]
+        if w is not None:
+            w = w.strip().lower()
+            w = {"imago": "slides"}.get(w, w)
+            return w if w in ROOMS else None
+    return None
+
+
+def _room_request_path():
+    """%LOCALAPPDATA%\\CarpeDiem\\open-room.txt: where a second start leaves the room it was asked for."""
+    d = storage_dir() or os.path.join(os.path.expanduser("~"), "CarpeDiem", "storage")
+    return os.path.join(os.path.dirname(d), "open-room.txt")
+
+
+def _file_request_path():
+    """Build 1072: %LOCALAPPDATA%\\CarpeDiem\\open-file.txt: Word and PDF files a second start was asked to open, one
+    to a line, for the open copy."""
+    return os.path.join(os.path.dirname(_room_request_path()), "open-file.txt")
+
+
+def _files_on_request():
+    """Build 1072: the open copy takes the files a second start left for it (Open With on a file while Carpe Diem is
+    open starts a second copy, which hands its file over and ends)."""
+    import threading
+    import time
+    path = _file_request_path()
+    try:
+        os.remove(path)
     except Exception:
         pass
+
+    def run():
+        while True:
+            time.sleep(0.8)
+            try:
+                if not os.path.isfile(path):
+                    continue
+                for _ in range(12):
+                    if not os.path.isfile(_room_request_path()):
+                        break
+                    time.sleep(0.25)
+                taking = path + ".taking"
+                os.replace(path, taking)
+                with open(taking, "r", encoding="utf-8") as fh:
+                    got = [ln.strip() for ln in fh if ln.strip()]
+                os.remove(taking)
+                log_note("files: a second start asked for %d" % len(got))
+                files_asked(got)
+            except Exception:
+                log_problem("file request: could not be read")
+                time.sleep(5)
+    threading.Thread(target=run, daemon=True).start()
+
+
+def _another_copy_is_open(room=None, files=None):
+    """True when Carpe Diem is already open in this sign-in: its window is brought forward (and the room a shortcut asked
+    for is handed to it), and this copy ends at once, without touching the session mark. A second copy would read the
+    session mark as a run that never finished, and two copies would compete for the same address and work.
+
+    A named mutex (Microsoft, CreateMutexW): the first copy keeps its handle for its whole life, and the system closes it
+    when the process ends, so a crash never leaves the name behind. Anything that goes wrong here starts the app as usual."""
+    if not sys.platform.startswith("win"):
+        return False
+    try:
+        import ctypes
+        from ctypes import wintypes
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.CreateMutexW.argtypes = (ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR)
+        kernel32.CreateMutexW.restype = wintypes.HANDLE
+        handle = kernel32.CreateMutexW(None, False, SINGLE_INSTANCE_NAME)
+        err = ctypes.get_last_error()
+        if not handle:
+            return False
+        if err != 183:   # ERROR_ALREADY_EXISTS
+            _single_instance.append(handle)
+            return False
+        try:
+            kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+            kernel32.CloseHandle(handle)
+        except Exception:
+            pass
+    except Exception:
+        log_problem("single copy: no guard on this PC; opening as usual")
+        return False
+    if _open_copy_is_another_build() and _close_the_open_copy(kernel32):
+        return False
+    if room:
+        try:
+            with open(_room_request_path(), "w", encoding="utf-8") as fh:
+                fh.write(room)
+        except Exception:
+            log_problem("room %s: the request could not be left for the open copy" % room)
+    if files:
+        try:
+            with open(_file_request_path(), "a", encoding="utf-8") as fh:
+                for p in files:
+                    fh.write(os.path.abspath(p) + "\n")
+            log_note("file: %d left for the open copy" % len(files))
+        except Exception:
+            log_problem("files: the request could not be left for the open copy")
+    try:
+        if not _bring_window_forward():
+            tell_user("Carpe Diem is still opening.\n\nIts window will appear in a moment.")
+    except Exception:
+        log_problem("already open; its window could not be brought forward")
     return True
 
 
-def open_lite_window(app_url, payload_json):
-    """Open one light window. True, False, or {"ok": False, "why": ...} for the page to explain."""
-    import json
-    import re
-    import secrets
-    if _LITE["off"]:
-        return {"ok": False, "why": "safety"}
-    try:
-        p = json.loads(payload_json)
-        cfg = json.loads(p.get("cfg") or "{}")
-    except Exception:
-        log_problem("open_lite: the parcel could not be read", sys.exc_info())
-        return False
-    base = str(p.get("base") or "").split("#")[0]
-    own = str(app_url or "").split("#")[0]
-    if not (base.startswith("http://127.0.0.1:") or base.startswith("http://localhost:") or (own and base == own)):
-        log_problem("open_lite: refused an address that is not Carpe Diem's own (%r)" % (base[:160],))
-        return False
-    tok = str(p.get("tok") or "")
-    if not re.match(r"^n[a-z0-9]{6,40}$", tok) or tok in _LITE["parcels"]:
-        tok = "n" + secrets.token_hex(8)
-    try:
-        import webview
-        which = str(cfg.get("which") or "")
-        api = LiteWindowApi(payload_json, tok)
-        with _LITE["lock"]:
-            _lite_mark()
-            _LITE["parcels"][tok] = api
-            win = webview.create_window(
-                str(p.get("title") or "Carpe Diem")[:120],
-                url=base + "#cdlite=" + tok,
-                width=1180,
-                height=840,
-                min_size=(MIN_WIDTH, MIN_HEIGHT),
-                background_color=LITE_COLORS.get(which, ACCENT_BLUE),
-                confirm_close=False,
-                text_select=True,
-                js_api=api,
-            )
-            api._win = win
-            _LITE["wins"].append(win)
+_single_instance = []
 
-        def _gone(*a, w=win, t=tok):
-            with _LITE["lock"]:
-                if w in _LITE["wins"]:
-                    _LITE["wins"].remove(w)
-                _LITE["parcels"].pop(t, None)
+
+def _open_copy_is_another_build():
+    """Build 1065: whether the open copy is another build than this one. The build last started is noted when it
+    starts (page_build.txt, before this copy notes its own), so a newer portable Carpe Diem started while an older one
+    is open sees the older one's build there."""
+    try:
+        mine = (_page_build(find_app_html() or "").split(" ") or [""])[0]
+        store = storage_dir()
+        with open(os.path.join(os.path.dirname(store), "page_build.txt"), encoding="utf-8") as fh:
+            theirs = (fh.read().strip().split(" ") or [""])[0]
+        return bool(mine and theirs and mine != theirs)
+    except Exception:
+        return False
+
+
+def _close_the_open_copy(kernel32, wait_s=25.0):
+    """Build 1065: the open copy is another build, so bringing it forward would show that build. Each of its windows is
+    asked to close, its rooms first, as their close buttons ask (the page keeps its work as it closes), and this copy
+    takes its place once it has gone. True when this copy now holds the single-copy name; one that will not close is
+    brought forward instead."""
+    import ctypes
+    import time
+    from ctypes import wintypes
+    wins = _open_copy_windows()
+    if not wins:
+        return False
+    log_note("another build of Carpe Diem is open (%s): it is asked to close, and this build takes its place"
+             % ", ".join(repr(t) for (_h, t, _p) in wins))
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    user32.PostMessageW.argtypes = (wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM)
+    for hwnd, _t, _p in reversed(wins):
+        user32.PostMessageW(hwnd, 0x0010, 0, 0)   # WM_CLOSE
+        time.sleep(0.3)
+    end = time.monotonic() + wait_s
+    while time.monotonic() < end:
+        time.sleep(0.25)
+        handle = kernel32.CreateMutexW(None, False, SINGLE_INSTANCE_NAME)
+        err = ctypes.get_last_error()
+        if handle and err != 183:
+            _single_instance.append(handle)
+            log_note("the other build has closed; this one opens")
+            return True
+        if handle:
+            kernel32.CloseHandle(handle)
+    log_note("the other build did not close; it is brought forward instead")
+    return False
+
+
+def _open_copy_windows():
+    """The windows of another running Carpe Diem (a process whose program is Carpe Diem.exe, never this one): pywebview's
+    WindowsForms windows that are shown, and its message boxes, the main window first. Found by their program, not by
+    their title, which the page and the rooms change."""
+    import ctypes
+    from ctypes import wintypes
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.QueryFullProcessImageNameW.argtypes = (wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD))
+    kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+    user32.GetWindowThreadProcessId.argtypes = (wintypes.HWND, ctypes.POINTER(wintypes.DWORD))
+    user32.GetClassNameW.argtypes = (wintypes.HWND, wintypes.LPWSTR, ctypes.c_int)
+    user32.GetWindowTextW.argtypes = (wintypes.HWND, wintypes.LPWSTR, ctypes.c_int)
+    user32.IsWindowVisible.argtypes = (wintypes.HWND,)
+    me, names, found = os.getpid(), {}, []
+
+    def program(pid):
+        if pid not in names:
+            name = ""
+            h = kernel32.OpenProcess(0x1000, False, pid)   # PROCESS_QUERY_LIMITED_INFORMATION
+            if h:
+                buf, n = ctypes.create_unicode_buffer(1024), wintypes.DWORD(1024)
+                if kernel32.QueryFullProcessImageNameW(h, 0, buf, ctypes.byref(n)):
+                    name = os.path.basename(buf.value).lower()
+                kernel32.CloseHandle(h)
+            names[pid] = name
+        return names[pid]
+
+    proc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+    def each(hwnd, _l):
         try:
-            win.events.closed += _gone
+            pid = wintypes.DWORD()
+            user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+            if pid.value and pid.value != me and program(pid.value) == "carpe diem.exe":
+                cls = ctypes.create_unicode_buffer(256)
+                user32.GetClassNameW(hwnd, cls, 256)
+                if (cls.value.startswith("WindowsForms") and user32.IsWindowVisible(hwnd)) or cls.value == "#32770":
+                    title = ctypes.create_unicode_buffer(512)
+                    user32.GetWindowTextW(hwnd, title, 512)
+                    found.append((hwnd, title.value, pid.value))
         except Exception:
             pass
-        log_problem("light window opened: %s (%d open)" % (which, len(_LITE["wins"])))
         return True
+    cb = proc(each)
+    user32.EnumWindows.argtypes = (proc, wintypes.LPARAM)
+    user32.EnumWindows(cb, 0)
+    found.sort(key=lambda w: 0 if w[1].startswith(WINDOW_TITLE) else 1)
+    return found
+
+
+def _open_copy_window(user32=None):
+    """The open copy's main window (or, failing that, one of its windows), or None."""
+    try:
+        wins = _open_copy_windows()
     except Exception:
-        with _LITE["lock"]:
-            _LITE["parcels"].pop(tok, None)
-        log_problem("open_lite", sys.exc_info())
+        return None
+    return wins[0][0] if wins else None
+
+
+def _bring_window_forward(wait_s=30.0):
+    """Find the open copy's window and bring it forward: restored if minimised, otherwise shown as it is."""
+    import ctypes
+    import time
+    from ctypes import wintypes
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    user32.IsIconic.argtypes = (wintypes.HWND,)
+    user32.ShowWindow.argtypes = (wintypes.HWND, ctypes.c_int)
+    user32.SetForegroundWindow.argtypes = (wintypes.HWND,)
+
+    def find():
+        return _open_copy_window(user32)
+
+    end = time.monotonic() + wait_s
+    hwnd = find()
+    while not hwnd and time.monotonic() < end:
+        time.sleep(0.25)
+        hwnd = find()
+    if not hwnd:
         return False
+    user32.ShowWindow(hwnd, 9 if user32.IsIconic(hwnd) else 5)   # SW_RESTORE or SW_SHOW
+    user32.SetForegroundWindow(hwnd)
+    return True
+
+
+# ---------------------------------------------------------------------------
+# Build 1073, at the owner's word: each room is its own on the taskbar. Its window carries the room's own identity
+# (com.yannieforest.carpediem.<room>, the one its Start menu and Desktop shortcuts carry), so it has a button of its
+# own, with the room's own icon (its colours at the taskbar's size; Scriba's and Fontes's symbols), and the room's name
+# shows when the pointer rests on it. Pin to taskbar on that button keeps the room there: Windows is told how to open it
+# again (Carpe Diem.exe --room <room>), under its name and icon. Microsoft, "Application User Model IDs" and
+# SHGetPropertyStoreForWindow; System.AppUserModel.ID, RelaunchCommand, RelaunchIconResource, RelaunchDisplayNameResource.
+# ---------------------------------------------------------------------------
+ROOM_NAMES = {"tabula": "Tabula", "abacus": "Abacus", "slides": "Imago", "scriba": "Scriba", "fontes": "Fontes"}
+_ROOM_ICONS = {}
+
+
+def room_app_id(which):
+    return "%s.%s" % (APP_USER_MODEL_ID, which)
+
+
+def _room_icon_file(which):
+    """The room's icon where it stays put: beside the installed program ({app}\\rooms), else a copy kept with Carpe
+    Diem's own files (%LOCALAPPDATA%\\CarpeDiem\\rooms), since a single-file program's own folder goes when it closes."""
+    import shutil
+    if getattr(sys, "frozen", False):
+        beside = os.path.join(os.path.dirname(os.path.abspath(sys.executable)), "rooms", which + ".ico")
+        if os.path.isfile(beside):
+            return beside
+    src = resource_path(os.path.join("rooms", which + ".ico"))
+    if not os.path.isfile(src):
+        return None
+    try:
+        keep_dir = os.path.join(os.path.dirname(storage_dir() or os.path.join(os.path.expanduser("~"), "CarpeDiem", "storage")), "rooms")
+        os.makedirs(keep_dir, exist_ok=True)
+        keep = os.path.join(keep_dir, which + ".ico")
+        if not os.path.isfile(keep) or os.path.getsize(keep) != os.path.getsize(src):
+            shutil.copyfile(src, keep)
+        return keep
+    except Exception:
+        return src
+
+
+def _relaunch_command(which):
+    if getattr(sys, "frozen", False):
+        return '"%s" --room %s' % (os.path.abspath(sys.executable), which)
+    return '"%s" "%s" --room %s' % (os.path.abspath(sys.executable), os.path.abspath(__file__), which)
+
+
+def _hwnd(win):
+    try:
+        return int(win.native.Handle.ToInt64())
+    except Exception:
+        return 0
+
+
+def _on_form(win, fn):
+    """fn on the window's own thread (WindowsForms'), as pywebview does its own work there; else here."""
+    form = getattr(win, "native", None)
+    try:
+        from System import Func, Type
+        if form is not None and getattr(form, "InvokeRequired", False):
+            form.Invoke(Func[Type](fn))
+            return
+    except Exception:
+        log_problem("room window: its own thread was not reached")
+    fn()
+
+
+def _window_properties(hwnd, values):
+    """Sets the window's taskbar properties: values is [(pid, text or None)], in that order (None clears one)."""
+    import ctypes
+    from ctypes import wintypes
+
+    class GUID(ctypes.Structure):
+        _fields_ = [("a", wintypes.DWORD), ("b", wintypes.WORD), ("c", wintypes.WORD), ("d", ctypes.c_ubyte * 8)]
+
+    def guid(text):
+        import uuid
+        u = uuid.UUID(text)
+        g = GUID(u.time_low, u.time_mid, u.time_hi_version)
+        for i, x in enumerate(u.bytes[8:]):
+            g.d[i] = x
+        return g
+
+    class PROPERTYKEY(ctypes.Structure):
+        _fields_ = [("fmtid", GUID), ("pid", wintypes.DWORD)]
+
+    class PROPVARIANT(ctypes.Structure):
+        _fields_ = [("vt", ctypes.c_ushort), ("r1", ctypes.c_ushort), ("r2", ctypes.c_ushort), ("r3", ctypes.c_ushort),
+                    ("p", ctypes.c_void_p), ("p2", ctypes.c_void_p)]
+
+    shell32 = ctypes.WinDLL("shell32")
+    ole32 = ctypes.WinDLL("ole32")
+    ole32.CoInitializeEx(None, 2)   # the window's thread has COM already; this is only for a thread without it
+    iid = guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99")   # IPropertyStore
+    store = ctypes.c_void_p()
+    shell32.SHGetPropertyStoreForWindow.argtypes = (wintypes.HWND, ctypes.POINTER(GUID), ctypes.POINTER(ctypes.c_void_p))
+    hr = shell32.SHGetPropertyStoreForWindow(hwnd, ctypes.byref(iid), ctypes.byref(store))
+    if hr != 0 or not store.value:
+        raise OSError("SHGetPropertyStoreForWindow: 0x%08x" % (hr & 0xFFFFFFFF))
+    vtbl = ctypes.cast(ctypes.cast(store, ctypes.POINTER(ctypes.c_void_p))[0], ctypes.POINTER(ctypes.c_void_p))
+    set_value = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p, ctypes.POINTER(PROPERTYKEY), ctypes.POINTER(PROPVARIANT))(vtbl[6])
+    release = ctypes.WINFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p)(vtbl[2])
+    fmt = guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3")   # System.AppUserModel.*
+    try:
+        for pid, text in values:
+            pv = PROPVARIANT()
+            keep = None
+            if text is not None:
+                keep = ctypes.create_unicode_buffer(text)
+                pv.vt = 31   # VT_LPWSTR
+                pv.p = ctypes.cast(keep, ctypes.c_void_p)
+            hr = set_value(store, ctypes.byref(PROPERTYKEY(fmt, pid)), ctypes.byref(pv))
+            if hr != 0:
+                raise OSError("SetValue %d: 0x%08x" % (pid, hr & 0xFFFFFFFF))
+    finally:
+        release(store)
+
+
+def _window_icon(win, hwnd, path):
+    """The room's icon on its window, at the sizes the taskbar and the title bar use (up to 40 px: the room's colours,
+    with no letter), set through WindowsForms so it stays."""
+    import ctypes
+    from ctypes import wintypes
+    user32 = ctypes.WinDLL("user32")
+    try:
+        user32.GetDpiForWindow.argtypes = (wintypes.HWND,)
+        dpi = user32.GetDpiForWindow(hwnd) or 96
+        size = min(int(user32.GetSystemMetricsForDpi(11, dpi)), 40)   # SM_CXICON
+    except Exception:
+        size = min(int(user32.GetSystemMetrics(11) or 32), 40)
+    try:
+        from System.Drawing import Icon, Size
+        win.native.Icon = Icon(path, Size(size, size))
+        return
+    except Exception:
+        log_note("room window: the icon went by WM_SETICON (%s)" % (sys.exc_info()[1],))
+    user32.LoadImageW.restype = ctypes.c_void_p
+    user32.LoadImageW.argtypes = (ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_uint, ctypes.c_int, ctypes.c_int, ctypes.c_uint)
+    user32.SendMessageW.argtypes = (ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, ctypes.c_void_p)
+    small = int(user32.GetSystemMetrics(49) or 16)   # SM_CXSMICON
+    for kind, px in ((0, small), (1, size)):          # ICON_SMALL, ICON_BIG
+        h = user32.LoadImageW(None, path, 1, px, px, 0x10)   # IMAGE_ICON, LR_LOADFROMFILE
+        if h:
+            _ROOM_ICONS[(hwnd, kind)] = h   # kept while the window lives
+            user32.SendMessageW(hwnd, 0x0080, kind, h)   # WM_SETICON
+
+
+def _room_identity(win, which):
+    """The room's own taskbar button, icon and name, and how Windows opens it again from a pin."""
+    if not sys.platform.startswith("win") or which not in ROOM_NAMES:
+        return False
+    icon = _room_icon_file(which)
+    done = {"ok": False}
+
+    def go():
+        hwnd = _hwnd(win)
+        if not hwnd:
+            log_note("room %s: its window has no handle yet; it shares Carpe Diem's taskbar button" % which)
+            return
+        try:
+            values = [(2, _relaunch_command(which)), (4, ROOM_NAMES[which])]
+            if icon:
+                values.append((3, icon + ",0"))
+            values.append((5, room_app_id(which)))   # the identity last, once Windows knows how to open it again
+            _window_properties(hwnd, values)
+            if icon:
+                _window_icon(win, hwnd, icon)
+            done["ok"] = True
+        except Exception:
+            log_problem("room %s: its own taskbar button was not set" % which)
+    _on_form(win, go)
+    if done["ok"]:
+        log_note("room %s: a taskbar button of its own (%s), with its own icon" % (which, room_app_id(which)))
+    return done["ok"]
+
+
+def _side_by_side(desk, room):
+    """Carpe Diem's window on the left half of its screen's work area, the room's on the right, both whole (the
+    invisible edges Windows draws around a window are allowed for), the room in front."""
+    import ctypes
+    from ctypes import wintypes
+    if not sys.platform.startswith("win") or desk is None or room is None:
+        return False
+    user32 = ctypes.WinDLL("user32")
+    dwm = ctypes.WinDLL("dwmapi")
+    for f in ("IsIconic", "IsZoomed", "SetForegroundWindow"):
+        getattr(user32, f).argtypes = (wintypes.HWND,)
+    user32.ShowWindow.argtypes = (wintypes.HWND, ctypes.c_int)
+    user32.GetWindowRect.argtypes = (wintypes.HWND, ctypes.POINTER(wintypes.RECT))
+    dwm.DwmGetWindowAttribute.argtypes = (wintypes.HWND, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD)
+
+    class MONITORINFO(ctypes.Structure):
+        _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT), ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD)]
+    user32.MonitorFromWindow.restype = ctypes.c_void_p
+    user32.MonitorFromWindow.argtypes = (wintypes.HWND, wintypes.DWORD)
+    user32.GetMonitorInfoW.argtypes = (ctypes.c_void_p, ctypes.POINTER(MONITORINFO))
+    user32.SetWindowPos.argtypes = (wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.UINT)
+    out = {"ok": False}
+
+    def place(hwnd, x, y, w, h):
+        if user32.IsIconic(hwnd) or user32.IsZoomed(hwnd):
+            user32.ShowWindow(hwnd, 9)   # SW_RESTORE
+        outer, seen = wintypes.RECT(), wintypes.RECT()
+        user32.GetWindowRect(hwnd, ctypes.byref(outer))
+        if dwm.DwmGetWindowAttribute(hwnd, 9, ctypes.byref(seen), ctypes.sizeof(seen)) != 0:   # extended frame bounds
+            seen = outer
+        l, t = seen.left - outer.left, seen.top - outer.top
+        r, b = outer.right - seen.right, outer.bottom - seen.bottom
+        user32.SetWindowPos(hwnd, None, x - l, y - t, w + l + r, h + t + b, 0x0004 | 0x0010)   # no z-order, no activate
+
+    def go():
+        hd, hr = _hwnd(desk), _hwnd(room)
+        if not hd or not hr:
+            return
+        try:
+            mi = MONITORINFO()
+            mi.cbSize = ctypes.sizeof(MONITORINFO)
+            if not user32.GetMonitorInfoW(user32.MonitorFromWindow(hd, 2), ctypes.byref(mi)):   # nearest monitor
+                return
+            wk = mi.rcWork
+            half = (wk.right - wk.left) // 2
+            place(hd, wk.left, wk.top, half, wk.bottom - wk.top)
+            place(hr, wk.left + half, wk.top, wk.right - wk.left - half, wk.bottom - wk.top)
+            user32.SetForegroundWindow(hr)
+            out["ok"] = True
+        except Exception:
+            log_problem("side by side: the windows were not placed")
+    _on_form(room, go)
+    if out["ok"]:
+        log_note("side by side: Carpe Diem on the left, %s on the right" % getattr(room, "title", "the room"))
+    return out["ok"]
+
+
+def room_to_dock(which):
+    """Windows keeps the taskbar's pins for the person: no program may pin itself there. The room's window has a button
+    of its own (its name and icon), and Pin to taskbar on it keeps the room there, opening it again in its own window;
+    the page says so."""
+    which = {"imago": "slides"}.get(str(which or "").lower(), str(which or "").lower())
+    if which not in ROOM_NAMES:
+        return {"ok": False, "why": "no such room"}
+    return {"ok": True, "pin": "by hand", "name": ROOM_NAMES[which]}
+
+
+def _rooms_on_request(api, window, first=None):
+    """A room asked for by a Start menu shortcut opens in its own window: the one this start was asked for once the
+    desk has loaded, and any asked for later by a second start (left in open-room.txt) as it comes."""
+    import threading
+    import time
+    path = _room_request_path()
+    try:
+        os.remove(path)
+    except Exception:
+        pass
+
+    def base():
+        try:
+            u = window.get_current_url() or ""
+            return u if u.startswith("http://127.0.0.1:") else None
+        except Exception:
+            return None
+
+    def open_room(which, aside=False):
+        try:
+            ok = api.open_app(which, base(), "own")
+            log_note("room %s asked by a shortcut: %s" % (which, "opened in a window of its own" if ok is True else repr(ok)))
+            if ok is not True and which == "tabula":
+                files_wait_for_tabula(0)
+            if ok is True and aside:
+                # started for the room alone: Carpe Diem's own window steps aside, to the taskbar
+                time.sleep(2.0)
+                try:
+                    window.minimize()
+                except Exception:
+                    pass
+        except Exception:
+            log_problem("room %s asked by a shortcut could not open" % which, sys.exc_info())
+
+    def run():
+        log_note("rooms: listening for a room asked by a shortcut (%s)" % path)
+        if first:
+            # build 1073: as soon as Carpe Diem's page has loaded. It waited for an address beginning http://127.0.0.1,
+            # which Carpe Diem's window on Windows never has (it reads its page from the file), so a room's shortcut
+            # used while Carpe Diem was closed opened the room only after two minutes
+            try:
+                window.events.loaded.wait(120)
+            except Exception:
+                time.sleep(10)
+            time.sleep(1.5)
+            open_room(first, aside=True)
+        while True:
+            time.sleep(0.8)
+            try:
+                if not os.path.isfile(path):
+                    continue
+                with open(path, "r", encoding="utf-8") as fh:
+                    which = fh.read().strip().lower()
+                os.remove(path)
+                log_note("rooms: a shortcut asked for %r" % which)
+                if which in ROOMS:
+                    if which == "tabula":
+                        files_wait_for_tabula()
+                    open_room(which)
+            except Exception:
+                log_problem("room request: could not be read")
+                time.sleep(5)
+    threading.Thread(target=run, daemon=True).start()
+
+
+_CARE = {"attached": False, "reloads": []}
+
+
+def _care_attach(window):
+    """As The Forge 647 does: when the page's own process stops (Edge WebView2 ends a page that ran out of memory, or a
+    driver fault), the page is loaded again by itself, up to three times in two minutes; work is saved as it goes."""
+    if _CARE["attached"] or not sys.platform.startswith("win"):
+        return
+    _CARE["attached"] = True
+    try:
+        import time as _t
+        import clr  # noqa: F401  (pythonnet, already loaded by the window)
+        from System import Func, Type
+        from Microsoft.Web.WebView2.Core import CoreWebView2ProcessFailedKind as K
+        form = getattr(window, "native", None)
+        wv = getattr(form, "webview", None) if form is not None else None
+        if wv is None:
+            return
+
+        def failed(_sender, args):
+            try:
+                if args.ProcessFailedKind == K.RenderProcessExited:
+                    now = _t.time()
+                    recent = [x for x in _CARE["reloads"] if now - x < 120]
+                    if len(recent) >= 3:
+                        log_problem("page: its process stopped again after three new starts in two minutes; left as it is")
+                        return
+                    recent.append(now)
+                    _CARE["reloads"] = recent
+                    log_problem("page: its process stopped; the page is loaded again")
+                    wv.CoreWebView2.Reload()
+            except BaseException:
+                log_problem("care: a stopped process could not be handled", sys.exc_info())
+
+        def attach():
+            core = wv.CoreWebView2
+            if core is not None:
+                core.ProcessFailed += failed
+                _CARE["refs"] = [failed]
+            return None
+        form.Invoke(Func[Type](attach))
+    except BaseException:
+        log_problem("care: could not listen to the web view", sys.exc_info())
 
 
 def main():
+    _own_taskbar_identity()
+    _room = _room_asked()
+    _files = [a for a in sys.argv[1:] if _openable(a)]
+    if _another_copy_is_open(_room, _files):
+        return
+    files_asked(_files)
     app_html = find_app_html()
+    try:
+        if app_html:
+            _forget_old_pages(app_html)
+    except Exception:
+        log_note("page cache: the check failed")
     if not app_html:
         tell_user(
             "Could not find the Carpe Diem app file, carpe_diem.html.\n\n"
@@ -1427,7 +2674,7 @@ def main():
         sys.exit(1)
 
     _prior = _begin_session()
-    lite_check_start(_prior)
+    room_check_start(_prior)
     if _prior >= 3:
         # PASS 447: three runs in a row took the process with them, including one
         # with acceleration fully off and software rendering forced. The graphics
@@ -1499,11 +2746,13 @@ def main():
     except Exception:
         pass
 
-    if sys.platform.startswith("win") and not os.environ.get("CARPE_DIEM_NATIVE_WINDOWS"):
+    if os.environ.get("CARPE_DIEM_NATIVE_WINDOWS", "").strip() == "0":
         api = CarpeApiSingle(app_url)
-        log_problem("windows: one window, the app draws its own floating windows")
+        log_problem("windows: one window (CARPE_DIEM_NATIVE_WINDOWS=0), the app draws its own floating windows")
     else:
         api = CarpeApi(app_url)
+        if _ROOM.get("off"):
+            log_problem("windows: no native window this run, the last run ended badly while one was open")
     try:
         window = _make_window(webview, api, app_url)
     except BaseException:
@@ -1526,6 +2775,17 @@ def main():
         api.main_window = window
     except Exception:
         pass
+    _check_page_build(window, app_html)
+    try:
+        window.events.loaded += (lambda *a: _care_attach(window))
+    except Exception:
+        log_problem("care: the page's loading could not be heard")
+    if isinstance(api, CarpeApi):
+        if _room == "tabula":
+            files_wait_for_tabula()   # Open With, Tabula: the file opens in Tabula's own window
+        _rooms_on_request(api, window, _room)
+    _files_on_request()
+    _hear_pywebview()
 
     # gui=None lets pywebview pick the best native backend for the platform
     # (Edge WebView2 on Windows, WKWebView on macOS, WebKitGTK/Qt on Linux).
