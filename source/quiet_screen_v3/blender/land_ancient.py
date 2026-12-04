@@ -345,7 +345,9 @@ def alexandria():
     with lanterns."""
     TH_I, R_I, RAD_I = -0.30, 620.0, 125.0          # the island of the lighthouse
     ix, iy = polar(TH_I, R_I)
-    PH = polar(-0.17, 600.0)                         # the lighthouse, at the island's east end
+    # the lighthouse on the island, far enough left that the Quiet Screen's words never stand over its lantern (at the
+    # island's east end, 10 degrees left of the middle, the words covered it)
+    PH = polar(-0.31, 605.0)
     M0, M1 = polar(-0.45, 630.0), polar(-0.70, 600.0)    # the mole
     SER = polar(0.02, 1500.0)                        # the great temple, on its hill
     PAN = polar(0.30, 950.0)                         # the garden hill
