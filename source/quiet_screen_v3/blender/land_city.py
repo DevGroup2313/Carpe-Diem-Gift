@@ -20,7 +20,8 @@ each house its own colour and its own weathering; windows and doorways as real o
 open and lit along the quays; roofs of real tiles; the ground of soil, grass, rock and snow from scans; firs and broad
 trees from photo scans; the moon's light kept in colour.
 
-usage: python land_city.py OUT_DIR [draft|test|final]      (Blender 5.3 as a Python module: pip install bpy)
+usage: python land_city.py OUT_DIR [draft|test|final|check|export]      (Blender 5.3 as a Python module: pip install bpy)
+(export: the city for the explorer to walk through, OUT_DIR/explore_city.json: see land_explore.py)
 the scans: tools/fetch_assets.sh, into LAND_ASSETS (by default ./assets beside this file)
 writes OUT_DIR/land_city_light.jpg, OUT_DIR/land_city_grey.jpg and OUT_DIR/land_city_meta.json, and the renders (.exr)
 """
@@ -38,6 +39,10 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else 'out_city'
 MODE = sys.argv[2] if len(sys.argv) > 2 else 'final'
 SPP = dict(draft=dict(moon=16, glow=32, emit=8, depth=2), test=dict(moon=40, glow=64, emit=16, depth=4),
            final=dict(moon=96, glow=160, emit=32, depth=8)).get(MODE, dict(moon=16, glow=32, emit=8, depth=2))
+if MODE == 'export':
+    # the city for the explorer to walk through (land_explore.py): built with recorders in place of the Blender objects
+    import land_explore as X
+    X.install(L, K, LR, globals())
 rnd = random.Random(1789)
 nz = L.Noise(77)
 nz2 = L.Noise(1312)
@@ -757,6 +762,9 @@ P.obj('palace', MATS)
 ob = PL.obj('arcades', M_LOGGIA)
 PS.obj('palace_stone', MATS)
 S.obj('bridges', MATS)
+if MODE == 'export':
+    X.write(OUT, 'city', dict(moon=(112.0, 28.0), world=(0.010, 0.013, 0.030), haze=9.0), LA.items, title='The starlit city')
+    sys.exit(0)
 LA.build(sc)
 
 # ---------- the light: a moon behind the right shoulder (not in the picture), and the sky ----------

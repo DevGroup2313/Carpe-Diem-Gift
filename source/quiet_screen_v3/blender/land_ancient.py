@@ -26,8 +26,10 @@ kilometre or so lies within a degree or two of the horizon; each scene's landmar
 the view (check prints them). Buildings are turned to the moon, so each shows a face in its light and a face in shadow.
 A scene's meta carries how far its air hides the land (haze_km): more for the scenes with far snowy mountains.
 
-usage: python land_ancient.py SCENE OUT_DIR [check|draft|test|final]
-(check builds the scene, prints where its landmarks stand in the view, and stops before rendering)
+usage: python land_ancient.py SCENE OUT_DIR [check|draft|test|final|export]
+(check builds the scene, prints where its landmarks stand in the view, and stops before rendering; export builds it with
+recorders in place of the Blender objects and writes OUT_DIR/explore_SCENE.json, the city for the explorer to walk
+through: see land_explore.py)
 """
 import sys, os, math, random, json
 import numpy as np
@@ -41,7 +43,7 @@ SCENE = sys.argv[1] if len(sys.argv) > 1 else 'alexandria'
 OUT = sys.argv[2] if len(sys.argv) > 2 else 'out_' + SCENE
 MODE = sys.argv[3] if len(sys.argv) > 3 else 'final'
 SPP = dict(check=None, draft=dict(moon=16, glow=24, emit=8, depth=2), test=dict(moon=40, glow=64, emit=16, depth=4),
-           final=dict(moon=96, glow=128, emit=32, depth=8))[MODE]
+           final=dict(moon=96, glow=128, emit=32, depth=8), export=None)[MODE]
 SEED = sum(map(ord, SCENE))
 rnd = random.Random(SEED * 7919)
 nz = L.Noise(SEED)
@@ -1562,8 +1564,16 @@ def minoan():
 
 # =====================================================================================================================
 SCENES = dict(alexandria=alexandria, thebes=thebes, babylon=babylon, tenochtitlan=tenochtitlan, angkor=angkor, minoan=minoan)
+TITLES = dict(alexandria='Alexandria', thebes='Thebes', babylon='Babylon', tenochtitlan='Tenochtitlan', angkor='Angkor',
+              minoan='A Minoan town')
 print(SCENE, flush=True)
+if MODE == 'export':
+    import land_explore as X
+    X.install(L, K, R, globals())
 info = SCENES[SCENE]()
+if MODE == 'export':
+    X.write(OUT, SCENE, info, LA.items, title=TITLES[SCENE])
+    sys.exit(0)
 LA.build(sc)
 moon = L.sun(sc, info['moon'][0], info['moon'][1], 0.0, colour=(0.76, 0.82, 1.0, 1.0), angle_deg=0.55)
 moon['on'] = 1.0
