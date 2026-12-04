@@ -191,10 +191,11 @@ def attr(N, name, out='Factor'):
 
 # ---------------------------------------------------------------------------------------------------------------------
 # the materials of the buildings
-def surface(name, names, detail=1.0, rough=1.0, bump=0.35, grime=1.0, patch=0.10, scale=1.0, metal=0.0):
+def surface(name, names, detail=1.0, rough=1.0, bump=0.35, grime=1.0, patch=0.10, scale=1.0, metal=0.0, macro=0.0):
     """a wall, roof or stone surface: the face's own colour (col) with the detail of a scan over it (detail: how much),
     each building its own patch of the scan; weathered (grime: dirt at the foot of the walls, streaks from the roof line;
-    patch: blotches of newer and older plaster)"""
+    patch: blotches of newer and older plaster; macro: broad weathering, whole stretches of a great wall or a stage paler
+    or darker, larger than any patch, so a monument seen from afar is never one flat colour)"""
     m = L.new_mat(name)
     N = L.Nodes(m)
     fac = N.n('ShaderNodeAttribute', attribute_name='fac').outputs['Vector']
@@ -224,6 +225,9 @@ def surface(name, names, detail=1.0, rough=1.0, bump=0.35, grime=1.0, patch=0.10
     if patch > 0:
         pn = N.n('ShaderNodeTexNoise', geo.outputs['Position'], None, 0.33, 3.0, 0.55).outputs['Factor']
         alb = cscale(N, alb, N.math('ADD', 1.0, N.math('MULTIPLY', N.math('SUBTRACT', pn, 0.5), 2.0 * patch)))
+    if macro > 0:
+        mn = N.n('ShaderNodeTexNoise', geo.outputs['Position'], None, 1.0 / 14.0, 4.0, 0.55).outputs['Factor']
+        alb = cscale(N, alb, N.math('ADD', 1.0, N.math('MULTIPLY', N.math('SUBTRACT', mn, 0.5), 2.0 * macro)))
     b = N.n('ShaderNodeBsdfPrincipled')
     N.link(alb, b.inputs['Base Color'])
     N.link(N.math('MINIMUM', N.math('MULTIPLY', r, rough), 1.0), b.inputs['Roughness'])
@@ -327,13 +331,13 @@ def cloth_mat(name='cloth'):
 def materials(prefix='', plaster=('plastered_wall_02', 'white_stucco', 'clay_plaster'),
               mud=('clay_block_wall', 'clay_plaster', 'seaworn_sandstone_brick'),
               stone=('white_sandstone_blocks_02', 'large_sandstone_blocks_01'), roof=('dry_ground_01', 'clay_plaster'),
-              tiles=('clay_roof_tiles_02',), E=1.0, stone_detail=0.75, stone_patch=0.10):
+              tiles=('clay_roof_tiles_02',), E=1.0, stone_detail=0.75, stone_patch=0.10, macro=0.0):
     """the materials of the buildings, one for each kind of surface (stone_detail: how strongly the stone scan's
-    courses and blocks show; 1 for a great monument seen near)"""
+    courses and blocks show; 1 for a great monument seen near; macro: the broad weathering of plaster, brick and stone)"""
     p = prefix
-    return {PLASTER: surface(p + 'plaster', plaster, detail=0.85, rough=1.0, bump=0.30, grime=1.0, patch=0.10),
-            MUD: surface(p + 'mud', mud, detail=1.0, rough=1.0, bump=0.45, grime=1.1, patch=0.12),
-            STONE: surface(p + 'stone', stone, detail=stone_detail, rough=0.9, bump=0.30, grime=0.9, patch=stone_patch),
+    return {PLASTER: surface(p + 'plaster', plaster, detail=0.85, rough=1.0, bump=0.30, grime=1.0, patch=0.10, macro=macro),
+            MUD: surface(p + 'mud', mud, detail=1.0, rough=1.0, bump=0.45, grime=1.1, patch=0.12, macro=macro),
+            STONE: surface(p + 'stone', stone, detail=stone_detail, rough=0.9, bump=0.30, grime=0.9, patch=stone_patch, macro=macro),
             ROOF: surface(p + 'roof', roof, detail=0.9, rough=1.0, bump=0.35, grime=0.0, patch=0.15),
             TILES: surface(p + 'tiles', tiles, detail=1.0, rough=0.9, bump=0.55, grime=0.0, patch=0.08),
             WOOD: surface(p + 'wood', ('brown_planks_05',), detail=0.9, rough=1.0, bump=0.3, grime=0.3, patch=0.10, scale=1.5),
@@ -341,7 +345,7 @@ def materials(prefix='', plaster=('plastered_wall_02', 'white_stucco', 'clay_pla
             OPENING: opening_mat(p + 'openings', E=E),
             GILT: gilt_mat(p + 'gilt'),
             CLOTH: cloth_mat(p + 'cloth'),
-            GLAZE: surface(p + 'glaze', ('clay_block_wall',), detail=0.55, rough=0.40, bump=0.25, grime=0.5, patch=0.05)}
+            GLAZE: surface(p + 'glaze', ('clay_block_wall',), detail=0.55, rough=0.40, bump=0.25, grime=0.5, patch=0.05, macro=macro * 0.6)}
 
 
 def set_spill(on):

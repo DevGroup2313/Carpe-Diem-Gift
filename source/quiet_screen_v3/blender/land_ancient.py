@@ -362,7 +362,7 @@ def alexandria():
                              rock_col=(0.30, 0.27, 0.22), rock_scale=24.0, rock_var=(28.0, 0.35, 0.30), relief=(4.0, 0.30)),
             far, R.ground('dunes', (0.36, 0.32, 0.25), soil=('coast_sand_01',), rock=None, relief=(40.0, 0.25)))
     gz = gzf(land_h)
-    MATS = R.materials('alex_')
+    MATS = R.materials('alex_', macro=0.14)
     HOUSE = R.style()
     GRAND = R.style(win=(1.0, 1.4), ratio=(1.5, 2.0), space=(3.6, 4.6), p_ground=0.55, p_upper=0.9, lit=0.42, storey=4.5, door=(9.0, 16.0))
     HOUSE.update(lit=0.34, door_lit=0.42, door_torch=0.13)
@@ -375,7 +375,7 @@ def alexandria():
     S = R.Builder(seed=SEED + 4, kind=R.WOOD, col=(0.20, 0.14, 0.09))
     # the lighthouse: great blocks of limestone, their courses showing
     Ph = R.Builder(seed=SEED + 6, kind=R.STONE, col=(0.60, 0.56, 0.49))
-    MATS_P = R.materials('alexp_', stone=('large_sandstone_blocks_01', 'white_sandstone_blocks_02'), stone_detail=1.0, stone_patch=0.16)
+    MATS_P = R.materials('alexp_', stone=('large_sandstone_blocks_01', 'white_sandstone_blocks_02'), stone_detail=1.0, stone_patch=0.16, macro=0.14)
     # the houses (imagined): most of painted plaster, in lime and the warm earths (cream, ochre, straw, peach, terracotta,
     # rose), a few in blue or green; some of bare dressed stone, a few of mud brick (weathered: no wall is new)
     PAINT = dict(lime=4, cream=4, ivory=2, ochre=3, straw=2, peach=2, apricot=2, salmon=2, terracotta=2, sienna=1, rose=2, coral=1,
@@ -567,6 +567,7 @@ def thebes():
     TH_T = 0.08                                       # the terraced temple, in its bay in the cliffs
     CORR = ((-0.02, 0.035), (-0.22, 0.06), (0.30, 0.05), (0.075, 0.03))   # clear views: the colossi, the temples, the road
     Z_FOOT, TALUS_W, TALUS_H, FACE_W = 30.0, 120.0, 80.0, 48.0
+    TIERS = ((0.58, 0.0), (0.24, 17.0), (0.18, 31.0))    # the face's rises: each one's share of its height, how far back it stands
     GULLIES = ((-0.62, 0.016), (-0.41, 0.012), (-0.27, 0.018), (-0.12, 0.010), (0.21, 0.016), (0.36, 0.012), (0.55, 0.018), (0.72, 0.014))
 
     def shore_r(th):
@@ -587,6 +588,19 @@ def thebes():
     def top_h(th):
         """the rim's height: rising and falling along the cliff, lower over each valley"""
         return 250.0 + 90.0 * (nz.fbm(th * 4.0, 1.4, 3) - 0.5) + 25.0 * (nz.fbm(th * 25.0, 4.1, 2) - 0.5) - 70.0 * gully(th, 2.2)
+
+    def rises(th, s):
+        """how far up the face (0 to about 1) at s metres behind its foot: three sheer rises, each with a narrow ledge on
+        it, the foot of each ribbed and fluted along the cliff (buttresses and chutes) and the whole cleft here and there
+        by chimneys, so that no part of it is one plane (five even steps read as stacked blocks)"""
+        cleft = 12.0 * L.smooth(0.62, 0.90, nz2.ridged(th * 47.0 + 9.1, 2.0, 3))
+        out = np.zeros(np.broadcast(th, s).shape)
+        for k, (share, back) in enumerate(TIERS):
+            rib = 8.0 * (nz.ridged(th * 75.0 + 4.7 * k, 0.37 * k + 0.2, 4) - 0.3) + 3.0 * (nz2.fbm(th * 260.0 + 1.9 * k, 1.3, 3) - 0.5)
+            hk = share * (0.82 + 0.36 * nz2.fbm(th * 31.0 + 2.3 * k, 0.8, 2))
+            e = back + rib + cleft
+            out = out + hk * L.smooth(e - 1.4, e + 1.4, s)
+        return out
 
     PK = polar(-0.07, float(cliff_r(np.array(-0.07))) + 600.0)    # the peak
 
@@ -609,13 +623,9 @@ def thebes():
         desert = (Z_FOOT - 6.0) * L.smooth(-1300.0, -TALUS_W, s) * (0.8 + 0.4 * nz.fbm(X / 500.0, Y / 500.0, 3))
         # the scree: steepest at its top, in fans
         talus = TALUS_H * L.smooth(-TALUS_W, 0.0, s) ** 1.5 * (0.8 + 0.4 * nz2.fbm(X / 90.0, Y / 90.0, 3))
-        # the rock face: risers and ledges, the ledges wavering in height along the cliff
+        # the rock face: sheer rises and narrow ledges, ribbed, fluted and cleft along the cliff
         H = np.maximum(top_h(th) - Z_FOOT - TALUS_H, 30.0)
-        n = 5.0
-        t = np.clip(s / FACE_W, 0.0, 1.0) * n + 0.45 * (nz.fbm(th * 40.0, 3.3, 2) - 0.5)
-        k = np.floor(t)
-        stair = np.clip((k + L.smooth(0.0, 0.55, t - k)) / n, 0.0, 1.0)
-        face = H * stair * (s > -2.0)
+        face = H * rises(th, s)
         # the peak, a pyramid of rock over the plateau, and low hills on the plateau behind the rim
         dq = np.abs(X - PK[0]) + np.abs(Y - PK[1])
         peak = 230.0 * np.clip(1.0 - dq / 380.0, 0.0, 1.0) ** 1.0 * (0.92 + 0.08 * nz.ridged(X / 120.0, Y / 120.0, 4))
@@ -636,14 +646,14 @@ def thebes():
 
     # the fields green by the river, the desert's sand beyond them (the point attribute sand), the pale cliffs in layers
     m_land = R.ground('land', (0.040, 0.044, 0.030), soil=('dry_ground_01',), grass=('aerial_grass_rock',), grass_col=(0.034, 0.048, 0.026),
-                      grass_share=0.7, rock=('rock_face',), rock_col=(0.40, 0.35, 0.27), rock_scale=24.0, rock_var=(28.0, 0.35, 0.30), strata=(11.0, 0.22),
+                      grass_share=0.7, rock=('rock_face',), rock_col=(0.30, 0.265, 0.205), rock_scale=24.0, rock_var=(28.0, 0.40, 0.35), strata=(6.5, 0.20),
                       blend=('sand', (0.33, 0.29, 0.22), ('coast_sand_01',)), relief=(5.0, 0.30))
     terrain(near_h, m_land, far, R.ground('farhills', (0.20, 0.18, 0.15), soil=('coast_sand_01',), rock=('rock_face',), rock_col=(0.24, 0.21, 0.17),
                                           rock_scale=40.0, rock_var=(260.0, 0.35, 0.25), relief=(40.0, 0.30)), r1=3200.0, nr=420, attrs={'sand': sand})
     s_rows = np.concatenate([np.arange(S_LINE, -130.0, 10.0), np.arange(-130.0, 60.0, 0.5), np.arange(60.0, 1700.0, 8.0)])
-    line_terrain('cliffs', 1600, cliff_r, s_rows, land_h, m_land, attrs={'sand': sand})
+    line_terrain('cliffs', 2600, cliff_r, s_rows, land_h, m_land, attrs={'sand': sand})
     gz = gzf(land_h)
-    MATS = R.materials('thb_', stone=('large_sandstone_blocks_01', 'white_sandstone_blocks_02'), mud=('clay_block_wall', 'clay_plaster'))
+    MATS = R.materials('thb_', stone=('large_sandstone_blocks_01', 'white_sandstone_blocks_02'), mud=('clay_block_wall', 'clay_plaster'), macro=0.16)
     HOUSE = R.style(win=(0.45, 0.75), ratio=(1.0, 1.3), p_ground=0.15, p_upper=0.55, lit=0.24, door_lit=0.36, door_torch=0.08)
     M = R.Builder(seed=SEED + 11, kind=R.STONE, col=(0.52, 0.45, 0.34))
     H = R.Builder(seed=SEED + 12, kind=R.MUD, col=(0.26, 0.21, 0.16), open_style=HOUSE, lamps=LA)
@@ -812,9 +822,9 @@ def babylon():
             far, R.ground('farland', (0.16, 0.14, 0.11), soil=('coast_sand_01',), rock=None, relief=(40.0, 0.25)), r0=250.0, r1=8000.0)
     gz = gzf(land_h)
     # baked brick (the monuments, the walls), glazed blue brick (the gate, the temple on the ziggurat), houses of mud brick
-    MATS = R.materials('bab_', mud=('clay_block_wall', 'seaworn_sandstone_brick'), stone=('seaworn_sandstone_brick', 'clay_block_wall'))
+    MATS = R.materials('bab_', mud=('clay_block_wall', 'seaworn_sandstone_brick'), stone=('seaworn_sandstone_brick', 'clay_block_wall'), macro=0.16)
     HOUSE = R.style(p_ground=0.15, p_upper=0.6, lit=0.26, door_lit=0.36, door_torch=0.08)
-    M = R.Builder(seed=SEED + 21, kind=R.MUD, col=(0.48, 0.38, 0.28))
+    M = R.Builder(seed=SEED + 21, kind=R.MUD, col=(0.43, 0.34, 0.25))
     Bl = R.Builder(seed=SEED + 22, kind=R.GLAZE, col=(0.06, 0.15, 0.40))
     H = R.Builder(seed=SEED + 23, kind=R.MUD, col=(0.42, 0.34, 0.25), open_style=HOUSE, lamps=LA)
     H.cur.update(roof=R.ROOF, rcol=(0.32, 0.26, 0.19), awning=0.12, jars=0.15)
@@ -845,15 +855,35 @@ def babylon():
     z = gz(zx, zy)
     yz = 0.50
     at = frame(zx, zy, yz)
-    top = K.stepped(M, zx, zy, z, [(91.0, 91.0, 33.0), (78.0, 78.0, 18.0), (66.0, 66.0, 8.0), (56.0, 56.0, 8.0), (47.0, 47.0, 8.0),
-                                   (38.0, 38.0, 8.0)], yz, batter=0.96)
+    STAGES = [(91.0, 91.0, 33.0), (78.0, 78.0, 18.0), (66.0, 66.0, 8.0), (56.0, 56.0, 8.0), (47.0, 47.0, 8.0), (38.0, 38.0, 8.0)]
+    top = K.stepped(M, zx, zy, z, STAGES, yz, batter=0.96)
+    # the walls of each stage in buttresses and recesses, as the brick towers of the land were built (a plain face reads
+    # as a smooth model): a pier every 4.5 m, leaning in with the wall
+    zk = z
+    for (w, d, h) in STAGES:
+        for (side, ln) in ((0, w), (1, d), (2, w), (3, d)):
+            n = int(ln / 4.5)
+            for i in range(n):
+                q = -ln / 2 + (i + 0.5) * ln / n
+                lean = 0.02 * ln
+                if side == 0:
+                    pos, sh = (q, -d / 2 - 0.35), (0.0, lean)
+                elif side == 2:
+                    pos, sh = (q, d / 2 + 0.35), (0.0, -lean)
+                elif side == 1:
+                    pos, sh = (w / 2 + 0.35, q), (-lean, 0.0)
+                else:
+                    pos, sh = (-w / 2 - 0.35, q), (lean, 0.0)
+                pw, pd = (1.7, 0.9) if side in (0, 2) else (0.9, 1.7)
+                K.frustum(M, *at(*pos), zk, pw, pd, pw, pd, h - 0.4, yz, 0.0, sink=1.0 if zk == z else 0.0, ox=sh[0], oy=sh[1])
+        zk += h
     L.house(Bl, zx, zy, top, 26.0, 22.0, 14.0, yz, 0.0, roof='flat', blank=True)
     for sg in (-1, 1):
         K.wedge(M, *at(sg * 30.0, -70.0), z, 9.0, 52.0, 33.0, yz)
     K.wedge(M, *at(0.0, -90.0), z, 9.0, 90.0, 51.0, yz)
-    K.fire(LA, *at(0.0, -15.0), top + 1.5, 'bonfire')
+    # the fires on top at the stage's front corners, clear of the blue temple (a fire at its foot washed its face white)
     for sg in (-1, 1):
-        K.fire(LA, *at(sg * 11.0, -14.0), top + 2.0, 'brazier')
+        K.fire(LA, *at(sg * 15.5, -16.5), top + 1.2, 'brazier')
         K.fire(LA, *at(sg * 40.0, -41.0), z + 34.2, 'brazier')
         K.fire(LA, *at(sg * 34.0, -36.0), z + 51.6, 'torch')
     court(zx, zy, 330.0, 330.0, 10.0, yz, 28.0)
@@ -1002,9 +1032,9 @@ def tenochtitlan():
     report('long volcano', *polar(-0.18, 30000.0), 2950.0 - curve(30000.0) - 20.0)
     report('cone volcano', *polar(0.13, 34000.0), 3130.0 - curve(34000.0) - 20.0)
     # white plaster over stone, the shrines painted red and blue, the houses whitewashed
-    MATS = R.materials('ten_', plaster=('white_stucco', 'plastered_wall_02', 'clay_plaster'))
+    MATS = R.materials('ten_', plaster=('white_stucco', 'plastered_wall_02', 'clay_plaster'), macro=0.15)
     HOUSE = R.style(p_ground=0.12, p_upper=0.5, lit=0.24, door_lit=0.36, door_torch=0.08)
-    M = R.Builder(seed=SEED + 31, kind=R.PLASTER, col=(0.66, 0.64, 0.58))
+    M = R.Builder(seed=SEED + 31, kind=R.PLASTER, col=(0.54, 0.52, 0.47))
     Rd = R.Builder(seed=SEED + 32, kind=R.PLASTER, col=(0.42, 0.09, 0.06))
     Bw = R.Builder(seed=SEED + 33, kind=R.PLASTER, col=(0.30, 0.42, 0.55))
     H = R.Builder(seed=SEED + 34, kind=R.PLASTER, col=(0.62, 0.60, 0.54), open_style=HOUSE, lamps=LA)
@@ -1024,13 +1054,21 @@ def tenochtitlan():
     z = gz(px, py)
     yp = 0.45
     ap = frame(px, py, yp)
-    top = K.stepped(M, px, py, z, [(100.0, 92.0, 13.0), (86.0, 78.0, 12.0), (72.0, 64.0, 12.0), (58.0, 50.0, 11.0)], yp, batter=0.94)
+    zk = z
+    for (w, d, h) in [(100.0, 92.0, 13.0), (86.0, 78.0, 12.0), (72.0, 64.0, 12.0), (58.0, 50.0, 11.0)]:
+        K.frustum(M, px, py, zk, w, d, w * 0.93, d * 0.93, h * 0.72, yp, 0.0, sink=2.0 if zk == z else 0.0)
+        K.frustum(M, px, py, zk + h * 0.72, w * 0.95, d * 0.95, w * 0.95, d * 0.95, h * 0.28, yp, 0.0)
+        zk += h
+    top = zk
     for sg in (-1, 1):
         K.wedge(M, *ap(sg * 10.0, -60.0), z, 17.0, 44.0, top - z, yp)
+        # the stair's balustrades, a ridge each side of it
+        for e in (-1, 1):
+            K.wedge(M, *ap(sg * 10.0 + e * 9.2, -60.5), z, 1.6, 45.0, top - z + 1.4, yp)
     L.house(Rd, *ap(-13.0, 4.0), top, 17.0, 17.0, 10.0, yp, 0.0, roof='hip', roof_h=6.0, blank=True)
     L.house(Bw, *ap(13.0, 4.0), top, 17.0, 17.0, 10.0, yp, 0.0, roof='hip', roof_h=6.0, blank=True)
     for sg in (-1, 1):
-        K.fire(LA, *ap(sg * 13.0, -9.0), top + 1.2, 'bonfire')
+        K.fire(LA, *ap(sg * 13.0, -14.0), top + 1.2, 'brazier')
         K.fire(LA, *ap(sg * 46.0, -52.0), z + 2.0, 'brazier')
         K.fire(LA, *ap(sg * 21.0, -82.0), z + 2.0, 'brazier')
     res.add(px, py, 80.0)
@@ -1144,7 +1182,7 @@ def angkor():
             r0=200.0, r1=6000.0)
     gz = gzf(land_h)
     # grey sandstone (the temple), red-brown laterite (the outer wall)
-    MATS = R.materials('ang_', stone=('large_sandstone_blocks_01', 'white_sandstone_blocks_02'), mud=('clay_block_wall',))
+    MATS = R.materials('ang_', stone=('large_sandstone_blocks_01', 'white_sandstone_blocks_02'), mud=('clay_block_wall',), macro=0.18)
     M = R.Builder(seed=SEED + 41, kind=R.STONE, col=(0.44, 0.40, 0.33))
     W = R.Builder(seed=SEED + 42, kind=R.MUD, col=(0.30, 0.20, 0.14))
     C = R.Plants(sc)
@@ -1234,15 +1272,21 @@ def angkor():
     hilltop = dh < 115.0
     onhill = dh < 330.0
     ok = (ly > BANK + 4.0) & ~temple & ~road & ~wall & ~hilltop & (np.abs(th) < VIEW)
-    p = np.where(inside, 0.05, np.where(fields, 0.004, np.where(onhill, 0.35, 0.55)))
+    # between the gate and the temple, and round the temple, the ground is open (lawns either side of the causeway), so
+    # the temple stands clear from the far bank; elsewhere inside the wall, old trees in groves
+    front = (np.abs(lx) < 265.0) & (ly < 150.0)
+    p = np.where(inside, np.where(front, 0.0, 0.42 * clumpy(TX, TYv, 60.0, 0.45, 0.62)), np.where(fields, 0.004, np.where(onhill, 0.35, 0.55)))
     keep = ok & (rs.rand(n) < p)
-    pin = [(x, y, z_) for x, y, z_, i, o in zip(TX[keep], TYv[keep], TZ[keep], inside[keep], onhill[keep]) if i or o]
+    old = inside & ~front
+    pin = [(x, y, z_) for x, y, z_, i, o, q in zip(TX[keep], TYv[keep], TZ[keep], inside[keep], onhill[keep], old[keep]) if (i or o) and not q]
+    pold = [(x, y, z_) for x, y, z_, q in zip(TX[keep], TYv[keep], TZ[keep], old[keep]) if q]
     pout = [(x, y, z_) for x, y, z_, i, o in zip(TX[keep], TYv[keep], TZ[keep], inside[keep], onhill[keep]) if not (i or o)]
     forest(C, pin, hrange=(11.0, 18.0))
+    forest(C, pold, hrange=(16.0, 30.0))
     forest(C, pout, hrange=(20.0, 32.0))
     # sugar palms by the moat, in clumps
     P = R.Palms(sc, seed=SEED + 43)
-    for k in range(16):
+    for k in range(34):
         cxp = rnd.uniform(-EX - 250.0, EX + 500.0)
         if abs(cxp) < 80.0:
             continue
@@ -1250,9 +1294,56 @@ def angkor():
             x, y = at(cxp + rnd.uniform(-9.0, 9.0), rnd.uniform(BANK + 4.0, WALL - 8.0))
             if abs(math.atan2(x, y)) < VIEW:
                 P.palm(rnd, x, y, gz(x, y) - 0.3, rnd.uniform(12.0, 18.0), fronds=14)
+    # little lamps set afloat on the moat, drifting in loose strings, and boats with lanterns (imagined: a night of
+    # offerings); placed by bearing and distance, so they are in view, on the water between the eye and the far bank
+    S = R.Builder(seed=SEED + 44, kind=R.WOOD, col=(0.18, 0.12, 0.08))
+
+    def on_moat(x, y):
+        return local(np.array(x), np.array(y))[1] < BANK - 8.0 and math.hypot(x, y) > 120.0
+
+    n_f = 0
+    for k in range(9):
+        th0, r0 = rnd.uniform(-0.62, 0.62), rnd.uniform(150.0, 255.0)
+        for j in range(rnd.randint(6, 12)):
+            x, y = polar(th0 + rnd.gauss(0.0, 0.05), r0 + rnd.gauss(0.0, 12.0))
+            if on_moat(x, y):
+                K.fire(LA, x, y, 0.35, 'glim', K.LAMPLIGHT)
+                n_f += 1
+    for k in range(7):
+        x, y = polar(rnd.uniform(-0.6, 0.6), rnd.uniform(160.0, 250.0))
+        if on_moat(x, y):
+            lx, ly, lz = K.ship(S, x, y, rnd.uniform(7.0, 10.0), PHI + rnd.uniform(-0.4, 0.4), mast=False)
+            K.fire(LA, lx, ly, 1.9, 'torch', K.LAMPLIGHT)
+    # a village of wooden houses on stilts along the far bank, either side of the enclosure (imagined): steep roofs of
+    # thatch, lamplight in some of their windows and doors, under palms
+    HV = R.Builder(seed=SEED + 45, kind=R.WOOD, col=(0.25, 0.18, 0.12), lamps=LA,
+                   open_style=R.style(storey=2.8, p_ground=0.7, g_sill=0.9, g_k=1.0, lit=0.42, door_lit=0.55, door=(5.0, 8.0), door_torch=0.15))
+    HV.cur.update(pitch=R.REED, pcol=(0.21, 0.17, 0.11))
+    n_v = 0
+    for side, (a0, a1) in ((1, (EX + 35.0, EX + 560.0)), (-1, (-EX - 470.0, -EX - 35.0))):
+        for lxv in np.arange(a0, a1, 13.0):
+            for lyv in np.arange(BANK + 12.0, BANK + 150.0, 12.0):
+                qx, qy = lxv + rnd.uniform(-4.0, 4.0), lyv + rnd.uniform(-5.0, 5.0)
+                x, y = at(qx, qy)
+                if abs(math.atan2(x, y)) > VIEW or rnd.random() > 0.62 * float(clumpy(np.array(x), np.array(y), 70.0, 0.42, 0.58)):
+                    continue
+                zg = gz(x, y)
+                w, d = rnd.uniform(7.0, 10.5), rnd.uniform(5.0, 7.0)
+                yw = PHI + rnd.uniform(-0.12, 0.12)
+                HV.cur['col'] = tuple(cc * rnd.uniform(0.8, 1.15) for cc in (0.25, 0.18, 0.12))
+                R.house(HV, x, y, zg + 2.2, w, d, 2.8, yw, rnd.random(), roof='gable', roof_h=d * 0.62, sink=0.0, floor=True)
+                af = frame(x, y, yw)
+                for (px_, py_) in ((-w / 2 + 0.4, -d / 2 + 0.4), (w / 2 - 0.4, -d / 2 + 0.4), (-w / 2 + 0.4, d / 2 - 0.4), (w / 2 - 0.4, d / 2 - 0.4)):
+                    L.house(HV, *af(px_, py_), zg, 0.28, 0.28, 2.2, yw, 0.0, roof='flat', sink=0.6, blank=True)
+                n_v += 1
+                if rnd.random() < 0.35:
+                    px2, py2 = af(rnd.uniform(-w, w), rnd.uniform(d * 0.8, d * 1.6))
+                    P.palm(rnd, px2, py2, gz(px2, py2) - 0.3, rnd.uniform(11.0, 17.0), fronds=14)
     M.obj('temple', MATS)
     W.obj('wall', MATS)
-    print('  trees', int(keep.sum()), flush=True)
+    S.obj('boats', MATS)
+    HV.obj('village', MATS)
+    print('  trees', int(keep.sum()), 'floating lamps', n_f, 'village houses', n_v, flush=True)
     return dict(moon=(112.0, 30.0), world=(0.009, 0.013, 0.026), world_strength=0.6, haze=12.0, real=True)
 
 
@@ -1291,7 +1382,7 @@ def minoan():
     gz = gzf(land_h)
     report('mountain', *polar(-0.20, 19000.0), 2456.0 - curve(19000.0) - 20.0)
     # gypsum and limestone (the palace), red columns, the town's houses plastered
-    MATS = R.materials('min_', stone=('white_sandstone_blocks_02', 'large_sandstone_blocks_01'))
+    MATS = R.materials('min_', stone=('white_sandstone_blocks_02', 'large_sandstone_blocks_01'), macro=0.14)
     WING = R.style(storey=3.6, win=(0.9, 1.2), ratio=(1.3, 1.6), space=(3.0, 3.8), p_ground=0.5, p_upper=0.85, lit=0.40, door=(9.0, 15.0),
                    door_lit=0.5)
     HOUSE = R.style(p_ground=0.15, p_upper=0.6, lit=0.26, door_lit=0.36, door_torch=0.08)
