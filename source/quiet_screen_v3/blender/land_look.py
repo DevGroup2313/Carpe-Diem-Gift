@@ -1,9 +1,9 @@
 """The landscape as the Quiet Screen will show it at night (version 5: the moon's light in colour).
 
-python land_look.py OUT_DIR/channels.npz out.png [world=starlit|elven] [km=0.075] [kg=1] [ke=1] [dome=1] [expo=1]
-                    [haze_km=...] [crop=x0,x1,y0,y1] [stars=1] [grain=1]
+python land_look.py OUT_DIR/channels.npz out.png [world=starlit|elven] [km=0.03] [kg=4] [ke=1.25] [dome=1] [expo=1]
+                    [haze_km=...] [crop=x0,x1,y0,y1] [stars=1] [grain=1] [cut=1]
 
-writes out.png (the band, its empty top cut) and out_1to1.png (the middle, one point of the render to one point of the
+writes out.png (the band, its empty top cut unless cut=0) and out_1to1.png (the middle, one point of the render to one point of the
 picture). crop: the part of the band a test render covered (LAND_CROP's numbers; read from LAND_CROP when not given).
 
 The sums, in order (the Quiet Screen does the same):
@@ -16,7 +16,7 @@ The sums, in order (the Quiet Screen does the same):
   6. a small soft halo round each bright light (as the eye and a lens see one)
   7. a film's curve (a soft toe in the dark, bright lights rolling off without a hard edge) and a faint grain
 """
-import sys, os, json, glob, math
+import sys, os, json, glob
 import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter
@@ -25,9 +25,9 @@ args = [a for a in sys.argv[1:] if '=' not in a]
 opts = dict(a.split('=', 1) for a in sys.argv[1:] if '=' in a)
 src, out = args[0], args[1]
 world = opts.get('world', 'starlit')
-km = float(opts.get('km', 0.075))
-kg = float(opts.get('kg', 1.0))
-ke = float(opts.get('ke', 1.0))
+km = float(opts.get('km', 0.030))
+kg = float(opts.get('kg', 4.0))
+ke = float(opts.get('ke', 1.25))
 dome = float(opts.get('dome', 1.0))
 expo = float(opts.get('expo', 1.0))
 if 'crop' in opts:
@@ -37,7 +37,8 @@ elif os.environ.get('LAND_CROP'):
 else:
     crop = [0.0, 1.0, 0.0, 1.0]
 haze_km = 9.0
-for mp in glob.glob(os.path.join(os.path.dirname(os.path.abspath(src)), '*_meta.json')):
+here = os.path.dirname(os.path.abspath(src))
+for mp in glob.glob(os.path.join(here, '*_meta.json')) + glob.glob(os.path.join(here, 'info.json')):
     haze_km = float(json.load(open(mp)).get('haze_km', haze_km))
 haze_km = float(opts.get('haze_km', haze_km))
 
@@ -109,7 +110,7 @@ if opts.get('grain', '1') == '1':
     y = y + g
 im = Image.fromarray((np.clip(y, 0, 1) * 255 + 0.5).astype(np.uint8))
 full = crop == [0.0, 1.0, 0.0, 1.0]
-top = int(H * 0.36) if (full and H > 600) else 0
+top = int(H * 0.36) if (full and H > 600 and opts.get('cut', '1') == '1') else 0
 im.crop((0, top, W, H)).save(out)
 cw = min(W, 2000)
 im.crop(((W - cw) // 2, top, (W + cw) // 2, H)).save(out.replace('.png', '_1to1.png'))

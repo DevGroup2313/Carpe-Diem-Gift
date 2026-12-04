@@ -7,10 +7,10 @@ set -e
 here=$(cd "$(dirname "$0")" && pwd)
 dest=${1:-$here/../assets}
 mkdir -p "$dest/meta" "$dest/tex" "$dest/models"
-TEX="white_stucco clay_plaster plastered_wall_02 yellow_plaster_02 patterned_clay_wall clay_block_wall large_sandstone_blocks_01
+TEX="white_stucco clay_plaster plastered_wall_02 clay_block_wall large_sandstone_blocks_01
 white_sandstone_blocks_02 seaworn_sandstone_brick clay_roof_tiles_02 reed_roof_04 rock_face cliff_side coast_sand_01 dry_ground_01
 aerial_grass_rock brown_planks_05 palm_tree_bark"
-MODELS="island_tree_01 island_tree_02 island_tree_03 searsia_lucida shrub_02 boulder_01 mountainside coastal_cliff_01 namaqualand_cliff_01"
+MODELS="island_tree_01 island_tree_02 island_tree_03 searsia_lucida shrub_02 fir_tree_01 boulder_01 mountainside coastal_cliff_01 namaqualand_cliff_01"
 for id in $TEX $MODELS; do
   [ -s "$dest/meta/$id.json" ] || curl -s --fail --max-time 30 "https://api.polyhaven.com/files/$id" -o "$dest/meta/$id.json"
 done

@@ -111,78 +111,7 @@ def far_range(X, Y, r0, r1, height, scale, seed_off=0.0):
     return height * rg * L.smooth(r0, r0 + (r1 - r0) * 0.3, r) - curve(r) - 20.0
 
 
-# ---------- materials shared by the scenes ----------
-M_TREE = K.plain_mat('tree', (0.020, 0.030, 0.022, 1.0), rough=0.9, bump=0.5, bscale=0.9)
-M_PALM = K.plain_mat('palm', (0.030, 0.034, 0.020, 1.0), rough=0.9, bump=0.0)
-M_OLIVE = K.plain_mat('olive', (0.045, 0.050, 0.040, 1.0), rough=0.9, bump=0.5, bscale=1.2)
-M_WOOD = K.plain_mat('wood', (0.10, 0.07, 0.05, 1.0))
-
-
-def mix(N, fac, a, b):
-    """a colour from a to b by fac (a socket); a and b each a colour (r, g, b, 1) or a socket"""
-    m = N.nt.nodes.new('ShaderNodeMix')
-    m.data_type = 'RGBA'
-    N.link(fac, m.inputs[0])
-    ins = [s for s in m.inputs if s.type == 'RGBA']
-    for s, v in zip(ins, (a, b)):
-        if isinstance(v, tuple):
-            s.default_value = v
-        else:
-            N.link(v, s)
-    return [s for s in m.outputs if s.type == 'RGBA'][0]
-
-
-def ground_mat(name, base, rock=None, snow_from=None, snowy=(0.62, 0.65, 0.72, 1.0), bump=0.3, bscale=0.08, blend=None, strata=None):
-    """bare ground: base colour; blend=(attribute, colour) to change it where the land's attribute says (sand beyond the
-    fields); rock on the steep faces, in layers if strata=(metres, depth); snow above snow_from (m) where it can lie"""
-    m = L.new_mat(name)
-    N = L.Nodes(m)
-    b = N.n('ShaderNodeBsdfPrincipled')
-    b.inputs['Roughness'].default_value = 0.94
-    geo = N.n('ShaderNodeNewGeometry')
-    nsep = N.n('ShaderNodeSeparateXYZ', geo.outputs['Normal'])
-    sep = N.n('ShaderNodeSeparateXYZ', geo.outputs['Position'])
-    col = base
-    if blend is not None:
-        at = N.n('ShaderNodeAttribute', attribute_name=blend[0])
-        col = mix(N, at.outputs['Factor'], col, blend[1])
-    if rock is not None:
-        st = N.n('ShaderNodeMapRange', nsep.outputs['Z'], 0.60, 0.84, 1.0, 0.0)
-        rk = rock
-        if strata is not None:
-            # layers of the rock: a slow wave in height, broken by noise, darkening some layers
-            wob = N.n('ShaderNodeTexNoise', geo.outputs['Position'], None, 0.01, 3.0, 0.5)
-            zz = N.math('ADD', sep.outputs['Z'], N.math('MULTIPLY', wob.outputs['Factor'], strata[0] * 1.5))
-            wave = N.math('SINE', N.math('MULTIPLY', zz, 2 * math.pi / strata[0]))
-            lay = N.math('ADD', 1.0 - strata[1], N.math('MULTIPLY', N.math('ADD', wave, 1.0), strata[1] * 0.5))
-            rk = N.n('ShaderNodeMix', data_type='RGBA', blend_type='MULTIPLY')
-            rk.inputs[0].default_value = 1.0
-            ins = [s_ for s_ in rk.inputs if s_.type == 'RGBA']
-            ins[0].default_value = rock
-            N.link(N.n('ShaderNodeCombineXYZ', lay, lay, lay).outputs[0], ins[1])
-            rk = [s_ for s_ in rk.outputs if s_.type == 'RGBA'][0]
-        col = mix(N, st.outputs['Result'], col, rk)
-    if snow_from is not None:
-        tex = N.n('ShaderNodeTexNoise', geo.outputs['Position'], None, 0.002, 6.0, 0.6)
-        hgt = N.math('ADD', sep.outputs['Z'], N.math('MULTIPLY', N.math('SUBTRACT', tex.outputs['Factor'], 0.5), 500.0))
-        hi = N.n('ShaderNodeMapRange', hgt, snow_from, snow_from + 200.0, 0.0, 1.0)
-        flat = N.n('ShaderNodeMapRange', nsep.outputs['Z'], 0.40, 0.72, 0.0, 1.0)
-        col = mix(N, N.math('MULTIPLY', hi.outputs['Result'], flat.outputs['Result']), col, snowy)
-    if isinstance(col, tuple):
-        b.inputs['Base Color'].default_value = col
-    else:
-        N.link(col, b.inputs['Base Color'])
-    if bump > 0:
-        bt = N.n('ShaderNodeTexNoise', geo.outputs['Position'], None, bscale, 8.0, 0.62)
-        bn = N.n('ShaderNodeBump')
-        bn.inputs['Strength'].default_value = bump
-        N.link(bt.outputs['Factor'], bn.inputs['Height'])
-        N.link(bn.outputs['Normal'], b.inputs['Normal'])
-    N.link(b.outputs[0], N.out.inputs['Surface'])
-    return m
-
-
-def terrain(land_h, mat, far=None, far_mat=None, r0=250.0, r1=7000.0, nth=1500, nr=520, far_r=(5000.0, 90000.0), attrs=None):
+def terrain(land_h, mat, far=None, far_mat=None, r0=250.0, r1=7000.0, nth=1500, nr=860, far_r=(5000.0, 90000.0), attrs=None):
     L.polar_terrain('land', -0.90, 0.90, nth, r0, r1, nr, land_h, mat, rpow=1.8, attrs=attrs)
     if far is not None:
         L.polar_terrain('far', -0.92, 0.92, 1000, far_r[0], far_r[1], 240, far, far_mat or mat, rpow=1.6)
@@ -366,7 +295,13 @@ def clumpy(X, Y, scale, lo=0.52, hi=0.70, noise=None):
 
 
 def forest(C, places, near=1300.0, hrange=(18.0, 30.0), wide=(0.22, 0.32)):
-    """round-crowned trees at the places given: near the eye with two or three lumps, far off with one"""
+    """round-crowned trees at the places given: near the eye with two or three lumps, far off with one. With a land_real
+    Plants for C: trees from photo scans, each turned, sized and leaning a little"""
+    if isinstance(C, R.Plants):
+        for (x, y, z) in places:
+            C.place(rnd.choice(('tree1', 'tree2', 'tree3')), x, y, z - 0.3, rnd.uniform(*hrange), rnd.uniform(0, 2 * math.pi),
+                    rnd.uniform(0.0, 0.05), squash=rnd.uniform(0.9, 1.25))
+        return
     for (x, y, z) in places:
         h = rnd.uniform(*hrange)
         d = math.hypot(x, y)
@@ -415,34 +350,40 @@ def alexandria():
         h = h + 45.0 * np.clip(1.0 - np.hypot(X - PAN[0], Y - PAN[1]) / 110.0, 0.0, 1.0) ** 1.2
         main = np.where(u < 0.0, -4.0, -4.0 + (h + 4.0) * L.smooth(0.0, 6.0, u))
         di = np.hypot(X - ix, Y - iy) - RAD_I * (1.0 + 0.18 * (nz2.fbm(X / 90.0, Y / 90.0, 3) - 0.5))
-        isle = -4.0 + (10.5 + 4.0 * nz2.fbm(X / 40.0, Y / 40.0, 3)) * L.smooth(0.0, 18.0, -di)
+        isle = -4.0 + (10.5 + 4.0 * nz2.fbm(X / 40.0, Y / 40.0, 3) + 2.2 * (nz.fbm(X / 9.0, Y / 9.0, 4) - 0.5)) * L.smooth(0.0, 18.0, -di)
         mole = -4.0 + 7.2 * L.smooth(16.0, 10.0, seg_dist(X, Y, M0, M1))
         return np.maximum(np.maximum(main, isle), mole)
 
     def far(X, Y):
         return far_range(X, Y, 9000.0, 40000.0, 60.0, 4000.0)
 
-    terrain(land_h, R.ground('land', (0.27, 0.24, 0.19), soil=('dry_ground_01',), sand=('coast_sand_01',), sand_col=(0.42, 0.37, 0.28),
-                             sand_to=5.0, grass=('aerial_grass_rock',), grass_col=(0.11, 0.11, 0.07), grass_share=0.25, rock=('rock_face',),
-                             rock_col=(0.34, 0.30, 0.24)),
-            far, R.ground('dunes', (0.36, 0.32, 0.25), soil=('coast_sand_01',), rock=None))
+    terrain(land_h, R.ground('land', (0.19, 0.17, 0.135), soil=('dry_ground_01',), sand=('coast_sand_01',), sand_col=(0.26, 0.23, 0.18),
+                             sand_to=3.0, grass=('aerial_grass_rock',), grass_col=(0.08, 0.085, 0.05), grass_share=0.25, rock=('rock_face',),
+                             rock_col=(0.30, 0.27, 0.22), relief=(4.0, 0.30)),
+            far, R.ground('dunes', (0.36, 0.32, 0.25), soil=('coast_sand_01',), rock=None, relief=(40.0, 0.25)))
     gz = gzf(land_h)
     MATS = R.materials('alex_')
     HOUSE = R.style()
     GRAND = R.style(win=(1.0, 1.4), ratio=(1.5, 2.0), space=(3.6, 4.6), p_ground=0.55, p_upper=0.9, lit=0.42, storey=4.5, door=(9.0, 16.0))
-    H = R.Builder(seed=SEED + 1, kind=R.PLASTER, open_style=HOUSE)
+    HOUSE.update(lit=0.34, door_lit=0.42, door_torch=0.13)
+    H = R.Builder(seed=SEED + 1, kind=R.PLASTER, open_style=HOUSE, lamps=LA)
     H.cur.update(roof=R.ROOF, rcol=(0.40, 0.36, 0.30))
-    M = R.Builder(seed=SEED + 2, kind=R.STONE, col=(0.70, 0.66, 0.58))
+    M = R.Builder(seed=SEED + 2, kind=R.STONE, col=(0.64, 0.60, 0.53))
     M.cur.update(pitch=R.TILES, pcol=(0.46, 0.22, 0.13))
-    Gb = R.Builder(seed=SEED + 3, kind=R.STONE, col=(0.68, 0.64, 0.56), open_style=GRAND)
+    Gb = R.Builder(seed=SEED + 3, kind=R.STONE, col=(0.62, 0.58, 0.51), open_style=GRAND, lamps=LA)
     Gb.cur.update(roof=R.ROOF, rcol=(0.45, 0.41, 0.35))
     S = R.Builder(seed=SEED + 4, kind=R.WOOD, col=(0.20, 0.14, 0.09))
-    # the houses: limestone and whitewash, cream, ochre, a few pale pinks and greys; some of bare dressed stone
-    WALLS = ((0.72, 0.70, 0.64), (0.70, 0.66, 0.56), (0.66, 0.58, 0.46), (0.62, 0.50, 0.36), (0.68, 0.60, 0.54), (0.58, 0.57, 0.53),
-             (0.74, 0.72, 0.68))
+    # the lighthouse: great blocks of limestone, their courses showing
+    Ph = R.Builder(seed=SEED + 6, kind=R.STONE, col=(0.60, 0.56, 0.49))
+    MATS_P = R.materials('alexp_', stone=('large_sandstone_blocks_01', 'white_sandstone_blocks_02'), stone_detail=1.0, stone_patch=0.16)
+    # the houses: limestone and old whitewash, cream, ochre, tan, pale pink, grey; some of bare dressed stone, some of
+    # mud brick (weathered: no wall is new)
+    WALLS = ((0.62, 0.60, 0.55), (0.60, 0.55, 0.46), (0.56, 0.47, 0.34), (0.50, 0.40, 0.30), (0.58, 0.49, 0.43), (0.48, 0.47, 0.44),
+             (0.64, 0.62, 0.58), (0.44, 0.36, 0.28))
 
     def paint(B, x, y, z):
-        B.cur['kind'] = R.STONE if rnd.random() < 0.12 else R.PLASTER
+        k = rnd.random()
+        B.cur['kind'] = R.STONE if k < 0.10 else (R.MUD if k < 0.20 else R.PLASTER)
         c = WALLS[rnd.randrange(len(WALLS))]
         j = rnd.uniform(0.86, 1.08)
         B.cur['col'] = (c[0] * j, c[1] * j, c[2] * j)
@@ -450,7 +391,21 @@ def alexandria():
     res = Reserve()
     # the lighthouse turned a corner to the eye, its fire, and torches round its foot
     z = gz(*PH)
-    zf = K.pharos(M, PH[0], PH[1], z - 1.0, scale=0.85, yaw=0.17 + math.pi / 4)
+    zf = K.pharos(Ph, PH[0], PH[1], z - 1.0, scale=0.85, yaw=0.17 + math.pi / 4)
+    # rows of small windows up its first stage (on the faces the eye sees), a few lit
+    kp, yp = 0.85, 0.17 + math.pi / 4
+    cp, spp = math.cos(yp), math.sin(yp)
+    zb0, zt0 = z - 1.0 - 4.0, z - 1.0 + 60.0 * kp
+
+    def pc(sx, sy, zz):
+        hw_ = (30.0 * kp + (26.0 * kp - 30.0 * kp) * (zz - zb0) / (zt0 - zb0)) / 2
+        X, Y = L.rot(sx * hw_, sy * hw_, cp, spp)
+        return (PH[0] + X, PH[1] + Y, zz)
+    cs = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+    for q in range(4):
+        a, b = cs[q], cs[(q + 1) % 4]
+        R.tower_windows(Ph, pc(a[0], a[1], z + 8.0), pc(b[0], b[1], z + 8.0), pc(b[0], b[1], zt0 - 6.0), pc(a[0], a[1], zt0 - 6.0), rows=6, cols=3,
+                        size=(0.55, 1.25), lit=0.22, margin=0.22)
     K.fire(LA, PH[0], PH[1], zf, 'beacon')
     report('lighthouse', PH[0], PH[1], z - 1.0 + 113.5 * 0.85)
     for a in range(8):
@@ -466,6 +421,22 @@ def alexandria():
     n_i = town(H, land_h, lambda X, Y, Z: 0.5 * (np.hypot(X - ix, Y - iy) < RAD_I * 0.8), (ix - 140, ix + 140, iy - 140, iy + 140), 10.0,
                floors=(1, 2), reserve=res, seed=11, orient=ORIENT, paint=paint)
     torches_along([M0, M1], lambda x, y: 3.2, 26.0, lift=2.8)
+    # rocks along the island's shore and down both sides of the mole (photo-scanned boulders), at the waterline
+    TR = R.Plants(sc)
+    rs = np.random.RandomState(17)
+    BX = np.concatenate([rs.uniform(ix - 200.0, ix + 200.0, 40000),
+                         rs.uniform(min(M0[0], M1[0]) - 30.0, max(M0[0], M1[0]) + 30.0, 16000)])
+    BY = np.concatenate([rs.uniform(iy - 200.0, iy + 200.0, 40000),
+                         rs.uniform(min(M0[1], M1[1]) - 30.0, max(M0[1], M1[1]) + 30.0, 16000)])
+    BZ = land_h(BX, BY)
+    shore_ok = (BZ > -1.4) & (BZ < 1.8) & ((np.hypot(BX - ix, BY - iy) < RAD_I * 1.5) | (seg_dist(BX, BY, M0, M1) < 22.0)) & res.free(BX, BY)
+    pick = np.where(shore_ok)[0]
+    pick = pick[rs.rand(len(pick)) < min(1.0, 1100.0 / max(len(pick), 1))]
+    for i in pick:
+        h = rs.uniform(0.7, 2.8)
+        TR.place('boulder', float(BX[i]), float(BY[i]), float(BZ[i]) - 0.35 * h, h, rs.uniform(0, 2 * math.pi), rs.uniform(0.0, 0.25),
+                 squash=rs.uniform(1.0, 1.6))
+    print('  shore boulders', len(pick), flush=True)
     # the royal quarter on its cape: palaces with colonnades towards the water, braziers before them
     for k in range(6):
         th = 0.40 + 0.045 * k + rnd.uniform(-0.006, 0.006)
@@ -506,6 +477,9 @@ def alexandria():
         K.obelisk(M, x, y, gz(x, y), 21.0, yaw=-th + 0.6)
         res.add(x, y, 8.0)
     torches_along(shore_line(shore_r, -0.70, 0.64, 560, off=7.0), gz, 30.0, lift=2.8)
+    # the quay: a wall of dressed stone along the water, its top at the street
+    Q = R.Builder(seed=SEED + 5, kind=R.STONE, col=(0.40, 0.37, 0.32))
+    K.wall_line(Q, shore_line(shore_r, -0.70, 0.64, 300, off=3.0), lambda x, y: -1.2, 4.6, 7.0, tower_every=1e9, crenel=False, piece=16.0)
     # the great temple on its hill: a platform, the temple, colonnades either side of its court, braziers on the platform;
     # all turned a little, to show a side in the moon's light
     YS = -0.02 + 0.40
@@ -547,9 +521,9 @@ def alexandria():
                paint=paint)
     # lines of torches up the long streets, and along a few of the cross streets
     city = lambda X, Y, Z: (u_of(X, Y) > 30.0) & (u_of(X, Y) < 1900.0) & res.free(X, Y)
-    n_s = street_lights(ORIENT, 72.0, 7.0, land_h, city, BOX, step=60.0, which=4, axis='u')
-    n_s += street_lights(ORIENT, 44.0, 7.0, land_h, city, BOX, step=80.0, which=9, axis='v', phase=1)
-    n_r = roof_lamps(houses, 0.012, 13)
+    n_s = street_lights(ORIENT, 72.0, 7.0, land_h, city, BOX, step=48.0, which=2, axis='u')
+    n_s += street_lights(ORIENT, 44.0, 7.0, land_h, city, BOX, step=64.0, which=4, axis='v', phase=1)
+    n_r = roof_lamps(houses, 0.035, 13)
     # palms in the gardens of the royal quarter, round the hills and along the shore, in clumps
     P = R.Palms(sc, seed=SEED)
     pl = scatter(land_h, lambda X, Y, Z: (0.05 + 0.6 * g(np.arctan2(X, Y), 0.48, 0.12) + 0.6 * g(np.hypot(X - PAN[0], Y - PAN[1]), 120.0, 60.0))
@@ -557,7 +531,6 @@ def alexandria():
     for (x, y, z) in pl:
         P.palm(rnd, x, y, z - 0.3, rnd.uniform(10.0, 17.0), fronds=12)
     # trees and shrubs from photo scans in the gardens of the royal quarter and round the garden hill
-    TR = R.Plants(sc)
     garden = lambda X, Y, Z: (0.5 * g(np.arctan2(X, Y), 0.50, 0.09) + 0.7 * g(np.hypot(X - PAN[0], Y - PAN[1]), 125.0, 45.0)) * clumpy(X, Y, 90.0, 0.45, 0.62)
     for (x, y, z) in scatter(land_h, garden, BOX, 9000, seed=31, reserve=res):
         TR.place(rnd.choice(('tree1', 'tree2', 'tree3')), x, y, z - 0.2, rnd.uniform(6.0, 11.0), rnd.uniform(0, 2 * math.pi), rnd.uniform(0, 0.06))
@@ -574,8 +547,11 @@ def alexandria():
     Gb.obj('palaces', MATS)
     M.obj('monuments', MATS)
     S.obj('ships', MATS)
+    Q.obj('quay', MATS)
+    Ph.obj('pharos', MATS_P)
+    print('  door torches', H.counts.get('torches', 0))
     print('  island houses', n_i, 'houses', n_h, 'street torches', n_s, 'roof lamps', n_r, 'palms', P.n, 'scanned plants', TR.n, flush=True)
-    return dict(moon=(118.0, 30.0), world=(0.010, 0.013, 0.030), haze=12.0, real=True)
+    return dict(moon=(110.0, 18.0), world=(0.010, 0.013, 0.030), world_strength=0.6, haze=4.0, real=True)
 
 
 # =====================================================================================================================
@@ -654,16 +630,30 @@ def thebes():
     def far(X, Y):
         return far_range(X, Y, 9000.0, 40000.0, 260.0, 5000.0)
 
-    m_land = ground_mat('land', (0.035, 0.040, 0.028, 1.0), rock=(0.36, 0.32, 0.25, 1.0), bump=0.35, bscale=0.03,
-                        blend=('sand', (0.33, 0.29, 0.22, 1.0)), strata=(11.0, 0.22))
-    terrain(near_h, m_land, far, ground_mat('farhills', (0.20, 0.18, 0.15, 1.0), bump=0.4, bscale=0.004), r1=3200.0, nr=420,
-            attrs={'sand': sand})
+    # the fields green by the river, the desert's sand beyond them (the point attribute sand), the pale cliffs in layers
+    m_land = R.ground('land', (0.040, 0.044, 0.030), soil=('dry_ground_01',), grass=('aerial_grass_rock',), grass_col=(0.034, 0.048, 0.026),
+                      grass_share=0.7, rock=('rock_face', 'cliff_side'), rock_col=(0.40, 0.35, 0.27), strata=(11.0, 0.22),
+                      blend=('sand', (0.33, 0.29, 0.22), ('coast_sand_01',)), relief=(5.0, 0.30))
+    terrain(near_h, m_land, far, R.ground('farhills', (0.20, 0.18, 0.15), soil=('coast_sand_01',), rock=('rock_face',), rock_col=(0.24, 0.21, 0.17),
+                                          relief=(40.0, 0.30)), r1=3200.0, nr=420, attrs={'sand': sand})
     s_rows = np.concatenate([np.arange(S_LINE, -130.0, 10.0), np.arange(-130.0, 60.0, 0.5), np.arange(60.0, 1700.0, 8.0)])
     line_terrain('cliffs', 1600, cliff_r, s_rows, land_h, m_land, attrs={'sand': sand})
     gz = gzf(land_h)
-    M_STONE = K.plain_mat('sandstone', (0.52, 0.45, 0.34, 1.0), rough=0.85, bump=0.15, bscale=1.5)
-    M_HOUSE = K.ancient_facade('houses', [(0.26, 0.21, 0.16), (0.30, 0.25, 0.19), (0.23, 0.19, 0.15)], [(0.20, 0.17, 0.13)], share_hi=0.16)
-    M, H, S = L.Builder(), L.Builder(), L.Builder()
+    MATS = R.materials('thb_', stone=('large_sandstone_blocks_01', 'white_sandstone_blocks_02'), mud=('clay_block_wall', 'clay_plaster'))
+    HOUSE = R.style(win=(0.45, 0.75), ratio=(1.0, 1.3), p_ground=0.15, p_upper=0.55, lit=0.24, door_lit=0.36, door_torch=0.08)
+    M = R.Builder(seed=SEED + 11, kind=R.STONE, col=(0.52, 0.45, 0.34))
+    H = R.Builder(seed=SEED + 12, kind=R.MUD, col=(0.26, 0.21, 0.16), open_style=HOUSE, lamps=LA)
+    H.cur.update(roof=R.ROOF, rcol=(0.24, 0.20, 0.15), awning=0.18, jars=0.22)
+    S = R.Builder(seed=SEED + 13, kind=R.WOOD, col=(0.20, 0.14, 0.09))
+    MUDS = ((0.26, 0.21, 0.16), (0.30, 0.25, 0.19), (0.23, 0.19, 0.15), (0.33, 0.27, 0.20), (0.50, 0.47, 0.41))
+
+    def paint(B, x, y, z):
+        # mud brick, a few houses whitewashed
+        c = MUDS[rnd.randrange(len(MUDS))]
+        j = rnd.uniform(0.85, 1.10)
+        B.cur['kind'] = R.PLASTER if c[0] > 0.4 else R.MUD
+        B.cur['col'] = (c[0] * j, c[1] * j, c[2] * j)
+        B.cur['rcol'] = (0.24 * j, 0.20 * j, 0.15 * j)
     res = Reserve()
     # two temples at the desert's edge: a pylon, a court with colonnades and obelisks, a second pylon, a hall of columns,
     # the sanctuary; each turned a little to the moon
@@ -744,10 +734,11 @@ def thebes():
             corr *= 1.0 - g(th, c, w)
         return (u > 50.0) * np.maximum(v1 * corr, v2)
     houses = []
-    n_h = town(H, land_h, dens, (-2500.0, 2500.0, 350.0, 2400.0), 10.0, floors=(1, 2), reserve=res, seed=21, yaw_jit=0.6, keep=houses)
+    n_h = town(H, land_h, dens, (-2500.0, 2500.0, 350.0, 2400.0), 10.0, floors=(1, 2), reserve=res, seed=21, yaw_jit=0.6, keep=houses,
+               paint=paint)
     n_r = roof_lamps(houses, 0.02, 22)
     # palms in clumps by the river and in the fields, none across the clear views
-    P = K.Palms()
+    P = R.Palms(sc, seed=SEED + 14)
 
     def palm_dens(X, Y, Z):
         u = u_of(X, Y)
@@ -767,12 +758,12 @@ def thebes():
         lx, ly, lz = K.ship(S, x, y, rnd.uniform(10.0, 18.0), rnd.uniform(-0.3, 0.3) + math.pi / 2)
         K.fire(LA, lx, ly, lz, 'torch', K.LAMPLIGHT)
     torches_along(shore_line(shore_r, -0.6, 0.6, 300, off=8.0), gz, 110.0, lift=2.4, jitter=0.6)
-    M.obj('monuments', M_STONE)
-    H.obj('houses', M_HOUSE)
-    S.obj('boats', M_WOOD)
-    P.obj('palms', M_PALM)
+    M.obj('monuments', MATS)
+    H.obj('houses', MATS)
+    S.obj('boats', MATS)
+    print('  door torches', H.counts.get('torches', 0))
     print('  houses', n_h, 'roof lamps', n_r, 'palms', len(pl), flush=True)
-    return dict(moon=(-112.0, 32.0), world=(0.010, 0.013, 0.028), haze=14.0)
+    return dict(moon=(-112.0, 32.0), world=(0.010, 0.013, 0.028), world_strength=0.6, haze=6.0, real=True)
 
 
 # =====================================================================================================================
@@ -808,16 +799,26 @@ def babylon():
     def far(X, Y):
         return far_range(X, Y, 15000.0, 60000.0, 30.0, 6000.0)
 
-    terrain(land_h, ground_mat('land', (0.10, 0.085, 0.065, 1.0), bump=0.2, bscale=0.1), far, None, r0=250.0, r1=8000.0)
+    terrain(land_h, R.ground('land', (0.12, 0.10, 0.075), soil=('dry_ground_01',), grass=('aerial_grass_rock',), grass_col=(0.05, 0.06, 0.035),
+                             grass_share=0.2, rock=None, relief=(5.0, 0.30)),
+            far, R.ground('farland', (0.16, 0.14, 0.11), soil=('coast_sand_01',), rock=None, relief=(40.0, 0.25)), r0=250.0, r1=8000.0)
     gz = gzf(land_h)
-    M_BRICK = K.plain_mat('brick', (0.48, 0.38, 0.28, 1.0), rough=0.9, bump=0.2, bscale=1.2)
-    M_BLUE = K.plain_mat('glaze', (0.06, 0.15, 0.40, 1.0), rough=0.35, bump=0.05, bscale=3.0)
-    M_HOUSE = K.ancient_facade('houses', [(0.42, 0.34, 0.25), (0.48, 0.39, 0.28), (0.38, 0.31, 0.23), (0.45, 0.37, 0.28)], [(0.32, 0.26, 0.19)],
-                               share_hi=0.22)
-    M_GARDEN = K.plain_mat('garden', (0.035, 0.048, 0.030, 1.0), rough=0.9, bump=0.5, bscale=1.1)
-    M, Bl, H = L.Builder(), L.Builder(), L.Builder()
-    C = K.Crowns()
-    P = K.Palms()
+    # baked brick (the monuments, the walls), glazed blue brick (the gate, the temple on the ziggurat), houses of mud brick
+    MATS = R.materials('bab_', mud=('clay_block_wall', 'seaworn_sandstone_brick'), stone=('seaworn_sandstone_brick', 'clay_block_wall'))
+    HOUSE = R.style(p_ground=0.15, p_upper=0.6, lit=0.26, door_lit=0.36, door_torch=0.08)
+    M = R.Builder(seed=SEED + 21, kind=R.MUD, col=(0.48, 0.38, 0.28))
+    Bl = R.Builder(seed=SEED + 22, kind=R.GLAZE, col=(0.06, 0.15, 0.40))
+    H = R.Builder(seed=SEED + 23, kind=R.MUD, col=(0.42, 0.34, 0.25), open_style=HOUSE, lamps=LA)
+    H.cur.update(roof=R.ROOF, rcol=(0.32, 0.26, 0.19), awning=0.12, jars=0.15)
+    BRICKS = ((0.42, 0.34, 0.25), (0.48, 0.39, 0.28), (0.38, 0.31, 0.23), (0.45, 0.37, 0.28), (0.34, 0.27, 0.20))
+
+    def paint(B, x, y, z):
+        c = BRICKS[rnd.randrange(len(BRICKS))]
+        j = rnd.uniform(0.85, 1.08)
+        B.cur['col'] = (c[0] * j, c[1] * j, c[2] * j)
+        B.cur['rcol'] = (0.32 * j, 0.26 * j, 0.19 * j)
+    TR = R.Plants(sc)
+    P = R.Palms(sc, seed=SEED + 24)
     res = Reserve()
 
     def court(cx, cy, w, d, h, yaw, every):
@@ -888,8 +889,8 @@ def babylon():
                     if rnd.random() < 0.45:
                         P.palm(rnd, x, y, zz, rnd.uniform(7.0, 11.0), fronds=11)
                     else:
-                        hh = rnd.uniform(5.0, 9.0)
-                        C.tree(rnd, x, y, zz, hh, hh * rnd.uniform(0.28, 0.40), lumps=2, seg=6, lift=0.35)
+                        TR.place(rnd.choice(('tree1', 'tree2', 'tree3')), x, y, zz - 0.2, rnd.uniform(5.0, 9.0), rnd.uniform(0, 2 * math.pi),
+                                 rnd.uniform(0.0, 0.05))
         for j in range(5):
             K.fire(LA, *ag(-w / 2 + 6.0 + j * (w - 12.0) / 4, oy - d / 2 - 1.5), z_base + 1.6, 'torch')
     res.add(gx, gy, 80.0)
@@ -919,7 +920,8 @@ def babylon():
         u = u_of(X, Y)
         return (u > 30.0) * 0.84 * np.exp(-np.maximum(u - 300.0, 0.0) / 2200.0) * np.clip(0.6 + 0.9 * (nz.fbm(X / 200.0, Y / 200.0, 3) - 0.3), 0.2, 1.0)
     houses = []
-    n_h = town(H, land_h, dens, BOX, 10.0, floors=(1, 3), reserve=res, seed=31, orient=ORIENT, streets=(56.0, 56.0, 6.0), keep=houses)
+    n_h = town(H, land_h, dens, BOX, 10.0, floors=(1, 3), reserve=res, seed=31, orient=ORIENT, streets=(56.0, 56.0, 6.0), keep=houses,
+               paint=paint)
     city = lambda X, Y, Z: (u_of(X, Y) > 30.0) & (u_of(X, Y) < 1800.0) & res.free(X, Y)
     n_s = street_lights(ORIENT, 56.0, 6.0, land_h, city, BOX, step=56.0, which=4, axis='u')
     n_s += street_lights(ORIENT, 56.0, 6.0, land_h, city, BOX, step=70.0, which=6, axis='v', phase=1)
@@ -930,13 +932,12 @@ def babylon():
     pl += scatter(land_h, lambda X, Y, Z: 0.012 * clumpy(X, Y, 80.0), BOX, 40000, seed=3, reserve=res)
     for (x, y, z) in pl:
         P.palm(rnd, x, y, z - 0.3, rnd.uniform(12.0, 19.0), fronds=12)
-    M.obj('monuments', M_BRICK)
-    Bl.obj('glazed', M_BLUE)
-    H.obj('houses', M_HOUSE)
-    C.obj('gardens', M_GARDEN, smooth=True)
-    P.obj('palms', M_PALM)
-    print('  houses', n_h, 'street torches', n_s, 'roof lamps', n_r, 'palms', len(pl), flush=True)
-    return dict(moon=(122.0, 34.0), world=(0.010, 0.012, 0.028), haze=10.0)
+    M.obj('monuments', MATS)
+    Bl.obj('glazed', MATS)
+    H.obj('houses', MATS)
+    print('  door torches', H.counts.get('torches', 0))
+    print('  houses', n_h, 'street torches', n_s, 'roof lamps', n_r, 'palms', len(pl), 'garden trees', TR.n, flush=True)
+    return dict(moon=(122.0, 34.0), world=(0.010, 0.012, 0.028), world_strength=0.6, haze=5.0, real=True)
 
 
 # =====================================================================================================================
@@ -978,19 +979,31 @@ def tenochtitlan():
         popo = np.minimum(3250.0 * np.clip(1.0 - dp / 11000.0, 0.0, 1.0) ** 1.35, 3130.0) * (0.93 + 0.07 * nz2.ridged(th * 160.0, r / 1200.0, 4))
         return np.maximum(ring, np.maximum(izta, popo)) - curve(r) - 20.0
 
-    terrain(land_h, ground_mat('land', (0.08, 0.075, 0.065, 1.0), bump=0.2, bscale=0.1), far,
-            ground_mat('volcano', (0.05, 0.05, 0.055, 1.0), rock=(0.08, 0.08, 0.085, 1.0), snow_from=2200.0, bump=0.45, bscale=0.0012),
+    terrain(land_h, R.ground('land', (0.08, 0.075, 0.065), soil=('dry_ground_01',), grass=('aerial_grass_rock',), grass_col=(0.04, 0.05, 0.03),
+                             grass_share=0.3, rock=None, relief=(5.0, 0.30)), far,
+            R.ground('volcano', (0.05, 0.05, 0.055), soil=('dry_ground_01',), rock=('rock_face', 'cliff_side'), rock_col=(0.09, 0.09, 0.095),
+                     rock_scale=40.0, snow_from=2200.0, macro=0.35, relief=(120.0, 0.35)),
             r1=4500.0, far_r=(9000.0, 60000.0))
     gz = gzf(land_h)
     report('long volcano', *polar(-0.18, 30000.0), 2950.0 - curve(30000.0) - 20.0)
     report('cone volcano', *polar(0.13, 34000.0), 3130.0 - curve(34000.0) - 20.0)
-    M_PLASTER = K.plain_mat('plaster', (0.66, 0.64, 0.58, 1.0), rough=0.85, bump=0.1, bscale=1.5)
-    M_RED = K.plain_mat('red', (0.42, 0.09, 0.06, 1.0), rough=0.8, bump=0.0)
-    M_BLUEW = K.plain_mat('bluewhite', (0.30, 0.42, 0.55, 1.0), rough=0.8, bump=0.0)
-    M_HOUSE = K.ancient_facade('houses', [(0.62, 0.60, 0.54), (0.56, 0.52, 0.45), (0.66, 0.64, 0.60), (0.50, 0.46, 0.40)], [(0.48, 0.44, 0.38)],
-                               share_hi=0.18)
-    M, R, Bw, H, S = L.Builder(), L.Builder(), L.Builder(), L.Builder(), L.Builder()
-    C = K.Crowns()
+    # white plaster over stone, the shrines painted red and blue, the houses whitewashed
+    MATS = R.materials('ten_', plaster=('white_stucco', 'plastered_wall_02', 'clay_plaster'))
+    HOUSE = R.style(p_ground=0.12, p_upper=0.5, lit=0.24, door_lit=0.36, door_torch=0.08)
+    M = R.Builder(seed=SEED + 31, kind=R.PLASTER, col=(0.66, 0.64, 0.58))
+    Rd = R.Builder(seed=SEED + 32, kind=R.PLASTER, col=(0.42, 0.09, 0.06))
+    Bw = R.Builder(seed=SEED + 33, kind=R.PLASTER, col=(0.30, 0.42, 0.55))
+    H = R.Builder(seed=SEED + 34, kind=R.PLASTER, col=(0.62, 0.60, 0.54), open_style=HOUSE, lamps=LA)
+    H.cur.update(roof=R.ROOF, rcol=(0.48, 0.44, 0.38), awning=0.10, jars=0.12)
+    S = R.Builder(seed=SEED + 35, kind=R.WOOD, col=(0.20, 0.14, 0.09))
+    WHITES = ((0.62, 0.60, 0.54), (0.56, 0.52, 0.45), (0.66, 0.64, 0.60), (0.50, 0.46, 0.40), (0.58, 0.50, 0.42))
+
+    def paint(B, x, y, z):
+        c = WHITES[rnd.randrange(len(WHITES))]
+        j = rnd.uniform(0.82, 1.06)
+        B.cur['col'] = (c[0] * j, c[1] * j, c[2] * j)
+        B.cur['rcol'] = (0.46 * j, 0.42 * j, 0.36 * j)
+    TR = R.Plants(sc)
     res = Reserve()
     # the great pyramid, turned to the moon: four stages, a double stair on its face, two shrines on top, fires before them
     px, py = PY
@@ -1000,7 +1013,7 @@ def tenochtitlan():
     top = K.stepped(M, px, py, z, [(100.0, 92.0, 13.0), (86.0, 78.0, 12.0), (72.0, 64.0, 12.0), (58.0, 50.0, 11.0)], yp, batter=0.94)
     for sg in (-1, 1):
         K.wedge(M, *ap(sg * 10.0, -60.0), z, 17.0, 44.0, top - z, yp)
-    L.house(R, *ap(-13.0, 4.0), top, 17.0, 17.0, 10.0, yp, 0.0, roof='hip', roof_h=6.0, blank=True)
+    L.house(Rd, *ap(-13.0, 4.0), top, 17.0, 17.0, 10.0, yp, 0.0, roof='hip', roof_h=6.0, blank=True)
     L.house(Bw, *ap(13.0, 4.0), top, 17.0, 17.0, 10.0, yp, 0.0, roof='hip', roof_h=6.0, blank=True)
     for sg in (-1, 1):
         K.fire(LA, *ap(sg * 13.0, -9.0), top + 1.2, 'bonfire')
@@ -1040,7 +1053,7 @@ def tenochtitlan():
         return (island(X, Y) > 20.0) * 0.78 * (Z > 1.0) * np.clip(0.6 + 0.9 * (nz.fbm(X / 180.0, Y / 180.0, 3) - 0.3), 0.25, 1.0)
     houses = []
     n_h = town(H, land_h, dens, BOX, 10.0, floors=(1, 2), reserve=res, seed=41, kiosk=0.15, orient=ORIENT, streets=(48.0, 48.0, 5.0),
-               keep=houses)
+               keep=houses, paint=paint)
     city = lambda X, Y, Z: (island(X, Y) > 15.0) & res.free(X, Y)
     n_s = street_lights(ORIENT, 48.0, 5.0, land_h, city, BOX, step=36.0, which=3, axis='u')
     n_s += street_lights(ORIENT, 48.0, 5.0, land_h, city, BOX, step=36.0, which=3, axis='v', phase=1)
@@ -1053,8 +1066,9 @@ def tenochtitlan():
     keep = (di > 3.0) & (di < 22.0) & (rs.rand(70000) < 0.55) & res.free(TX, TY) & (np.abs(np.arctan2(TX, TY)) < VIEW) \
         & (clumpy(TX, TY, 90.0) > 0.5)
     for x, y in zip(TX[keep], TY[keep]):
-        h = rnd.uniform(10.0, 16.0)
-        C.tree(rnd, x, y, 2.3, h, rnd.uniform(1.5, 2.2), lumps=1, seg=6, lift=0.25)
+        # tall slim willows: a scanned tree drawn in
+        TR.place(rnd.choice(('tree1', 'tree2', 'tree3')), x, y, 2.3, rnd.uniform(10.0, 16.0), rnd.uniform(0, 2 * math.pi), rnd.uniform(0.0, 0.04),
+                 squash=rnd.uniform(0.30, 0.42))
     # the causeways' torches
     for e in CAUSE:
         torches_along([e, (CX, CY)], lambda x, y: 1.6, 30.0, lift=2.6)
@@ -1066,14 +1080,14 @@ def tenochtitlan():
             continue
         lx, ly, lz = K.ship(S, x, y, rnd.uniform(6.0, 9.0), rnd.uniform(0, math.pi), mast=False)
         K.fire(LA, lx, ly, 1.9, 'torch')
-    M.obj('monuments', M_PLASTER)
-    R.obj('shrine_red', M_RED)
-    Bw.obj('shrine_blue', M_BLUEW)
-    H.obj('houses', M_HOUSE)
-    C.obj('trees', M_TREE, smooth=True)
-    S.obj('canoes', M_WOOD)
+    M.obj('monuments', MATS)
+    Rd.obj('shrine_red', MATS)
+    Bw.obj('shrine_blue', MATS)
+    H.obj('houses', MATS)
+    S.obj('canoes', MATS)
+    print('  door torches', H.counts.get('torches', 0))
     print('  houses', n_h, 'street torches', n_s, 'roof lamps', n_r, 'trees', int(keep.sum()), flush=True)
-    return dict(moon=(104.0, 36.0), world=(0.010, 0.013, 0.030), haze=45.0)
+    return dict(moon=(104.0, 36.0), world=(0.010, 0.013, 0.030), world_strength=0.6, haze=30.0, real=True)
 
 
 # =====================================================================================================================
@@ -1109,12 +1123,17 @@ def angkor():
             * (0.85 + 0.15 * nz.ridged(X / 3000.0, Y / 3000.0, 5))
         return np.maximum(far_range(X, Y, 25000.0, 60000.0, 60.0, 5000.0), kulen - curve(r) - 20.0)
 
-    terrain(land_h, ground_mat('land', (0.05, 0.05, 0.04, 1.0), bump=0.2, bscale=0.1), far, None, r0=200.0, r1=6000.0)
+    terrain(land_h, R.ground('land', (0.05, 0.05, 0.04), soil=('dry_ground_01',), grass=('aerial_grass_rock',), grass_col=(0.035, 0.05, 0.028),
+                             grass_share=0.8, rock=None, relief=(5.0, 0.30)),
+            far, R.ground('farland', (0.05, 0.055, 0.045), soil=('dry_ground_01',), grass=('aerial_grass_rock',), grass_col=(0.035, 0.045, 0.03),
+                          grass_share=0.6, rock=('rock_face',), rock_col=(0.10, 0.10, 0.09), rock_scale=40.0, relief=(120.0, 0.30)),
+            r0=200.0, r1=6000.0)
     gz = gzf(land_h)
-    M_SAND = K.plain_mat('sandstone', (0.44, 0.40, 0.33, 1.0), rough=0.88, bump=0.25, bscale=1.2)
-    M_LAT = K.plain_mat('laterite', (0.30, 0.20, 0.14, 1.0), rough=0.9, bump=0.3, bscale=1.5)
-    M, W = L.Builder(), L.Builder()
-    C = K.Crowns()
+    # grey sandstone (the temple), red-brown laterite (the outer wall)
+    MATS = R.materials('ang_', stone=('large_sandstone_blocks_01', 'white_sandstone_blocks_02'), mud=('clay_block_wall',))
+    M = R.Builder(seed=SEED + 41, kind=R.STONE, col=(0.44, 0.40, 0.33))
+    W = R.Builder(seed=SEED + 42, kind=R.MUD, col=(0.30, 0.20, 0.14))
+    C = R.Plants(sc)
     # the outer wall
     K.wall_line(W, [at(-EX, EY1), at(-EX, WALL), at(EX, WALL), at(EX, EY1)], gz, 4.5, 3.0, tower_every=1e9, crenel=False, level=3.0)
     # the gate: a pavilion of tiered roofs under its tower; galleries of columns either side under long roofs; a pavilion
@@ -1208,7 +1227,7 @@ def angkor():
     forest(C, pin, hrange=(11.0, 18.0))
     forest(C, pout, hrange=(20.0, 32.0))
     # sugar palms by the moat, in clumps
-    P = K.Palms()
+    P = R.Palms(sc, seed=SEED + 43)
     for k in range(16):
         cxp = rnd.uniform(-EX - 250.0, EX + 500.0)
         if abs(cxp) < 80.0:
@@ -1217,12 +1236,10 @@ def angkor():
             x, y = at(cxp + rnd.uniform(-9.0, 9.0), rnd.uniform(BANK + 4.0, WALL - 8.0))
             if abs(math.atan2(x, y)) < VIEW:
                 P.palm(rnd, x, y, gz(x, y) - 0.3, rnd.uniform(12.0, 18.0), fronds=14)
-    M.obj('temple', M_SAND)
-    W.obj('wall', M_LAT)
-    C.obj('forest', M_TREE, smooth=True)
-    P.obj('palms', M_PALM)
+    M.obj('temple', MATS)
+    W.obj('wall', MATS)
     print('  trees', int(keep.sum()), flush=True)
-    return dict(moon=(112.0, 30.0), world=(0.009, 0.013, 0.026), haze=25.0)
+    return dict(moon=(112.0, 30.0), world=(0.009, 0.013, 0.026), world_strength=0.6, haze=12.0, real=True)
 
 
 # =====================================================================================================================
@@ -1252,19 +1269,33 @@ def minoan():
         th, r = L.bearing_dist(X, Y)
         return np.maximum(np.maximum(ida, ida2), np.maximum(east, rng_)) - curve(r) - 20.0
 
-    terrain(land_h, ground_mat('land', (0.045, 0.048, 0.038, 1.0), rock=(0.16, 0.15, 0.13, 1.0), bump=0.3, bscale=0.06), far,
-            ground_mat('ida', (0.05, 0.05, 0.055, 1.0), rock=(0.10, 0.10, 0.105, 1.0), snow_from=1650.0, bump=0.45, bscale=0.002), r1=6500.0,
+    terrain(land_h, R.ground('land', (0.045, 0.048, 0.038), soil=('dry_ground_01',), grass=('aerial_grass_rock',), grass_col=(0.04, 0.05, 0.03),
+                             grass_share=0.5, rock=('rock_face', 'cliff_side'), rock_col=(0.16, 0.15, 0.13), relief=(5.0, 0.30)), far,
+            R.ground('ida', (0.05, 0.05, 0.055), soil=('dry_ground_01',), rock=('rock_face', 'cliff_side'), rock_col=(0.10, 0.10, 0.105),
+                     rock_scale=40.0, snow_from=1650.0, macro=0.35, relief=(120.0, 0.35)), r1=6500.0,
             far_r=(6000.0, 60000.0))
     gz = gzf(land_h)
     report('mountain', *polar(-0.20, 19000.0), 2456.0 - curve(19000.0) - 20.0)
-    M_GYP = K.plain_mat('gypsum', (0.64, 0.60, 0.52, 1.0), rough=0.8, bump=0.1, bscale=1.6)
-    M_RED = K.plain_mat('red', (0.46, 0.10, 0.06, 1.0), rough=0.7, bump=0.0)
-    M_WING = K.ancient_facade('wings', [(0.64, 0.60, 0.52), (0.60, 0.55, 0.46)], [(0.50, 0.46, 0.40)], E0=1.5, share_lo=0.14, share_hi=0.40,
-                              cw=3.6, ch=3.6, wx=(0.34, 0.66), wy=(0.36, 0.78))
-    M_HOUSE = K.ancient_facade('houses', [(0.56, 0.52, 0.45), (0.50, 0.45, 0.38), (0.60, 0.57, 0.51), (0.46, 0.42, 0.36)], [(0.44, 0.40, 0.34)],
-                               share_hi=0.20)
-    Wg, Rc, G, H, S = L.Builder(), L.Builder(), L.Builder(), L.Builder(), L.Builder()
-    T, O = K.Crowns(), K.Crowns()
+    # gypsum and limestone (the palace), red columns, the town's houses plastered
+    MATS = R.materials('min_', stone=('white_sandstone_blocks_02', 'large_sandstone_blocks_01'))
+    WING = R.style(storey=3.6, win=(0.9, 1.2), ratio=(1.3, 1.6), space=(3.0, 3.8), p_ground=0.5, p_upper=0.85, lit=0.40, door=(9.0, 15.0),
+                   door_lit=0.5)
+    HOUSE = R.style(p_ground=0.15, p_upper=0.6, lit=0.26, door_lit=0.36, door_torch=0.08)
+    Wg = R.Builder(seed=SEED + 51, kind=R.STONE, col=(0.64, 0.60, 0.52), open_style=WING, lamps=LA)
+    Rc = R.Builder(seed=SEED + 52, kind=R.PLASTER, col=(0.46, 0.10, 0.06))
+    G = R.Builder(seed=SEED + 53, kind=R.STONE, col=(0.64, 0.60, 0.52))
+    H = R.Builder(seed=SEED + 54, kind=R.PLASTER, col=(0.56, 0.52, 0.45), open_style=HOUSE, lamps=LA)
+    H.cur.update(roof=R.ROOF, rcol=(0.44, 0.40, 0.34), awning=0.10, jars=0.18)
+    S = R.Builder(seed=SEED + 55, kind=R.WOOD, col=(0.20, 0.14, 0.09))
+    TONES = ((0.56, 0.52, 0.45), (0.50, 0.45, 0.38), (0.60, 0.57, 0.51), (0.46, 0.42, 0.36), (0.52, 0.44, 0.36))
+
+    def paint(B, x, y, z):
+        c = TONES[rnd.randrange(len(TONES))]
+        j = rnd.uniform(0.84, 1.06)
+        B.cur['kind'] = R.STONE if rnd.random() < 0.25 else R.PLASTER
+        B.cur['col'] = (c[0] * j, c[1] * j, c[2] * j)
+        B.cur['rcol'] = (0.44 * j, 0.40 * j, 0.34 * j)
+    TR = R.Plants(sc)
     res = Reserve()
     yaw = -0.02 + 0.42
     at = frame(HX, HY, yaw)
@@ -1306,7 +1337,7 @@ def minoan():
             * np.clip(0.6 + 0.9 * (nz.fbm(X / 160.0, Y / 160.0, 3) - 0.3), 0.2, 1.0)
     houses = []
     n_h = town(H, land_h, dens, (HX - 1200.0, HX + 1200.0, 380.0, HY + 1000.0), 11.0, floors=(1, 2), reserve=res, seed=51, upper=0.3, yaw_jit=0.7,
-               keep=houses)
+               keep=houses, paint=paint)
     n_r = roof_lamps(houses, 0.02, 52)
     # lanes of torches down the hill, on the side towards the sea
     for a in (-1.2, -0.6, 0.0, 0.6, 1.2):
@@ -1328,21 +1359,22 @@ def minoan():
         return (r - shore_r(th) > 20.0) * (np.hypot(X - HX, Y - HY) > 170.0) * 0.38 * clumpy(X, Y, 260.0, 0.45, 0.62)
     ol = scatter(land_h, olive_d, (-3000.0, 3000.0, 380.0, 4200.0), 90000, seed=9, reserve=res)
     for (x, y, z) in ol:
-        h = rnd.uniform(4.0, 7.0)
-        O.tree(rnd, x, y, z - 0.3, h, h * rnd.uniform(0.45, 0.6), lumps=2 if math.hypot(x, y) < 1500 else 1, seg=6, lift=0.30)
+        # olives: low, wide, grey-green (scanned shrubs and small trees, drawn out wide)
+        TR.place(rnd.choice(('bush1', 'bush2', 'bush3', 'tree1', 'tree3')), x, y, z - 0.3, rnd.uniform(4.0, 7.0), rnd.uniform(0, 2 * math.pi),
+                 rnd.uniform(0.0, 0.08), squash=rnd.uniform(1.1, 1.4))
     cy = scatter(land_h, lambda X, Y, Z: (np.hypot(X, Y) - shore_r(np.arctan2(X, Y)) > 20.0) * (np.hypot(X - HX, Y - HY) > 170.0) * 0.03,
                  (-3000.0, 3000.0, 380.0, 4200.0), 90000, seed=10, reserve=res)
     for (x, y, z) in cy:
-        T.tree(rnd, x, y, z - 0.3, rnd.uniform(10.0, 17.0), rnd.uniform(1.1, 1.7), lumps=1, seg=6, lift=0.12)
-    Wg.obj('palace', M_WING)
-    Rc.obj('columns', M_RED)
-    G.obj('stone', M_GYP)
-    H.obj('houses', M_HOUSE)
-    S.obj('boats', M_WOOD)
-    T.obj('cypresses', M_TREE, smooth=True)
-    O.obj('olives', M_OLIVE, smooth=True)
+        # cypresses: a scanned fir drawn in to a column
+        TR.place('fir', x, y, z - 0.3, rnd.uniform(10.0, 17.0), rnd.uniform(0, 2 * math.pi), 0.0, squash=rnd.uniform(0.26, 0.34))
+    Wg.obj('palace', MATS)
+    Rc.obj('columns', MATS)
+    G.obj('stone', MATS)
+    H.obj('houses', MATS)
+    S.obj('boats', MATS)
+    print('  door torches', H.counts.get('torches', 0))
     print('  houses', n_h, 'roof lamps', n_r, 'olives', len(ol), 'cypresses', len(cy), flush=True)
-    return dict(moon=(106.0, 30.0), world=(0.010, 0.013, 0.030), haze=35.0)
+    return dict(moon=(106.0, 30.0), world=(0.010, 0.013, 0.030), world_strength=0.6, haze=25.0, real=True)
 
 
 # =====================================================================================================================
@@ -1359,7 +1391,8 @@ print('  meshes: %d points, %d faces' % (nv, nf), flush=True)
 if MODE == 'check':
     sys.exit(0)
 print('render', flush=True)
-ch = (R.render_all if info.get('real') else L.render_all)(sc, OUT, moon, bg, 1.0, LA, SPP)
+ch = (R.render_all if info.get('real') else L.render_all)(sc, OUT, moon, bg, info.get('world_strength', 1.0), LA, SPP)
+json.dump(dict(scene=SCENE, haze_km=info.get('haze', 9.0)), open(os.path.join(OUT, 'info.json'), 'w'))
 if not L.CROP:
     lights = L.halos(ch)
     prefix = os.path.join(OUT, 'land_' + SCENE)

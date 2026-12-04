@@ -14,20 +14,30 @@ How it is lit, as a real city at night is: the lamps are real lights, so each li
 round it; most windows are dark, about one in ten is lit, a few ground floors by the water (taverns, shops) glow; the
 moon, out of the picture behind the right shoulder, silvers the roofs, the stone and the snow.
 
-usage: python land_city.py OUT_DIR [draft|final]      (Blender 5.3 as a Python module: pip install bpy)
+Version 5 (the realism kit, land_real): walls of dressed stone and stucco from photo scans, laid on at their real size,
+each house its own colour and its own weathering; windows and doorways as real openings in the walls that face the eye
+(most dark, some shuttered, some lit by a lamp within, whose light falls on the sill and the street); shops and taverns
+open and lit along the quays; roofs of real tiles; the ground of soil, grass, rock and snow from scans; firs and broad
+trees from photo scans; the moon's light kept in colour.
+
+usage: python land_city.py OUT_DIR [draft|test|final]      (Blender 5.3 as a Python module: pip install bpy)
+the scans: tools/fetch_assets.sh, into LAND_ASSETS (by default ./assets beside this file)
 writes OUT_DIR/land_city_light.jpg, OUT_DIR/land_city_grey.jpg and OUT_DIR/land_city_meta.json, and the renders (.exr)
 """
-import sys, os, math, random
+import sys, os, math, random, json
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import land_lib as L
 import land_kit as K
+import land_real as LR
 from scipy.spatial import cKDTree
+
+LR.install()
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'out_city'
 MODE = sys.argv[2] if len(sys.argv) > 2 else 'final'
-SPP = dict(draft=dict(moon=16, glow=32, emit=8, depth=2), test=dict(moon=48, glow=96, emit=16, depth=4),
-           final=dict(moon=96, glow=160, emit=32, depth=8))[MODE]
+SPP = dict(draft=dict(moon=16, glow=32, emit=8, depth=2), test=dict(moon=40, glow=64, emit=16, depth=4),
+           final=dict(moon=96, glow=160, emit=32, depth=8)).get(MODE, dict(moon=16, glow=32, emit=8, depth=2))
 rnd = random.Random(1789)
 nz = L.Noise(77)
 nz2 = L.Noise(1312)
@@ -133,205 +143,12 @@ def urban(X, Y):
     return np.clip(d * 2.2, 0.0, 1.0)
 
 
-# ---------- materials ----------
-def ground_mat(name, base, rock=None, snow_from=None, snowy=(0.60, 0.63, 0.70, 1.0), paved=None, bump=0.30, bscale=0.09):
-    """the ground: base; rock where it is steep; paving where the city is (the point attribute urb); snow up high"""
-    m = L.new_mat(name)
-    N = L.Nodes(m)
-    b = N.n('ShaderNodeBsdfPrincipled')
-    b.inputs['Roughness'].default_value = 0.92
-    geo = N.n('ShaderNodeNewGeometry')
-    nsep = N.n('ShaderNodeSeparateXYZ', geo.outputs['Normal'])
-    sep = N.n('ShaderNodeSeparateXYZ', geo.outputs['Position'])
-    col = None
-    if rock is not None:
-        st = N.n('ShaderNodeMapRange', nsep.outputs['Z'], 0.62, 0.84, 1.0, 0.0)
-        col = L.mix_rgb(N, st.outputs['Result'], base, rock)
-    if paved is not None:
-        ur = N.n('ShaderNodeAttribute', attribute_name='urb')
-        mx = N.nt.nodes.new('ShaderNodeMix')
-        mx.data_type = 'RGBA'
-        N.link(ur.outputs['Factor'], mx.inputs[0])
-        ins = [s for s in mx.inputs if s.type == 'RGBA']
-        if col is not None:
-            N.link(col, ins[0])
-        else:
-            ins[0].default_value = base
-        ins[1].default_value = paved
-        col = [s for s in mx.outputs if s.type == 'RGBA'][0]
-    if snow_from is not None:
-        tex = N.n('ShaderNodeTexNoise', geo.outputs['Position'], None, 0.003, 6.0, 0.6)
-        hgt = N.math('ADD', sep.outputs['Z'], N.math('MULTIPLY', N.math('SUBTRACT', tex.outputs['Factor'], 0.5), 260.0))
-        hi = N.n('ShaderNodeMapRange', hgt, snow_from, snow_from + 120.0, 0.0, 1.0)
-        flat = N.n('ShaderNodeMapRange', nsep.outputs['Z'], 0.45, 0.75, 0.0, 1.0)
-        f = N.math('MULTIPLY', hi.outputs['Result'], flat.outputs['Result'])
-        mx = N.nt.nodes.new('ShaderNodeMix')
-        mx.data_type = 'RGBA'
-        N.link(f, mx.inputs[0])
-        ins = [s for s in mx.inputs if s.type == 'RGBA']
-        if col is not None:
-            N.link(col, ins[0])
-        else:
-            ins[0].default_value = base
-        ins[1].default_value = snowy
-        col = [s for s in mx.outputs if s.type == 'RGBA'][0]
-    if col is None:
-        b.inputs['Base Color'].default_value = base
-    else:
-        N.link(col, b.inputs['Base Color'])
-    if bump > 0:
-        bt = N.n('ShaderNodeTexNoise', geo.outputs['Position'], None, bscale, 8.0, 0.62)
-        bn = N.n('ShaderNodeBump')
-        bn.inputs['Strength'].default_value = bump
-        N.link(bt.outputs['Factor'], bn.inputs['Height'])
-        N.link(bn.outputs['Normal'], b.inputs['Normal'])
-    N.link(b.outputs[0], N.out.inputs['Surface'])
-    return m
-
-
+# ---------- materials: surfaces from photo scans (land_real) ----------
 RAINBOW = [(1.0, 0.42, 0.55), (0.72, 0.46, 1.0), (0.34, 0.84, 0.86), (1.0, 0.80, 0.34), (1.0, 0.54, 0.34), (0.46, 0.64, 1.0),
            (0.96, 0.50, 0.86), (0.56, 0.92, 0.56)]
 WALLS = [(0.50, 0.47, 0.42), (0.58, 0.56, 0.52), (0.52, 0.44, 0.34), (0.55, 0.43, 0.29), (0.42, 0.41, 0.40), (0.54, 0.44, 0.41),
          (0.47, 0.46, 0.43), (0.60, 0.55, 0.46)]
 ROOFS = [(0.065, 0.070, 0.085), (0.16, 0.085, 0.060), (0.10, 0.10, 0.11), (0.22, 0.11, 0.07), (0.085, 0.080, 0.075)]
-
-
-def ramp(N, colours, fac):
-    rp = N.n('ShaderNodeValToRGB')
-    cr = rp.color_ramp
-    cr.interpolation = 'CONSTANT'
-    while len(cr.elements) < len(colours):
-        cr.elements.new(0.5)
-    for i, c in enumerate(colours):
-        cr.elements[i].position = i / len(colours)
-        cr.elements[i].color = (c[0], c[1], c[2], 1.0)
-    N.link(fac, rp.inputs[0])
-    return rp.outputs['Color']
-
-
-def facade_mat(name, walls, roofs, E0=1.9, lit_lo=0.012, lit_hi=0.24, cool_share=0.06, cw=2.6, ch=3.0, wx=(0.32, 0.68),
-               wy=(0.28, 0.80), shops=True, rainbow=True):
-    """walls of stone with windows. Most windows are dark glass; each house has its own share of lit ones (from almost none
-    to about a third; one in ten on the whole), warm, a few silver; some ground floors (the attribute shop) are lit
-    taverns and shops; in the Rainbow quarter (rb 1) the houses are painted and their windows glow in many colours"""
-    m = L.new_mat(name)
-    try:
-        m.cycles.emission_sampling = 'NONE'
-    except Exception:
-        pass
-    N = L.Nodes(m)
-    fw, fc = L.switches(N)
-    fac = N.n('ShaderNodeAttribute', attribute_name='fac')
-    bid = N.n('ShaderNodeAttribute', attribute_name='bid').outputs['Factor']
-    rb = N.n('ShaderNodeAttribute', attribute_name='rb').outputs['Factor'] if rainbow else 0.0
-    shop = N.n('ShaderNodeAttribute', attribute_name='shop').outputs['Factor'] if shops else 0.0
-    sep = N.n('ShaderNodeSeparateXYZ', fac.outputs['Vector'])
-    U, V = sep.outputs['X'], sep.outputs['Y']
-    # each house its own rhythm of windows: their spacing, their storeys' height, their size
-    vcw = N.math('MULTIPLY', cw, N.math('ADD', 0.80, N.math('MULTIPLY', N.math('FRACT', N.math('MULTIPLY', bid, 5.37)), 0.50)))
-    vch = N.math('MULTIPLY', ch, N.math('ADD', 0.92, N.math('MULTIPLY', N.math('FRACT', N.math('MULTIPLY', bid, 2.71)), 0.20)))
-    half = N.math('MULTIPLY', 0.5 * (wx[1] - wx[0]), N.math('ADD', 0.70, N.math('MULTIPLY', N.math('FRACT', N.math('MULTIPLY', bid, 9.13)), 0.55)))
-    cu = N.math('FLOOR', N.math('DIVIDE', U, vcw))
-    cv = N.math('FLOOR', N.math('DIVIDE', V, vch))
-    fu = N.math('FRACT', N.math('DIVIDE', U, vcw))
-    fv = N.math('FRACT', N.math('DIVIDE', V, vch))
-    ground = N.math('MULTIPLY', N.math('LESS_THAN', V, vch), N.math('GREATER_THAN', V, 0.0))
-    isshop = N.math('MULTIPLY', ground, N.math('GREATER_THAN', shop, 0.5)) if shops else 0.0
-    # the opening: a window; a wide shop front on a lit ground floor
-    wx0 = N.math('SUBTRACT', 0.5, half)
-    wx1 = N.math('ADD', 0.5, half)
-    x0 = N.math('ADD', wx0, N.math('MULTIPLY', isshop, N.math('SUBTRACT', 0.10, wx0))) if shops else wx0
-    x1 = N.math('ADD', wx1, N.math('MULTIPLY', isshop, N.math('SUBTRACT', 0.90, wx1))) if shops else wx1
-    y0 = N.math('ADD', wy[0], N.math('MULTIPLY', isshop, 0.06 - wy[0])) if shops else wy[0]
-    win = N.math('MULTIPLY', N.math('GREATER_THAN', fu, x0), N.math('LESS_THAN', fu, x1))
-    win = N.math('MULTIPLY', win, N.math('MULTIPLY', N.math('GREATER_THAN', fv, y0), N.math('LESS_THAN', fv, wy[1])))
-    win = N.math('MULTIPLY', win, N.math('GREATER_THAN', V, 0.2))
-    seed = N.n('ShaderNodeCombineXYZ', cu, cv, N.math('MULTIPLY', bid, 977.0))
-    wn = N.n('ShaderNodeTexWhiteNoise', seed.outputs[0], noise_dimensions='3D')
-    rgb = N.n('ShaderNodeSeparateXYZ', wn.outputs['Color'])
-    # this house's share of lit windows: mostly few
-    share = N.math('ADD', lit_lo, N.math('MULTIPLY', N.math('POWER', N.math('FRACT', N.math('MULTIPLY', bid, 13.7)), 2.2), lit_hi - lit_lo))
-    if rainbow:
-        share = N.math('ADD', share, N.math('MULTIPLY', rb, 0.12))
-    if shops:
-        share = N.math('ADD', share, N.math('MULTIPLY', isshop, 0.85))
-    lit = N.math('MULTIPLY', win, N.math('LESS_THAN', wn.outputs['Value'], share))
-    cool = N.math('LESS_THAN', rgb.outputs['X'], cool_share)
-    if rainbow:
-        cool = N.math('MULTIPLY', cool, N.math('SUBTRACT', 1.0, rb))
-    warm = N.math('SUBTRACT', 1.0, cool)
-    s = N.math('MULTIPLY', lit, N.math('ADD', 0.20, N.math('MULTIPLY', N.math('POWER', rgb.outputs['Y'], 2.0), 0.80)))
-    if shops:
-        s = N.math('MULTIPLY', s, N.math('ADD', 1.0, N.math('MULTIPLY', isshop, 0.6)))
-    s = N.math('MULTIPLY', s, E0)
-    # warm light, from candle-gold to warm white, by window
-    wl = L.mix_rgb(N, rgb.outputs['Z'], WARM + (1.0,), WARM2 + (1.0,))
-    if rainbow:
-        wcol = N.nt.nodes.new('ShaderNodeMix')
-        wcol.data_type = 'RGBA'
-        N.link(rb, wcol.inputs[0])
-        ci = [x for x in wcol.inputs if x.type == 'RGBA']
-        N.link(wl, ci[0])
-        N.link(ramp(N, RAINBOW, rgb.outputs['Z']), ci[1])
-        wl = [x for x in wcol.outputs if x.type == 'RGBA'][0]
-    ew = N.n('ShaderNodeEmission')
-    N.link(wl, ew.inputs['Color'])
-    N.link(L.eye_only(N, N.math('MULTIPLY', N.math('MULTIPLY', s, warm), fw)), ew.inputs['Strength'])
-    ec = N.n('ShaderNodeEmission')
-    ec.inputs['Color'].default_value = SILVER + (1.0,)
-    N.link(L.eye_only(N, N.math('MULTIPLY', N.math('MULTIPLY', s, cool), fc)), ec.inputs['Strength'])
-    # the surfaces: walls (by house), roofs (by house), dark glass in the windows
-    b = N.n('ShaderNodeBsdfPrincipled')
-    isroof = N.math('LESS_THAN', V, -0.5)
-    wallc = ramp(N, walls, N.math('FRACT', N.math('MULTIPLY', bid, 7.31)))
-    if rainbow:
-        paint = N.nt.nodes.new('ShaderNodeMix')
-        paint.data_type = 'RGBA'
-        N.link(N.math('MULTIPLY', rb, 0.70), paint.inputs[0])
-        pi = [x for x in paint.inputs if x.type == 'RGBA']
-        N.link(wallc, pi[0])
-        N.link(ramp(N, RAINBOW, N.math('FRACT', N.math('MULTIPLY', bid, 5.17))), pi[1])
-        wallc = [x for x in paint.outputs if x.type == 'RGBA'][0]
-    roofc = ramp(N, roofs, N.math('FRACT', N.math('MULTIPLY', bid, 3.91)))
-    body = N.nt.nodes.new('ShaderNodeMix')
-    body.data_type = 'RGBA'
-    N.link(isroof, body.inputs[0])
-    bi = [x for x in body.inputs if x.type == 'RGBA']
-    N.link(wallc, bi[0])
-    N.link(roofc, bi[1])
-    bodyc = [x for x in body.outputs if x.type == 'RGBA'][0]
-    # an unlit window: dark glass, or (about half of them) closed shutters, a little darker than the wall
-    shut = N.math('MULTIPLY', N.math('GREATER_THAN', rgb.outputs['X'], 0.52), N.math('SUBTRACT', 1.0, lit))
-    pane = N.nt.nodes.new('ShaderNodeMix')
-    pane.data_type = 'RGBA'
-    N.link(shut, pane.inputs[0])
-    pn = [x for x in pane.inputs if x.type == 'RGBA']
-    pn[0].default_value = (0.035, 0.037, 0.042, 1.0)
-    shc = N.nt.nodes.new('ShaderNodeMix')
-    shc.data_type = 'RGBA'
-    shc.inputs[0].default_value = 0.45
-    sh_in = [x for x in shc.inputs if x.type == 'RGBA']
-    N.link(wallc, sh_in[0])
-    sh_in[1].default_value = (0.0, 0.0, 0.0, 1.0)
-    N.link([x for x in shc.outputs if x.type == 'RGBA'][0], pn[1])
-    glass = N.nt.nodes.new('ShaderNodeMix')
-    glass.data_type = 'RGBA'
-    N.link(N.math('MULTIPLY', win, N.math('SUBTRACT', 1.0, isroof)), glass.inputs[0])
-    gi = [x for x in glass.inputs if x.type == 'RGBA']
-    N.link(bodyc, gi[0])
-    N.link([x for x in pane.outputs if x.type == 'RGBA'][0], gi[1])
-    N.link([x for x in glass.outputs if x.type == 'RGBA'][0], b.inputs['Base Color'])
-    N.link(N.math('ADD', 0.88, N.math('MULTIPLY', N.math('MULTIPLY', win, N.math('SUBTRACT', 1.0, shut)), -0.62)), b.inputs['Roughness'])
-    geo = N.n('ShaderNodeNewGeometry')
-    bt = N.n('ShaderNodeTexNoise', geo.outputs['Position'], None, 1.3, 6.0, 0.6)
-    bn = N.n('ShaderNodeBump')
-    bn.inputs['Strength'].default_value = 0.12
-    N.link(bt.outputs['Factor'], bn.inputs['Height'])
-    N.link(bn.outputs['Normal'], b.inputs['Normal'])
-    a1 = N.n('ShaderNodeAddShader', b.outputs[0], ew.outputs[0])
-    a2 = N.n('ShaderNodeAddShader', a1.outputs[0], ec.outputs[0])
-    N.link(a2.outputs[0], N.out.inputs['Surface'])
-    return m
 
 
 def loggia_mat(name, colour, E=1.3, share=0.62):
@@ -356,16 +173,35 @@ def loggia_mat(name, colour, E=1.3, share=0.62):
     return m
 
 
-M_LAND = ground_mat('land', (0.030, 0.036, 0.030, 1.0), rock=(0.085, 0.082, 0.078, 1.0), snow_from=470.0, paved=(0.17, 0.16, 0.15, 1.0))
-M_MOUNT = ground_mat('mount', (0.040, 0.042, 0.050, 1.0), rock=(0.070, 0.070, 0.075, 1.0), snow_from=1050.0, bump=0.4, bscale=0.012)
-M_CITY = facade_mat('city', WALLS, ROOFS)
-M_GRAND = facade_mat('grand', [(0.60, 0.57, 0.52), (0.56, 0.54, 0.50)], [(0.12, 0.12, 0.15), (0.10, 0.11, 0.14)], E0=2.0,
-                     lit_lo=0.30, lit_hi=0.62, cool_share=0.16, cw=4.2, ch=7.6, wx=(0.30, 0.70), wy=(0.12, 0.86), shops=False, rainbow=False)
+# the ground: soil and grass in the valley, paving where the city is (the point attribute urb), rock on the steep
+# faces, snow up high; the mountains the same, their rock larger, with ribs and gullies too small for their mesh
+M_LAND = LR.ground('land', (0.060, 0.058, 0.050), soil=('dry_ground_01',), grass=('aerial_grass_rock',), grass_col=(0.036, 0.046, 0.030),
+                   grass_share=0.65, rock=('rock_face', 'cliff_side'), rock_col=(0.15, 0.145, 0.14), snow_from=470.0,
+                   blend=('urb', (0.19, 0.18, 0.16), ('large_sandstone_blocks_01',)), relief=(5.0, 0.30))
+M_MOUNT = LR.ground('mount', (0.052, 0.053, 0.058), soil=('dry_ground_01',), grass=('aerial_grass_rock',), grass_col=(0.032, 0.040, 0.030),
+                    grass_share=0.45, rock=('rock_face', 'cliff_side'), rock_col=(0.12, 0.12, 0.125), rock_scale=30.0, snow_from=1050.0,
+                    macro=0.35, relief=(60.0, 0.35))
 M_LOGGIA = loggia_mat('loggia', (0.50, 0.47, 0.42, 1.0))
-M_STONE = ground_mat('stone', (0.36, 0.34, 0.31, 1.0), bump=0.25, bscale=0.6)
-M_PALE = ground_mat('pale', (0.58, 0.55, 0.50, 1.0), bump=0.15, bscale=0.9)
-M_ROCK = ground_mat('rock', (0.11, 0.105, 0.10, 1.0), bump=0.5, bscale=0.05)
-M_TREE = ground_mat('tree', (0.020, 0.032, 0.024, 1.0), bump=0.6, bscale=0.8)
+MATS = LR.materials('vel_', stone=('white_sandstone_blocks_02', 'large_sandstone_blocks_01', 'seaworn_sandstone_brick'))
+LEAD = (0.085, 0.095, 0.10)     # domes and spires: old lead and copper, dark
+
+# the windows: mostly dark; a lamp within some (warm, a few silver); shops and taverns open on the quays; in the
+# Rainbow the windows glow in many colours; the palace's tall windows, many lit
+GLOWS = (WARM,) * 5 + (WARM2,) * 4 + ((1.0, 0.52, 0.22),) * 2 + (SILVER,)
+HOUSE = LR.style(storey=3.0, win=(0.75, 1.05), ratio=(1.55, 1.95), space=(2.5, 3.4), p_ground=0.45, p_upper=0.85, door=(8.0, 14.0),
+                 lit=0.16, shut=0.30, E=1.3, g_sill=0.95, g_k=0.95, door_lit=0.10, shutter=(0.15, 0.13, 0.11), lamps=GLOWS)
+SHOP = dict(HOUSE, shopfront=True, shop_lit=0.85)
+RAIN = dict(HOUSE, lit=0.26, lamps=tuple(RAINBOW) + (WARM, WARM2))
+PALACE = LR.style(storey=7.6, win=(1.5, 1.9), ratio=(2.3, 2.8), space=(4.0, 4.8), p_ground=0.95, p_upper=0.95, door=(1e9, 1e9),
+                  lit=0.40, shut=0.0, E=1.5, g_sill=0.6, g_k=1.0, depth=0.6, lamps=(WARM, WARM2, SILVER))
+
+
+def lead(B, fn):
+    """build a dome or a spire in lead (then back to the builder's own surface)"""
+    k0, c0 = B.cur['kind'], B.cur['col']
+    B.cur['kind'], B.cur['col'] = LR.TILES, LEAD
+    fn()
+    B.cur['kind'], B.cur['col'] = k0, c0
 
 
 def gz(x, y):
@@ -409,7 +245,7 @@ print('palace floor', Z1, 'ground before the cliff', round(H0), 'face at', R_BAC
 # ---------- the land ----------
 print('land', flush=True)
 L.polar_terrain('land', -0.90, 0.90, 1500, 650.0, 6000.0, 520, land_h, M_LAND, rpow=1.6, attrs={'urb': urban})
-L.polar_terrain('mountains', -0.92, 0.92, 900, 4300.0, 24000.0, 180, mount_h, M_MOUNT, rpow=1.25)
+L.polar_terrain('mountains', -0.92, 0.92, 1600, 4300.0, 24000.0, 360, mount_h, M_MOUNT, rpow=1.25)
 
 LA = L.Lamps()
 
@@ -512,7 +348,7 @@ for side in (-1, 1):
         yy += 22.0 * rnd.uniform(0.85, 1.15)
 
 # ---------- the walls of the quays and of the river ----------
-QW = L.Builder()
+QW = LR.Builder(seed=44, kind=LR.STONE, col=(0.34, 0.32, 0.29))
 ths = np.linspace(-0.62, 0.68, 900)
 pts = []
 for t2 in ths:
@@ -549,11 +385,11 @@ for side in (-1, 1):
     for yy in np.arange(930.0, 3600.0, 6.0):
         line.append((float(river_x(np.array(yy))) + side * float(river_w(np.array(yy))), yy))
     wall_strip(QW, line, -3.0, QUAY + 0.35)
-QW.obj('quays', M_STONE)
+QW.obj('quays', MATS)
 
 # ---------- the bridges: arches of stone, lamps along them and lights under the arches ----------
 print('bridges', flush=True)
-S = L.Builder()
+S = LR.Builder(seed=43, kind=LR.STONE, col=(0.40, 0.38, 0.35))
 
 
 def bridge(yc, deck, n, width=16.0, extra=34.0):
@@ -609,9 +445,10 @@ r_f = R_BACK - 3.0        # the arcade's inner walls (9 m behind) are in the roc
 px, py = r_f * math.sin(th_p), r_f * math.cos(th_p)
 yaw_p = -th_p
 c_, s_ = math.cos(yaw_p), math.sin(yaw_p)
-P = L.Builder()          # its stone (pale), with windows
+P = LR.Builder(seed=41, kind=LR.STONE, col=(0.60, 0.57, 0.52), open_style=PALACE)    # its stone (pale), with tall windows
+P.cur.update(pitch=LR.TILES, pcol=(0.12, 0.12, 0.15))
 PL = L.Builder()         # the lit inner walls of its arcades
-PS = L.Builder()         # its plain stone: pillars, slabs, balustrades
+PS = LR.Builder(seed=42, kind=LR.STONE, col=(0.58, 0.55, 0.50))                       # its plain stone: pillars, slabs, balustrades
 
 
 def at(dx, dy):
@@ -647,7 +484,7 @@ for i in range(6):
     box(PS, -11.0 + i * 4.4, -4.6, Z2, 1.2, 1.2, 19.5)
 box(PS, 0.0, 6.0, Z2 + 23.0, 86.0, 20.0, 1.3)
 x, y = at(0.0, 7.0)
-L.dome(P, x, y, Z2 + 24.3, 9.0, 0.21, seg=20, rings=8, stretch=1.15, spike=5.0)
+lead(P, lambda: L.dome(P, x, y, Z2 + 24.3, 9.0, 0.21, seg=20, rings=8, stretch=1.15, spike=5.0))
 for sgn in (-1, 1):
     box(P, sgn * 30.0, 9.0, Z2 + 24.3, 18.0, 13.0, 10.0, bid=0.61 + 0.1 * sgn, roof='hip', roof_h=5.0)
 box(P, 0.0, 12.0, Z2 + 24.3, 22.0, 10.0, 7.0, bid=0.77)
@@ -708,7 +545,7 @@ for k in range(8):
 for (xx, yy, rr) in ((-170.0, 1230.0, 12.0), (300.0, 1380.0, 10.0), (-90.0, 1640.0, 9.0)):
     z0 = gz(xx, yy)
     L.house(P, xx, yy, z0, rr * 2.3, rr * 2.3, 15.0, -math.atan2(xx, yy), 0.55, roof='flat')
-    L.dome(P, xx, yy, z0 + 15.0, rr, 0.5, stretch=1.15, spike=4.0)
+    lead(P, lambda: L.dome(P, xx, yy, z0 + 15.0, rr, 0.5, stretch=1.15, spike=4.0))
     for a in (-0.6, 0.6):
         lamp(xx + rr * 1.9 * math.sin(a), yy - rr * 1.9 * math.cos(a), z0 + 1.0, 'up', WARM2)
 
@@ -734,7 +571,24 @@ for k in range(26):
 # ---------- the houses ----------
 print('houses', flush=True)
 lamp_xy = cKDTree(np.array([(it[0], it[1]) for it in LA.items]))
-B = L.Builder(extras=('rb', 'shop'))
+B = LR.Builder(seed=31, kind=LR.STONE, open_style=HOUSE)
+B.cur.update(pitch=LR.TILES, awning=0.03, jars=0.0)
+
+
+def paint(B, rainbow, shop):
+    """a house's walls: dressed stone (most) or stucco, of the city's own colours; in the Rainbow, painted; its roof"""
+    c = WALLS[rnd.randrange(len(WALLS))]
+    j = rnd.uniform(0.80, 1.08)
+    col = (c[0] * j, c[1] * j, c[2] * j)
+    if rainbow:
+        pc = RAINBOW[rnd.randrange(len(RAINBOW))]
+        col = tuple(0.45 * a + 0.55 * 0.62 * b for a, b in zip(col, pc))
+        B.cur.update(kind=LR.PLASTER, open=RAIN)
+    else:
+        B.cur.update(kind=LR.STONE if rnd.random() < 0.6 else LR.PLASTER, open=SHOP if shop else HOUSE)
+    B.cur['col'] = col
+    rc = ROOFS[rnd.randrange(len(ROOFS))]
+    B.cur['pcol'] = (rc[0] * 1.25, rc[1] * 1.25, rc[2] * 1.25)
 step = 8.5
 xs = np.arange(-2100.0, 2000.0, step)
 ys = np.arange(760.0, 3000.0, step)
@@ -762,24 +616,22 @@ for cx, cy, z0, th, nr, nb, rbw, fr in zip(GX[pick], GY[pick], Z[pick], TH[pick]
     yaw = faces_downhill(cx, cy, th) + rnd.uniform(-0.12, 0.12)
     # an old city of stone, not a northern town: flat roofs with parapets, low tiled roofs, a few domes
     roof = rnd.choices(['flat', 'hip', 'gable'], [0.48, 0.40, 0.12])[0]
-    B.cur['rb'] = 1.0 if rbw else 0.0
-    B.cur['shop'] = 1.0 if rnd.random() < 0.40 * fr else 0.0
-    n_shop += B.cur['shop'] > 0
+    shop = rnd.random() < 0.40 * fr
+    n_shop += shop
+    paint(B, rbw, shop)
     bid = rnd.random()
-    L.house(B, cx, cy, z0, w, d, h, yaw, bid, roof=roof, roof_h=min(w, d) * (0.24 if roof == 'hip' else 0.34))
     if roof == 'flat':
-        c, s = math.cos(yaw), math.sin(yaw)
-        for (ox, oy, pw, pd) in ((0.0, -d / 2 + 0.2, w, 0.4), (0.0, d / 2 - 0.2, w, 0.4), (-w / 2 + 0.2, 0.0, 0.4, d), (w / 2 - 0.2, 0.0, 0.4, d)):
-            X, Y = L.rot(ox, oy, c, s)
-            L.house(B, cx + X, cy + Y, z0 + h, pw, pd, 0.9, yaw, bid, roof='flat', sink=0.0, blank=True)
-    elif floors >= 4 and nr > 0.5 and rnd.random() < 0.10:
-        L.dome(B, cx, cy, z0 + h, min(w, d) * 0.36, bid, seg=12, rings=5, stretch=1.1)
+        K.flat_house(B, rnd, cx, cy, z0, w, d, h, yaw, bid, parapet=0.9, kiosk=0.18)
+    else:
+        L.house(B, cx, cy, z0, w, d, h, yaw, bid, roof=roof, roof_h=min(w, d) * (0.24 if roof == 'hip' else 0.34))
+        if floors >= 4 and nr > 0.5 and rnd.random() < 0.10:
+            lead(B, lambda: L.dome(B, cx, cy, z0 + h, min(w, d) * 0.36, bid, seg=12, rings=5, stretch=1.1))
     n_b += 1
 print('  houses', n_b, 'skipped for lanes', n_skip, 'lit ground floors', n_shop, 'rainbow', int((pick & rain).sum()), flush=True)
 
 # ---------- trees: woods on the mountains' lower slopes, cypresses and gardens in the city, trees along the quays ----------
 print('trees', flush=True)
-T = L.Trees()
+TP = LR.Plants(sc)
 NT = 110000
 tx = np.random.RandomState(8).uniform(-2600.0, 2600.0, NT)
 ty = np.random.RandomState(9).uniform(800.0, 4200.0, NT)
@@ -792,35 +644,40 @@ wood = wood * L.smooth(60.0, 160.0, tu) * (1.0 - cliff_mask(tth) * L.smooth(1850
 keep = (np.random.RandomState(10).rand(NT) < wood * 0.9) & (~tin) & (np.abs(tth) < 0.85)
 for x, y, z in zip(tx[keep], ty[keep], tz[keep]):
     h = rnd.uniform(9.0, 17.0)
-    T.fir(x, y, z - 0.5, h, h * rnd.uniform(0.20, 0.30), tiers=2, seg=5)
+    TP.place('fir', x, y, z - 0.5, h, rnd.uniform(0, 2 * math.pi), rnd.uniform(0.0, 0.04), squash=rnd.uniform(0.85, 1.15))
 cyp = (np.random.RandomState(11).rand(NT) < 0.035) & (tu > 20.0) & (~tin) & (np.abs(tth) < 0.6) & (tz > 3.0) & (tz < 160.0)
 cyp &= np.array([not lamp_xy.query_ball_point((x, y), 3.0) for x, y in zip(tx, ty)]) if cyp.any() else cyp
 for x, y, z in zip(tx[cyp], ty[cyp], tz[cyp]):
     if rnd.random() < 0.6:
+        # a cypress: a fir drawn in to a column
         h = rnd.uniform(9.0, 15.0)
-        T.fir(x, y, z - 0.5, h, rnd.uniform(1.1, 1.8), tiers=1, seg=6, trunk=0.05)
+        TP.place('fir', x, y, z - 0.5, h, rnd.uniform(0, 2 * math.pi), 0.0, squash=rnd.uniform(0.26, 0.34))
     else:
         h = rnd.uniform(7.0, 12.0)
-        T.broad(x, y, z - 0.5, h, h * rnd.uniform(0.32, 0.42))
+        TP.place(rnd.choice(('tree1', 'tree2', 'tree3')), x, y, z - 0.3, h, rnd.uniform(0, 2 * math.pi), rnd.uniform(0.0, 0.05))
 for (x, y) in quay_trees:
     h = rnd.uniform(8.0, 12.0)
-    T.broad(x, y, QUAY - 0.3, h, h * rnd.uniform(0.34, 0.44), seg=8)
+    TP.place(rnd.choice(('tree1', 'tree2', 'tree3')), x, y, QUAY - 0.3, h, rnd.uniform(0, 2 * math.pi), rnd.uniform(0.0, 0.04))
 print('  trees', int(keep.sum()), 'in the city', int(cyp.sum()), 'by the water', len(quay_trees), flush=True)
-T.obj('trees', M_TREE)
 
-B.obj('houses', M_CITY)
-P.obj('palace', M_GRAND)
+B.obj('houses', MATS)
+P.obj('palace', MATS)
 ob = PL.obj('arcades', M_LOGGIA)
-PS.obj('palace_stone', M_PALE)
-S.obj('bridges', M_STONE)
+PS.obj('palace_stone', MATS)
+S.obj('bridges', MATS)
 LA.build(sc)
 
 # ---------- the light: a moon behind the right shoulder (not in the picture), and the sky ----------
 moon = L.sun(sc, 112.0, 28.0, 0.0, colour=(0.74, 0.81, 1.0, 1.0), angle_deg=0.55)
 moon['on'] = 1.0
 bg = L.setup_world(sc, (0.010, 0.013, 0.030, 1.0), 1.0)
+nf = sum(len(o.data.polygons) for o in sc.objects if o.type == 'MESH' and o.data.users == 1)
+print('  meshes: %d faces (each scanned plant counted once); scanned plants placed %d' % (nf, TP.n), flush=True)
+if MODE == 'check':
+    sys.exit(0)
 print('render', flush=True)
-ch = L.render_all(sc, OUT, moon, bg, 1.0, LA, SPP)
+ch = LR.render_all(sc, OUT, moon, bg, 0.8, LA, SPP)
+json.dump(dict(scene='city', haze_km=9.0), open(os.path.join(OUT, 'info.json'), 'w'))
 if not L.CROP:
     lights = L.halos(ch)
     n = L.save_channels(ch, lights, os.path.join(OUT, 'land_city'))

@@ -37,8 +37,8 @@ TEX = dict(white_stucco=2.0, clay_plaster=2.0, plastered_wall_02=2.23, clay_bloc
            brown_planks_05=1.0, palm_tree_bark=1.3)
 
 # the kinds of surface; each is a material of its own, and a face's material is chosen by its kind
-PLASTER, MUD, STONE, ROOF, TILES, WOOD, REED, OPENING, GILT, CLOTH = range(10)
-NKINDS = 10
+PLASTER, MUD, STONE, ROOF, TILES, WOOD, REED, OPENING, GILT, CLOTH, GLAZE = range(11)
+NKINDS = 11
 
 # lamplight in a room, as seen through its window: an oil lamp, a fire, a brighter lamp
 LAMPS = ((1.0, 0.50, 0.18), (1.0, 0.40, 0.12), (1.0, 0.60, 0.28))
@@ -299,19 +299,21 @@ def cloth_mat(name='cloth'):
 def materials(prefix='', plaster=('plastered_wall_02', 'white_stucco', 'clay_plaster'),
               mud=('clay_block_wall', 'clay_plaster', 'seaworn_sandstone_brick'),
               stone=('white_sandstone_blocks_02', 'large_sandstone_blocks_01'), roof=('dry_ground_01', 'clay_plaster'),
-              tiles=('clay_roof_tiles_02',), E=1.0):
-    """the materials of the buildings, one for each kind of surface"""
+              tiles=('clay_roof_tiles_02',), E=1.0, stone_detail=0.75, stone_patch=0.10):
+    """the materials of the buildings, one for each kind of surface (stone_detail: how strongly the stone scan's
+    courses and blocks show; 1 for a great monument seen near)"""
     p = prefix
     return {PLASTER: surface(p + 'plaster', plaster, detail=0.85, rough=1.0, bump=0.30, grime=1.0, patch=0.10),
             MUD: surface(p + 'mud', mud, detail=1.0, rough=1.0, bump=0.45, grime=1.1, patch=0.12),
-            STONE: surface(p + 'stone', stone, detail=0.9, rough=0.9, bump=0.40, grime=0.8, patch=0.06),
+            STONE: surface(p + 'stone', stone, detail=stone_detail, rough=0.9, bump=0.30, grime=0.9, patch=stone_patch),
             ROOF: surface(p + 'roof', roof, detail=0.9, rough=1.0, bump=0.35, grime=0.0, patch=0.15),
             TILES: surface(p + 'tiles', tiles, detail=1.0, rough=0.9, bump=0.55, grime=0.0, patch=0.08),
             WOOD: surface(p + 'wood', ('brown_planks_05',), detail=0.9, rough=1.0, bump=0.3, grime=0.3, patch=0.10, scale=1.5),
             REED: surface(p + 'reed', ('reed_roof_04',), detail=1.0, rough=1.0, bump=0.5, grime=0.0, patch=0.12),
             OPENING: opening_mat(p + 'openings', E=E),
             GILT: gilt_mat(p + 'gilt'),
-            CLOTH: cloth_mat(p + 'cloth')}
+            CLOTH: cloth_mat(p + 'cloth'),
+            GLAZE: surface(p + 'glaze', ('clay_block_wall',), detail=0.55, rough=0.40, bump=0.25, grime=0.5, patch=0.05)}
 
 
 def set_spill(on):
@@ -406,7 +408,7 @@ class Builder:
 # houses with openings
 STYLE = dict(storey=3.2, win=(0.60, 0.95), ratio=(1.15, 1.55), space=(2.7, 4.0), p_ground=0.22, p_upper=0.70, door=(7.0, 14.0),
              lit=0.28, shut=0.35, E=1.3, near=2400.0, far=7000.0, depth=0.32, shutter=(0.20, 0.13, 0.08),
-             dark=(0.012, 0.010, 0.009), lamps=LAMPS, door_lit=0.16)
+             dark=(0.012, 0.010, 0.009), lamps=LAMPS, door_lit=0.16, g_sill=1.75, g_k=0.65, shopfront=False, shop_lit=0.8)
 
 
 def style(**kw):
@@ -433,8 +435,21 @@ def plan_openings(rs, length, h, sty):
     off = (length - n * sp) / 2.0 + sp / 2.0
     nd = int(length / rs.uniform(*sty['door']) + rs.random() * 0.8)
     doors = set(rs.sample(range(n), min(nd, n))) if nd > 0 else set()
+    shop = sty.get('shopfront', False)
+    if shop:
+        # the ground floor a shop or a tavern: wide openings on the street, most of them lit, a step up from it
+        k = max(1, int(length / rs.uniform(3.6, 5.0)))
+        sw = length / k
+        for i in range(k):
+            ow = min(sw - 0.7, rs.uniform(2.0, 2.9))
+            oh = min(st - 0.45, h - 0.4, rs.uniform(2.3, 2.7))
+            u = (i + 0.5) * sw + rs.uniform(-0.15, 0.15)
+            if ow > 1.0 and oh > 1.8:
+                out.append((u - ow / 2, u + ow / 2, 0.25, oh, 'shop'))
     for f in range(floors):
         vb = f * st
+        if shop and f == 0:
+            continue
         for i in range(n):
             u = off + i * sp + rs.uniform(-0.12, 0.12)
             if f == 0 and i in doors:
@@ -444,8 +459,8 @@ def plan_openings(rs, length, h, sty):
                     out.append((u - dw / 2, u + dw / 2, 0.0, dh, 'door'))
                 continue
             if rs.random() < (sty['p_ground'] if f == 0 else sty['p_upper']):
-                sill = vb + (1.75 if f == 0 else 0.95)
-                hh = wh * (0.65 if f == 0 else 1.0)
+                sill = vb + (sty.get('g_sill', 1.75) if f == 0 else 0.95)
+                hh = wh * (sty.get('g_k', 0.65) if f == 0 else 1.0)
                 top = min(sill + hh, vb + st - 0.35, h - 0.35)
                 if top - sill > 0.35:
                     out.append((u - ww / 2, u + ww / 2, sill, top, 'win'))
@@ -495,9 +510,15 @@ def wall(B, p0, p1, zb, z0, zt, bid, sty, glow):
 
     def light_of(o):
         """lamplight for an opening: (lit, colour)"""
+        if o[4] == 'shop':
+            if rs.random() < sty.get('shop_lit', 0.8):
+                c = sty['lamps'][rs.randrange(len(sty['lamps']))]
+                return sty['E'] * rs.uniform(0.7, 1.4) * 1.25, c
+            return 0.0, sty['dark']
         p = sty['lit'] * (0.25 + 1.6 * glow) * (sty['door_lit'] / max(sty['lit'], 1e-6) if o[4] == 'door' else 1.0)
         if rs.random() < p:
-            c = sty['lamps'][rs.choice((0, 0, 0, 1, 1, 2))]
+            ls = sty['lamps']
+            c = ls[rs.choice((0, 0, 0, 1, 1, 2))] if len(ls) == 3 else ls[rs.randrange(len(ls))]
             return sty['E'] * rs.uniform(0.45, 1.3) * (1.3 if o[4] == 'door' else 1.0), c
         if o[4] == 'win' and rs.random() < sty['shut']:
             s = sty['shutter']
@@ -541,6 +562,13 @@ def wall(B, p0, p1, zb, z0, zt, bid, sty, glow):
                   OPENING, lc, lit, 0.0)
             B.counts['openings'] += 1
             B.counts['lit'] += lit > 0
+            if what == 'door' and B.lamps is not None and rs.random() < sty.get('door_torch', 0.0):
+                side = rs.choice((-1, 1))
+                ut = (u0 - 0.45) if side < 0 else (u1 + 0.45)
+                if 0.3 < ut < length - 0.3:
+                    tx, ty, tz = P(ut, v1 + 0.35, -0.35)
+                    K.fire(B.lamps, tx, ty, tz, 'torch')
+                    B.counts['torches'] = B.counts.get('torches', 0) + 1
     else:
         _face(V, F, K_, C, LT, T, UV, [P(0, -sink), P(length, -sink), P(length, h), P(0, h)], [(0, -sink), (length, -sink), (length, h), (0, h)],
               out, kind, col, 0.0, h)
@@ -555,6 +583,36 @@ def wall(B, p0, p1, zb, z0, zt, bid, sty, glow):
                 B.counts['panes'] += 1
                 B.counts['lit'] += 1
     B.add(V, F, UV, bid, kind=K_, col=C, lit=LT, top=T)
+
+
+def tower_windows(B, p0, p1, p2, p3, rows, cols, size=(1.1, 1.9), lit=0.3, bid=0.0, E=1.3, margin=0.12):
+    """rows x cols small windows on a face given by its corners (p0 low left, p1 low right, p2 high right, p3 high left,
+    seen from outside); dark, or lit by a lamp within (lit: the share); only on a face that looks towards the eye"""
+    P0, P1, P2, P3 = (np.array(p, dtype=np.float64) for p in (p0, p1, p2, p3))
+    nrm = np.cross(P1 - P0, P3 - P0)
+    nrm /= np.linalg.norm(nrm)
+    mid = (P0 + P1 + P2 + P3) / 4
+    if float(np.dot(nrm, -mid)) <= 0:
+        return
+    rs = B.rs
+    V, F, K_, C, LT, T, UV = [], [], [], [], [], [], []
+    for i in range(rows):
+        for j in range(cols):
+            a = margin + (1 - 2 * margin) * (j + 0.5) / cols
+            b = margin + (1 - 2 * margin) * (i + 0.5) / rows
+            lo = P0 + (P1 - P0) * a
+            hi = P3 + (P2 - P3) * a
+            c = lo + (hi - lo) * b + nrm * 0.05
+            ex = (P1 - P0) / np.linalg.norm(P1 - P0) * size[0] / 2
+            ey = (hi - lo) / np.linalg.norm(hi - lo) * size[1] / 2
+            if rs.random() < lit:
+                lv, lc = E * rs.uniform(0.5, 1.2), LAMPS[rs.choice((0, 0, 1, 2))]
+            else:
+                lv, lc = 0.0, STYLE['dark']
+            _face(V, F, K_, C, LT, T, UV, [tuple(c - ex - ey), tuple(c + ex - ey), tuple(c + ex + ey), tuple(c - ex + ey)],
+                  [(0, 0), (1, 0), (1, 1), (0, 1)], tuple(nrm), OPENING, lc, lv, 0.0)
+    if F:
+        B.add(V, F, UV, bid, kind=K_, col=C, lit=LT, top=T)
 
 
 _house0 = L.house
@@ -661,11 +719,12 @@ def install():
 # the ground
 def ground(name, soil_col, soil=('dry_ground_01',), rock=('rock_face', 'cliff_side'), rock_col=(0.30, 0.26, 0.21), sand=None,
            sand_col=(0.42, 0.37, 0.29), sand_to=2.5, grass=None, grass_col=(0.10, 0.11, 0.06), grass_share=0.35, slope=(0.62, 0.86),
-           rock_scale=10.0, strata=None, snow_from=None, snow_col=(0.62, 0.65, 0.72), macro=0.28, blend=None):
+           rock_scale=10.0, strata=None, snow_from=None, snow_col=(0.62, 0.65, 0.72), macro=0.28, blend=None, relief=None):
     """bare ground of soil_col with the soil scan's detail at two sizes (so it does not repeat), broad patches of lighter
     and darker earth (macro), sand below sand_to metres, grass in patches (grass_share of the land), rock on the steep
     faces (rock_scale: the rock scan made that many times larger, which reads as a cliff), in layers if strata=(metres,
-    depth); snow above snow_from where it can lie; blend=(attribute, colour) to change the soil where the land says"""
+    depth); snow above snow_from where it can lie; blend=(attribute, colour[, scans]) to change the soil where the land
+    says; relief=(metres, strength): bumps too small for the land's mesh"""
     m = L.new_mat(name)
     N = L.Nodes(m)
     geo = N.n('ShaderNodeNewGeometry')
@@ -677,9 +736,6 @@ def ground(name, soil_col, soil=('dry_ground_01',), rock=('rock_face', 'cliff_si
     d2, r2, h2 = scans(N, soil, N.math('ADD', X, 31.7), N.math('ADD', Y, 17.3), 0.0, scale=7.3)
     det = cmul(N, d1, cmix(N, 0.6, (1.0, 1.0, 1.0), d2))
     col = cmul(N, det, tuple(soil_col[:3]))
-    if blend is not None:
-        at = attr(N, blend[0])
-        col = cmix(N, at, col, cmul(N, det, tuple(blend[1][:3])))
     mn = N.n('ShaderNodeTexNoise', Pp, None, 0.006, 4.0, 0.55).outputs['Factor']
     col = cscale(N, col, N.math('ADD', 1.0, N.math('MULTIPLY', N.math('SUBTRACT', mn, 0.5), 2.0 * macro)))
     hgt = h1
@@ -688,6 +744,11 @@ def ground(name, soil_col, soil=('dry_ground_01',), rock=('rock_face', 'cliff_si
         gn = N.n('ShaderNodeTexNoise', Pp, None, 0.02, 5.0, 0.6).outputs['Factor']
         gf = smoothstep(N, gn, 0.62 - grass_share * 0.3, 0.70 - grass_share * 0.3)
         col = cmix(N, gf, col, cmul(N, gd, tuple(grass_col[:3])))
+    if blend is not None:
+        # blend = (attribute, colour) or (attribute, colour, scans): where the attribute says, another soil
+        at = attr(N, blend[0])
+        bdet = det if len(blend) < 3 else scans(N, blend[2], X, Y, 0.0)[0]
+        col = cmix(N, at, col, cmul(N, bdet, tuple(blend[1][:3])))
     if sand is not None:
         sd, sr, sh = scans(N, sand, X, Y, 0.0)
         wob = N.n('ShaderNodeTexNoise', Pp, None, 0.03, 3.0, 0.5).outputs['Factor']
@@ -720,7 +781,17 @@ def ground(name, soil_col, soil=('dry_ground_01',), rock=('rock_face', 'cliff_si
     bn.inputs['Strength'].default_value = 0.6
     bn.inputs['Distance'].default_value = 0.08
     N.link(hgt, bn.inputs['Height'])
-    N.link(bn.outputs['Normal'], b.inputs['Normal'])
+    nrm_out = bn.outputs['Normal']
+    if relief is not None:
+        # gullies and ribs too small for the mesh (relief: their size in metres, the bump's strength)
+        rn = N.n('ShaderNodeTexNoise', Pp, None, 1.0 / relief[0], 6.0, 0.62).outputs['Factor']
+        bn2 = N.n('ShaderNodeBump')
+        bn2.inputs['Strength'].default_value = relief[1]
+        bn2.inputs['Distance'].default_value = relief[0] * 0.25
+        N.link(rn, bn2.inputs['Height'])
+        N.link(nrm_out, bn2.inputs['Normal'])
+        nrm_out = bn2.outputs['Normal']
+    N.link(nrm_out, b.inputs['Normal'])
     N.link(b.outputs[0], N.out.inputs['Surface'])
     return m
 
@@ -728,11 +799,11 @@ def ground(name, soil_col, soil=('dry_ground_01',), rock=('rock_face', 'cliff_si
 # ---------------------------------------------------------------------------------------------------------------------
 # plants
 class Plants:
-    """trees and shrubs from photo scans, each kind loaded once and placed many times (instances of one mesh: cheap)"""
+    """trees, shrubs and rocks from photo scans, each kind loaded once and placed many times (instances of one mesh: cheap)"""
     LIB = dict(tree1=('island_tree_01', 'island_tree_01_LOD1'), tree2=('island_tree_02', 'island_tree_02_LOD1'),
                tree3=('island_tree_03', 'island_tree_03_LOD1'), bush1=('searsia_lucida', 'searsia_lucida_a_LOD0'),
                bush2=('searsia_lucida', 'searsia_lucida_b_LOD0'), bush3=('searsia_lucida', 'searsia_lucida_c_LOD0'),
-               shrub1=('shrub_02', 'shrub_02_a_LOD0'), shrub2=('shrub_02', 'shrub_02_c_LOD0'))
+               shrub1=('shrub_02', 'shrub_02_a_LOD0'), shrub2=('shrub_02', 'shrub_02_c_LOD0'), boulder=('boulder_01', 'boulder_01_LOD2'))
 
     def __init__(self, sc):
         self.sc = sc
@@ -743,6 +814,8 @@ class Plants:
     def load(self, key):
         if key in self.mesh:
             return
+        if key in self.GN:
+            return self.load_gn(key)
         asset, objname = self.LIB[key]
         path = os.path.join(ASSETS, 'models', asset, '%s_1k.blend' % asset)
         before = set(bpy.data.images.keys())
@@ -765,13 +838,70 @@ class Plants:
         self.mesh[key] = me
         bpy.data.objects.remove(ob)
 
-    def place(self, key, x, y, z, height, yaw=0.0, lean=0.0):
+    # plants that Poly Haven builds with a node setup (branches set on a trunk as it is evaluated): the setup is evaluated
+    # once and made into one plain mesh, which is then placed like the others
+    GN = dict(fir=('fir_tree_01', 'fir_tree_01_geometry_nodes', ('fir_tree_01_twig', 'fir_tree_01_trunk', 'fir_tree_01_dead')))
+
+    def load_gn(self, key):
+        asset, objname, parts = self.GN[key]
+        path = os.path.join(ASSETS, 'models', asset, '%s_1k.blend' % asset)
+        before = set(bpy.data.images.keys())
+        with bpy.data.libraries.load(path, link=False) as (src, dst):
+            dst.objects = [n for n in src.objects if n == objname or n.startswith(parts)]
+        lib_dir = os.path.dirname(path)
+        for name in set(bpy.data.images.keys()) - before:
+            im = bpy.data.images[name]
+            if im.filepath.startswith('//'):
+                im.filepath = os.path.join(lib_dir, im.filepath[2:])
+        coll = bpy.data.collections.new('lib_' + key)
+        self.sc.collection.children.link(coll)
+        gn = None
+        for ob in dst.objects:
+            if ob is None:
+                continue
+            coll.objects.link(ob)
+            if ob.name.startswith(objname):
+                gn = ob
+        # make the evaluated tree one mesh: join its branches (realize the instances) at the end of its node setup
+        ng = [m for m in gn.modifiers if m.type == 'NODES'][0].node_group
+        outn = [n for n in ng.nodes if n.type == 'GROUP_OUTPUT'][0]
+        link = [lk for lk in ng.links if lk.to_node == outn][0]
+        src_socket = link.from_socket
+        ng.links.remove(link)
+        rz = ng.nodes.new('GeometryNodeRealizeInstances')
+        ng.links.new(src_socket, rz.inputs[0])
+        ng.links.new(rz.outputs[0], outn.inputs[0])
+        dg = bpy.context.evaluated_depsgraph_get()
+        dg.update()
+        ev = gn.evaluated_get(dg)
+        me = bpy.data.meshes.new_from_object(ev, preserve_all_data_layers=True, depsgraph=dg)
+        co = np.empty(len(me.vertices) * 3, dtype=np.float32)
+        me.vertices.foreach_get('co', co)
+        co = co.reshape(-1, 3)
+        # its foot at the origin
+        foot = co[co[:, 2] < co[:, 2].min() + 0.5]
+        cx_, cy_ = float(foot[:, 0].mean()), float(foot[:, 1].mean())
+        co[:, 0] -= cx_
+        co[:, 1] -= cy_
+        co[:, 2] -= co[:, 2].min()
+        me.vertices.foreach_set('co', co.reshape(-1))
+        me.update()
+        self.mesh[key] = me
+        self.h[key] = float(co[:, 2].max())
+        # the setup's own objects are not wanted in the picture
+        for ob in list(coll.objects):
+            coll.objects.unlink(ob)
+        print('  %s: one mesh of %d faces, %.1f m tall' % (key, len(me.polygons), self.h[key]), flush=True)
+
+    def place(self, key, x, y, z, height, yaw=0.0, lean=0.0, squash=1.0):
+        if key in self.GN and key not in self.mesh:
+            self.load_gn(key)
         self.load(key)
         ob = bpy.data.objects.new(key, self.mesh[key])
         ob.location = (x, y, z)
         ob.rotation_euler = (lean * math.cos(yaw * 3.1), lean * math.sin(yaw * 3.1), yaw)
         k = height / self.h[key]
-        ob.scale = (k, k, k)
+        ob.scale = (k * squash, k * squash, k)
         self.sc.collection.objects.link(ob)
         self.n += 1
         return ob
@@ -914,7 +1044,7 @@ def render_all(sc, out, moon_light, world_bg, world_strength, lamps, spp=None):
     L.render_settings(sc)
     c = sc.cycles
     c.max_bounces = 6
-    c.diffuse_bounces = 3
+    c.diffuse_bounces = 2
     c.glossy_bounces = 2
     c.transparent_max_bounces = 12
     c.sample_clamp_indirect = 4.0

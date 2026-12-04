@@ -1,8 +1,8 @@
 /* The Quiet Screen's colours in each app (version 3), by night and at the blue hour (day): what each app hands
    QuietScreen.create as its look, and which night it shows (its world). Ingenium gives none and so has the module's own (DEF),
    the starlit night in violet and gold. Phaistos sets its own in its stylesheet (no purple anywhere, her rule), with the same
-   names (--qsc-sky-hi and the others, and --qsc-world). Every look is a dark one: a quiet screen is dim (her words: "its also a
-   bit too bright for a quite screen"); the words on it are light.
+   names (--qsc-sky-hi and the others, and --qsc-world). Every look is a dark one: a quiet screen is dim (an earlier version
+   was found too bright); the words on it are light.
    The order of each list: bg, ink, keyInk, keyFace, keyFace2, keyEdge, keyShade, glow, skyHi, skyLo, haze, hill, water, light,
    lightRim, mist, star, auroraA, auroraB, city, wisp. */
 var QSC_ORDER = ["bg", "ink", "keyInk", "keyFace", "keyFace2", "keyEdge", "keyShade", "glow", "skyHi", "skyLo", "haze", "hill", "water",
