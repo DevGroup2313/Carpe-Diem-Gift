@@ -1096,7 +1096,10 @@ def tenochtitlan():
     HOUSE = R.style(p_ground=0.12, p_upper=0.5, lit=0.24, door_lit=0.36, door_torch=0.08)
     M = R.Builder(seed=SEED + 31, kind=R.PLASTER, col=(0.54, 0.52, 0.47))
     Rd = R.Builder(seed=SEED + 32, kind=R.PLASTER, col=(0.42, 0.09, 0.06))
-    Bw = R.Builder(seed=SEED + 33, kind=R.PLASTER, col=(0.17, 0.31, 0.52))
+    Bw = R.Builder(seed=SEED + 33, kind=R.PLASTER, col=(0.07, 0.19, 0.50))
+    # the stairs a little darker than the plastered stages, between their pale balustrades (one shade for all of it
+    # read as a single slab)
+    St = R.Builder(seed=SEED + 37, kind=R.PLASTER, col=(0.36, 0.34, 0.30))
     Dk = R.Builder(seed=SEED + 36, kind=R.PLASTER, col=(0.012, 0.010, 0.009))     # the shrines' dark doorways
     H = R.Builder(seed=SEED + 34, kind=R.PLASTER, col=(0.62, 0.60, 0.54), open_style=HOUSE, lamps=LA)
     H.cur.update(roof=R.ROOF, rcol=(0.48, 0.44, 0.38), awning=0.10, jars=0.12)
@@ -1110,10 +1113,11 @@ def tenochtitlan():
         B.cur['rcol'] = (0.50 * j, 0.44 * j, 0.35 * j)
     TR = R.Plants(sc)
     res = Reserve()
-    # the great pyramid, turned to the moon: four stages, a double stair on its face, two shrines on top, fires before them
+    # the great pyramid, turned a little to the moon: four stages, a double stair on its face, two shrines on top, fires
+    # before them (turned further, the stairs showed their long flank, a pale slab, more than their flights)
     px, py = PY
     z = gz(px, py)
-    yp = 0.45
+    yp = 0.22
     ap = frame(px, py, yp)
     zk = z
     for (w, d, h) in [(100.0, 92.0, 13.0), (86.0, 78.0, 12.0), (72.0, 64.0, 12.0), (58.0, 50.0, 11.0)]:
@@ -1122,7 +1126,7 @@ def tenochtitlan():
         zk += h
     top = zk
     for sg in (-1, 1):
-        stair(M, *ap(sg * 10.0, -60.0), z, 17.0, 44.0, top - z, yp)
+        stair(St, *ap(sg * 10.0, -60.0), z, 17.0, 44.0, top - z, yp)
         # the stair's balustrades, a ridge each side of it
         for e in (-1, 1):
             K.wedge(M, *ap(sg * 10.0 + e * 9.2, -60.5), z, 1.6, 45.0, top - z + 1.4, yp)
@@ -1201,6 +1205,7 @@ def tenochtitlan():
     M.obj('monuments', MATS)
     Rd.obj('shrine_red', MATS)
     Bw.obj('shrine_blue', MATS)
+    St.obj('stairs', MATS)
     Dk.obj('doorways', MATS)
     H.obj('houses', MATS)
     S.obj('canoes', MATS)
