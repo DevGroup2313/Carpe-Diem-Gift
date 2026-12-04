@@ -1,7 +1,9 @@
 """Writes preview.html: the Quiet Screen (version 3) alone, in any app's colours, to look at and to test.
-usage: make_preview.py OUT.html [starlit=PREFIX] [elven=PREFIX]
+usage: make_preview.py OUT.html [starlit=PREFIX] [elven=PREFIX] [places=DIR]
 (PREFIX: a rendered land, as blender/land_export.py writes it: PREFIX_land.jpg and the others, put in the page as data:
-addresses, as an app of one file carries them; given for a night, that night shows it, unless ?noland is in the address.)
+addresses, as an app of one file carries them; given for a night, that night shows it, unless ?noland is in the address.
+places=DIR: every city of places.py, from DIR (DIR/alexandria_land.jpg and the others), as an app carries them (3.1): the
+place key and its list, each app's own first city and words; ?place=ID shows that city first.)
 Open OUT.html#carpe (or #forge, #phaistos, #clavisWisteria, #clavisTan, #clavisAubergine, #clavisBlack; nothing for Ingenium's own),
 with ?night, ?still or ?nogl in the address to see it by night, held still, or without the graphics chip; ?rest=3000 has the
 light settle after three seconds with nothing touched; ?release=2000 gives the graphics chip's memory back two seconds after it
@@ -9,13 +11,19 @@ closes; ?world=elven (or starlit) shows the other night than the app's own; ?sta
 software drawing (the apps never do), so that it can be tested on a machine without a graphics chip."""
 import os, sys, json, base64
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import places as PL
 mod = open(os.path.join(HERE, "quiet_screen.html"), encoding="utf-8").read()
 pal = open(os.path.join(HERE, "palettes.js"), encoding="utf-8").read()
 def data(path, kind):
     return "data:" + kind + ";base64," + base64.b64encode(open(path, "rb").read()).decode("ascii")
 lands = {}
+pdir = None
 for a in sys.argv[2:]:
     w, pre = a.split("=", 1)
+    if w == "places":
+        pdir = pre
+        continue
     lands[w] = dict(land=data(pre + "_land.jpg", "image/jpeg"), lights=data(pre + "_lights.jpg", "image/jpeg"),
                     mask=data(pre + "_mask.png", "image/png"), glow=data(pre + "_glow.jpg", "image/jpeg"),
                     meta=json.load(open(pre + ".json", encoding="utf-8")))
@@ -30,6 +38,7 @@ if(/[?&]nogl/.test(location.search)){var gc=HTMLCanvasElement.prototype.getConte
 </head><body>
 <p style="padding:20px">The page under the quiet screen.</p>
 """ + mod + """
+""" + (PL.blocks("qp", pdir) if pdir else "") + """
 <script>
 """ + pal + """
 (function(){
@@ -41,8 +50,12 @@ else if(QSC_LOOKS[app])look=QSC_LOOKS[app];
 var world=wq?wq[1]:(QSC_WORLDS[app]||"starlit");
 var thoughts={open:function(){},isOpen:function(){return false;}};
 var LANDS=""" + json.dumps(lands, separators=(",", ":")) + """,noland=/[?&]noland/.test(Q);
-window.QS=QuietScreen.create({id:"qp",look:look,world:world,night:function(){return night;},still:function(){return still;},tc:function(){return thoughts;},
+""" + (PL.js("qp", "false") + """  var APPW=""" + json.dumps({a: PL.words(a)["en"] for a in PL.DEFAULT}, ensure_ascii=False, separators=(",", ":")) + """,FIRST=""" + json.dumps(PL.DEFAULT, separators=(",", ":")) + """;
+  var aw=APPW[/^clavis/.test(app)?"clavis":(app||"ingenium")];if(aw)for(var k in aw)QuietScreen.words[k]=aw[k];
+  var pq=/[?&]place=([a-z]+)/.exec(Q);if(pq)try{localStorage.setItem("qsc-place-qp",pq[1]);}catch(e){}
+""" if pdir else "  function places(){return null;}var FIRST={};\n") + """window.QS=QuietScreen.create({id:"qp",look:look,world:world,night:function(){return night;},still:function(){return still;},tc:function(){return thoughts;},
   restAfter:rest?+rest[1]:0,releaseAfter:rel?+rel[1]:0,firstStar:fq?+fq[1]:0,software:true,
+  places:noland?null:places,place:FIRST[/^clavis/.test(app)?"clavis":(app||"ingenium")],
   land:function(w){return noland?null:(LANDS[w]||null);}});
 window.setNight=function(n){night=!!n;QS.dress();};window.setStill=function(s){still=!!s;QS.dress();};
 QS.open();

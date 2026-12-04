@@ -24,7 +24,7 @@ const ok = (c, m, d) => { console.log((c ? 'PASS ' : 'FAIL ') + m + (d !== undef
 const info = (m, d) => console.log('INFO ' + m + (d !== undefined ? '  ' + JSON.stringify(d).slice(0, 500) : ''));
 const wait = ms => new Promise(z => setTimeout(z, ms));
 const URL0 = 'file://' + FILE;
-const W = { big: 'Nothing needs doing right now.', breathe: 'Breathe in as the circle grows, and out as it shrinks. Stay as long as you like.',
+const W = { big: 'Nothing needs doing right now.', breathe: 'Breathe in as the lantern brightens, and out as it dims. Stay as long as you like.',
   stay: 'Stay as long as you like.', back: 'I am ready to come back', cap: '💭 A thought came in', name: 'Quiet screen' };
 // every app's look, by day and by night (Clavis's dark grounds are its night; '' is Ingenium's own)
 const LOOKS = [['', 0], ['', 1], ['carpe', 0], ['carpe', 1], ['forge', 0], ['forge', 1], ['phaistos', 0], ['phaistos', 1],
@@ -191,8 +191,9 @@ const HIDE = '#qp .qsc-big,#qp .qsc-small,#qp .qsc-key{color:transparent !import
   await wait(3200); s = await scene(p); const fr = await framesOver(p, 1500);
   ok(fr === 0 && Math.abs(s.breath - 0.86) < 0.01 && !s.breathing, 'then the scene rests: nothing is drawn, the light still', { frames: fr, breath: s.breath });
   await p.mouse.move(700, 400); await p.mouse.move(720, 420); await wait(200);
-  s = await scene(p); const fw = await framesOver(p, 1200); const wb = await breathe(p, 2600, 100);
-  ok(!s.resting && fw > 8 && wb.hi - wb.lo > 0.02 && (await words(p)).small === W.breathe, 'the pointer brings the breathing back, and the breathing words', { resting: s.resting, frames: fw, breath: [wb.lo, wb.hi] });
+  // (the words are read at once: three seconds untouched and it rests again)
+  s = await scene(p); const ww = (await words(p)).small; const fw = await framesOver(p, 1200); await p.mouse.move(700, 400); const wb = await breathe(p, 1600, 100);
+  ok(!s.resting && fw > 8 && wb.hi - wb.lo > 0.02 && ww === W.breathe, 'the pointer brings the breathing back, and the breathing words', { resting: s.resting, frames: fw, breath: [wb.lo, wb.hi], words: ww });
   await p.evaluate(() => QS.restNow()); await wait(500); s = await scene(p);
   ok(s.resting && !s.breathing, 'restNow() settles it at once (for an app to use)', { resting: s.resting });
   await p.evaluate(() => QS.wake()); await wait(500); s = await scene(p);

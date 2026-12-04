@@ -27,6 +27,10 @@
    light runs across them, and they settle when pressed; the keyboard's place is a soft halo, shown only when the keyboard
    is in use. "♪ Soft sound" plays water, a soft chord that breathes with the light, and now and then a chime (starlit) or a
    harp (elven), all made in the browser (no recording); it is off until she turns it on, and her choice is remembered.
+   Version 3.1 (4 December 2026): every city rendered for the far shore can be chosen in every app (hooks.places). A raised
+   key names the city and opens a short list of the others; her choice is kept for each app; the scene dips to dark for a
+   moment and the new city comes in. Each city brings its own night (the starlit city its starlit sky, the ancient cities
+   the elven night) and its own line of words, and the words now speak of the lantern, not of a circle.
    Light on the device (it must never lag or slow any device): the scene is
    drawn small and spread to the screen (about 400,000 points on a computer, 240,000 on a phone or tablet, 160,000 on a slow
    one or a low battery), 20 times a second (15 on a phone or tablet, 12 on a slow device or a low battery, 10 while another
@@ -96,7 +100,7 @@
 .qsc-inner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
   min-height:100%;box-sizing:border-box;padding:max(40px,9vh) 24px max(26px,5.5vh);text-align:center}
 .qsc-words{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;max-width:600px}
-.qsc-words::before{content:"";position:absolute;left:50%;top:50%;width:150%;height:230%;transform:translate(-50%,-50%);z-index:-1;pointer-events:none;
+.qsc-words::before{content:"";position:absolute;left:50%;top:50%;width:min(150%,100vw);height:230%;transform:translate(-50%,-50%);z-index:-1;pointer-events:none;
   background:radial-gradient(closest-side,var(--qsc-veil,rgba(11,9,22,.55)),rgba(0,0,0,0))}
 .qsc-big{font-family:var(--qsc-serif,Georgia,"Times New Roman",serif);font-size:clamp(25px,3.1vw,38px);font-weight:400;line-height:1.24;letter-spacing:.004em;
   margin:0;color:inherit;text-shadow:0 1px 1px var(--qsc-veil,rgba(11,9,22,.55)),0 0 22px var(--qsc-veil,rgba(11,9,22,.55))}
@@ -142,6 +146,29 @@
 .qsc-note{display:inline-block;margin-right:.35em;opacity:.8}
 .qsc-sound[aria-pressed="true"] .qsc-note{opacity:1;text-shadow:0 0 8px var(--qsc-light,#ffe8c2),0 0 2px var(--qsc-light,#ffe8c2)}
 .qsc-sound[hidden]{display:none !important}
+/* the place (3.1): a key that names the city on the far shore and opens a short list of the others, its keys raised like
+   the rest; the city now chosen glows a little, as the lantern does */
+.qsc-placebox{position:relative;display:flex}
+.qsc-placebox[hidden]{display:none !important}
+.qsc-place{font-size:14px;padding:11px 18px 11px 20px;min-height:44px}
+.qsc-caret{display:inline-block;margin-left:.5em;opacity:.7;font-size:.78em;transition:transform .3s ease}
+.qsc-place[aria-expanded="true"] .qsc-caret{transform:rotate(180deg)}
+.qsc-places{position:absolute;bottom:calc(100% + 16px);left:50%;transform:translateX(-50%);z-index:3;box-sizing:border-box;
+  display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:14px;width:max-content;min-width:230px;max-width:calc(100vw - 24px);
+  max-height:min(64vh,540px);overflow:auto;overscroll-behavior:contain;border-radius:24px;
+  background:linear-gradient(180deg,var(--qsc-key-a,#2b2340) 0%,var(--qsc-bg,#0b0916) 100%);border:1px solid var(--qsc-key-rim,rgba(240,234,249,.14));
+  box-shadow:inset 0 1px 0 var(--qsc-key-lip,rgba(255,255,255,.13)),0 4px 0 var(--qsc-key-edge,rgba(3,2,8,.76)),0 18px 40px var(--qsc-key-shade,rgba(3,2,8,.48))}
+.qsc-places[hidden]{display:none !important}
+.qsc-places .qsc-key{font-size:14.5px;padding:10px 20px 10px 16px;min-height:42px;text-align:left;display:flex;align-items:center;gap:10px;flex:0 0 auto}
+.qsc-dot{flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:var(--qsc-key-rim,rgba(240,234,249,.14));box-shadow:inset 0 1px 1px rgba(0,0,0,.5)}
+.qsc-places .qsc-key[aria-pressed="true"]{background:linear-gradient(180deg,var(--qsc-key-on-a,#3e3045) 0%,var(--qsc-key-on-b,#2a2032) 100%)}
+.qsc-places .qsc-key[aria-pressed="true"] .qsc-dot{background:var(--qsc-light,#ffe8c2);box-shadow:0 0 8px var(--qsc-light,#ffe8c2),0 0 2px var(--qsc-light,#ffe8c2)}
+.qsc-placenote{margin:2px 4px 0;font-size:12px;line-height:1.45;opacity:.72;text-align:left;max-width:22em}
+/* a new city: the scene dips to dark for a moment, and comes back with it */
+.qsc-stage{transition:opacity .36s ease}
+.qsc-screen.qsc-swap .qsc-stage{opacity:0}
+.qsc-screen[data-qsc-still="1"] .qsc-stage,.qsc-screen[data-qsc-still="1"] .qsc-caret{transition:none}
+@media (prefers-reduced-motion:reduce){.qsc-stage,.qsc-caret{transition:none !important}}
 .qsc-screen[data-qsc-still="1"] .qsc-key{transition:none}
 .qsc-screen[data-qsc-still="1"] .qsc-key:hover,.qsc-screen[data-qsc-still="1"] .qsc-key:active{transform:none}
 .qsc-screen[data-qsc-still="1"] .qsc-key::before{display:none}
@@ -178,6 +205,12 @@ html[data-qsc-open] [data-qsc-held]{visibility:hidden !important}
        haze) and the glow; each a picture's address (a data: address in an app of one file). Drawn sharp over the band of
        the screen it is in, mirrored in the water, its lights flickering a little; where it is, the drawn shore gives way
        to it. Without it, the drawn shore,
+     places: [{id, name, world, line, land}] (or fn -> it, in the app's language) the cities she can choose for the far shore
+       (3.1): each its id, its name, its night ("starlit" or "elven"), a line of words about it (said before the breathing
+       words) and its land (as above, or fn -> it, read only when it is chosen). With two or more, a raised key names the
+       city and opens the list; her choice is kept for this screen (by its id). With places, world and land are the city's,
+     place: the id of the city shown until she chooses one (the first if not given),
+     onPlace: fn(id), called when she chooses another city,
      night: fn -> true by night (by day the same scene is at the blue hour),
      still: fn -> true when motion is turned down (the scene holds still and the words are shorter),
      tc: fn -> the thoughts panel (ThoughtCloud) or null: with one, "💭 A thought came in" opens it,
@@ -191,17 +224,19 @@ html[data-qsc-open] [data-qsc-held]{visibility:hidden !important}
      hold: {toast: fn -> the app's timed note element, replay: fn(text) shows it again, after: fn} -> a timed note that comes
        while the screen is open (not one that answers a press made here) is held back and shown once it closes; after()
        is called then too, so a thought that asked to come back meanwhile comes now })
-   gives {open, close, isOpen, el, dress, words, lastInput, scene, restNow, wake, sound} (lastInput: when a key or the pointer
-   was last pressed while it was open, so an app can tell a note that answers a press from a timed one; scene(): how the
-   scene stands, for tests; restNow() settles the light at once and wake() brings the breathing back, as a touch would;
-   sound(): whether the soft sound is on and playing). */
+   gives {open, close, isOpen, el, dress, words, lastInput, scene, restNow, wake, sound, place, choose} (lastInput: when a key or
+   the pointer was last pressed while it was open, so an app can tell a note that answers a press from a timed one; scene():
+   how the scene stands, for tests; restNow() settles the light at once and wake() brings the breathing back, as a touch
+   would; sound(): whether the soft sound is on and playing; place(): the id of the city shown; choose(id) shows another). */
 (function(){
 "use strict";
 if(window.QuietScreen&&window.QuietScreen.v>=3)return;
-/* Ingenium's own words, exactly; and the sound key's */
+/* Ingenium's own words, the breathing line now about the lantern (3.1); the sound key's, and the place key's */
 var WORDS={name:"Quiet screen",big:"Nothing needs doing right now.",
-  breathe:"Breathe in as the circle grows, and out as it shrinks. Stay as long as you like.",
-  stay:"Stay as long as you like.",back:"I am ready to come back",thought:"💭 A thought came in",sound:"♪ Soft sound"};
+  breathe:"Breathe in as the lantern brightens, and out as it dims. Stay as long as you like.",
+  stay:"Stay as long as you like.",back:"I am ready to come back",thought:"💭 A thought came in",sound:"♪ Soft sound",
+  place:"The city on the far shore",places:"Choose the city on the far shore",placeGlyph:"🏛",
+  imagined:"Each city is an imagined view, not an exact likeness."};
 var ORDER=["bg","ink","keyInk","keyFace","keyFace2","keyEdge","keyShade","glow","skyHi","skyLo","haze","hill","water","light","lightRim","mist",
   "star","auroraA","auroraB","city","wisp"];
 function look(a){var o={};for(var i=0;i<ORDER.length;i++)o[ORDER[i]]=a[i];return o;}
@@ -987,6 +1022,8 @@ function Scene(root,stage,H){
       land:LD?{ready:LD.ready,failed:LD.failed,fade:landFade(now()),small:!!TX.l}:null,
       overlay:OV?{ok:!!OV.ok,top:OV.top,h:OV.h,size:OV.cv?[OV.cv.width,OV.cv.height]:null,frames:OV.n||0}:null};},
     restNow:function(){if(still)return;rest=true;settleFrom=now()-2700;settleB=breathNow();setRest(true);try{H.breathChanged&&H.breathChanged();}catch(e){}},
+    /* another city on the far shore (3.1): the night is made again with it, and its pictures are read */
+    reland:function(){WD=null;sprKey="";dirty=true;if(!root||root.hidden)return;setWorld();measure();once();},
     wake:function(){input();},release:release};}
 
 function create(H){H=H||{};
@@ -1019,6 +1056,45 @@ function create(H){H=H||{};
     if(m&&!/[A-Za-z0-9À-ɏ]/.test(m[1])){n.appendChild(el("span","qsc-note",{"aria-hidden":"true"},m[1]));n.appendChild(document.createTextNode(m[2]));}else n.appendChild(document.createTextNode(s||""));}
   function soundStore(v){var k="qsc-sound-"+id;try{if(v==null)return localStorage.getItem(k)==="1";localStorage.setItem(k,v?"1":"0");}catch(e){}return false;}
 
+  /* the places (3.1): the cities the app offers for the far shore; the one she chose is kept for this screen */
+  var placeBox=null,placeKey=null,placeList=null,listOpen=false,swapT=0;
+  function places(){var P=hv(H.places);return P&&P.length?P:null;}
+  function placeStore(v){var k="qsc-place-"+id;try{if(v==null)return localStorage.getItem(k)||"";localStorage.setItem(k,v);}catch(e){}return "";}
+  function placeOf(pid){var P=places();if(!P||!pid)return null;for(var i=0;i<P.length;i++)if(P[i]&&P[i].id===pid)return P[i];return null;}
+  function placeNow(){var P=places();if(!P)return null;return placeOf(placeStore())||placeOf(hv(H.place))||P[0];}
+  function placeLand(p){try{return typeof p.land==="function"?p.land():(p.land||null);}catch(e){return null;}}
+  function paintPlace(){if(!placeBox)return;var P=places(),p=placeNow();
+    if(!P||P.length<2||!p){placeBox.setAttribute("hidden","");listShow(false);return;}
+    placeBox.removeAttribute("hidden");
+    var label=(WORDS.placeGlyph?WORDS.placeGlyph+" ":"")+p.name;
+    if(placeKey.__l!==label){placeKey.__l=label;noted(placeKey,label);placeKey.appendChild(el("span","qsc-caret",{"aria-hidden":"true"},"▾"));}
+    var al=(WORDS.place||"")+": "+p.name+". "+(WORDS.places||"");if(placeKey.getAttribute("aria-label")!==al){placeKey.setAttribute("aria-label",al);placeKey.title=WORDS.places||"";}}
+  /* the list: one raised key a city, the chosen one lit; drawn each time it opens, so its words follow the app's language */
+  function listShow(on){if(!placeList||!placeKey)return;on=!!on&&!!places();listOpen=on;placeKey.setAttribute("aria-expanded",on?"true":"false");
+    if(!on){placeList.setAttribute("hidden","");return;}
+    while(placeList.firstChild)placeList.removeChild(placeList.firstChild);
+    var P=places(),cur=placeNow(),first=null;placeList.setAttribute("aria-label",WORDS.places||"");
+    P.forEach(function(p){if(!p||!p.id)return;var b=el("button","qsc-key",{type:"button","data-qsc-place":p.id,"aria-pressed":cur&&p.id===cur.id?"true":"false"});
+      b.appendChild(el("span","qsc-dot",{"aria-hidden":"true"}));b.appendChild(document.createTextNode(p.name||p.id));
+      b.addEventListener("click",function(){choose(p.id);});placeList.appendChild(b);if(!first)first=b;});
+    if(WORDS.imagined)placeList.appendChild(el("p","qsc-placenote",{},WORDS.imagined));
+    placeList.removeAttribute("hidden");
+    /* kept inside the screen, whatever the key's place in the row */
+    placeList.style.marginLeft="0px";try{var r=placeList.getBoundingClientRect(),vw=window.innerWidth||document.documentElement.clientWidth,dx=0;
+      if(r.left<12)dx=12-r.left;else if(r.right>vw-12)dx=vw-12-r.right;if(dx)placeList.style.marginLeft=Math.round(dx)+"px";}catch(e){}
+    var f=placeList.querySelector('[aria-pressed="true"]')||first;if(f)try{f.focus({preventScroll:true});}catch(e){try{f.focus();}catch(x){}}}
+  function choose(pid){var p=placeOf(pid);if(!p)return;var was=placeNow();placeStore(p.id);
+    if(listOpen){listShow(false);try{placeKey.focus({preventScroll:true});}catch(e){}}
+    paintPlace();if(was&&was.id===p.id)return;
+    try{H.onPlace&&H.onPlace(p.id);}catch(e){}
+    if(!open||!scene||!root){if(root)dress();return;}
+    clearTimeout(swapT);
+    if(still()){dress();scene.reland();words2();return;}
+    /* the scene dips to dark, the new city is made, and the scene comes back */
+    root.classList.add("qsc-swap");
+    swapT=setTimeout(function(){swapT=0;if(!open){root.classList.remove("qsc-swap");return;}dress();scene.reland();words2();
+      swapT=setTimeout(function(){swapT=0;root.classList.remove("qsc-swap");},50);},380);}
+
   /* built once, the first time it is asked for */
   function build(){if(root&&root.parentNode)return root;
     root=document.getElementById(id);if(root&&root.querySelector(".qsc-stage")){findParts();return root;}
@@ -1037,32 +1113,42 @@ function create(H){H=H||{};
     cap.appendChild(catchKey);keys.appendChild(cap);
     soundKey=el("button","qsc-key qsc-sound",{type:"button",id:id+"-sound","aria-pressed":"false"});noted(soundKey,WORDS.sound);
     soundKey.addEventListener("click",function(){setSound(!soundOn,true);});keys.appendChild(soundKey);
+    placeBox=el("div","qsc-placebox",{hidden:""});
+    placeKey=el("button","qsc-key qsc-place",{type:"button",id:id+"-place","aria-haspopup":"true","aria-expanded":"false","aria-controls":id+"-places"});
+    placeKey.addEventListener("click",function(){listShow(!listOpen);});
+    placeList=el("div","qsc-places",{id:id+"-places",role:"group",hidden:""});
+    placeBox.appendChild(placeList);placeBox.appendChild(placeKey);keys.appendChild(placeBox);
     inner.appendChild(keys);root.appendChild(inner);
     if(!window.AudioContext&&!window.webkitAudioContext)soundKey.setAttribute("hidden","");
     var host=null;try{host=H.mount?H.mount():null;}catch(e){}(host||document.body).appendChild(root);
     makeScene(stage);
     return root;}
   function makeScene(stage){scene=Scene(root,stage,{restAfter:H.restAfter,releaseAfter:H.releaseAfter,software:H.software,firstStar:H.firstStar,
-    land:function(w){try{return typeof H.land==="function"?H.land(w):(H.land||null);}catch(e){return null;}},
+    land:function(w){var p=placeNow();if(p)return p.world&&p.world!==w?null:placeLand(p);
+      try{return typeof H.land==="function"?H.land(w):(H.land||null);}catch(e){return null;}},
     restChanged:function(){words2();},breathChanged:function(){if(snd)snd.replan();},star:function(){if(snd&&soundOn)snd.star();}});}
   function findParts(){big=root.querySelector(".qsc-big");small=root.querySelector(".qsc-small");back=root.querySelector(".qsc-back");cap=root.querySelector(".qsc-cap");
     catchKey=cap?cap.querySelector(".qsc-key"):null;soundKey=root.querySelector(".qsc-sound");
+    placeBox=root.querySelector(".qsc-placebox");placeKey=root.querySelector(".qsc-place");placeList=root.querySelector(".qsc-places");
     if(!scene)makeScene(root.querySelector(".qsc-stage"));}
 
   /* the same words as Ingenium: the breathing words only while the light breathes */
-  function words2(){if(!small||!root)return;var s=still()||root.getAttribute("data-qsc-rest")==="1";var w=s?WORDS.stay:WORDS.breathe;if(small.textContent!==w)small.textContent=w;}
+  function words2(){if(!small||!root)return;var s=still()||root.getAttribute("data-qsc-rest")==="1",p=placeNow();
+    var w=(p&&p.line?p.line+" ":"")+(s?WORDS.stay:WORDS.breathe);if(small.textContent!==w)small.textContent=w;}
   /* the app's colours, by day or by night, its night (starlit or elven), and its motion */
   var lastSet={};
   function dress(){if(!root)return;var lk=H.look||{},n=night(),own=(n?lk.night:lk.day)||lk.night||lk.day||null;
     var full=fill(own||(n?DEF.night:DEF.day));
     VARS.forEach(function(v){var val=full[v[0]];if(lastSet[v[1]]===val)return;lastSet[v[1]]=val;if(val!=null)root.style.setProperty(v[1],val);else root.style.removeProperty(v[1]);});
     var w="",cw="";try{cw=getComputedStyle(root).getPropertyValue("--qsc-world").trim();}catch(e){}
-    w=cw==="elven"||cw==="starlit"?cw:(hv(H.world)==="elven"?"elven":"starlit");
+    var pl=placeNow();
+    w=pl&&(pl.world==="elven"||pl.world==="starlit")?pl.world:cw==="elven"||cw==="starlit"?cw:(hv(H.world)==="elven"?"elven":"starlit");
     if(root.getAttribute("data-qsc-world")!==w){root.setAttribute("data-qsc-world",w);if(snd&&snd.world!==w){snd.close();snd=null;if(open&&soundOn)startSound();}}
     root.setAttribute("data-qsc-night",n?"1":"0");var s=still();root.setAttribute("data-qsc-still",s?"1":"0");
     words2();
     if(cap){var t=tc();if(t)cap.removeAttribute("hidden");else cap.setAttribute("hidden","");}
     if(soundKey&&WORDS.sound&&soundKey.textContent!==WORDS.sound.replace(/^(\S+)\s+/,"$1"))noted(soundKey,WORDS.sound);
+    paintPlace();
     if(open&&scene)scene.restyle(s,n);}
 
   /* the soft sound: off until she turns it on; her choice is kept */
@@ -1081,6 +1167,12 @@ function create(H){H=H||{};
     if(snd&&soundOn)snd.resume();
     /* the thoughts panel, opened from here, keeps its own keys (Esc puts it away first) */
     if(cloudOpen()&&!root.contains(document.activeElement))return;
+    /* the list of cities, while it is open: Esc puts it away (the screen stays), the arrows go up and down it */
+    if(listOpen){
+      if(k==="Escape"||k==="Esc"){e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation();listShow(false);
+        try{placeKey.focus({preventScroll:true});}catch(x){}return;}
+      if(k==="ArrowDown"||k==="ArrowUp"||k==="Home"||k==="End"){var it=[].slice.call(placeList.querySelectorAll(".qsc-key")),ix=it.indexOf(document.activeElement);
+        if(it.length){e.preventDefault();ix=k==="Home"?0:k==="End"?it.length-1:ix<0?0:(ix+(k==="ArrowDown"?1:-1)+it.length)%it.length;it[ix].focus();}return;}}
     if(k==="Escape"||k==="Esc"){e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation();close();return;}
     if(k==="Tab"){var ks=keys();if(!ks.length){e.preventDefault();return;}
       var a=document.activeElement,i=ks.indexOf(a);
@@ -1088,7 +1180,9 @@ function create(H){H=H||{};
       if(e.shiftKey&&i===0){e.preventDefault();ks[ks.length-1].focus();}
       else if(!e.shiftKey&&i===ks.length-1){e.preventDefault();ks[0].focus();}}}
   function onFocus(e){if(!open)return;if(!allowed(e.target))home();}
-  function onPress(){lastIn=Date.now();if(root)root.classList.remove("qsc-kbd");if(snd&&soundOn)snd.resume();}
+  function onPress(e){lastIn=Date.now();if(root)root.classList.remove("qsc-kbd");if(snd&&soundOn)snd.resume();
+    /* a press anywhere but on the list or its key puts the list away */
+    if(listOpen&&placeBox&&e&&e.target&&!placeBox.contains(e.target))listShow(false);}
   function onVis(){if(!open)return;if(document.hidden){if(snd)snd.stop();}else if(soundOn)startSound();}
   function watch(on){
     if(on){window.addEventListener("keydown",onKey,true);document.addEventListener("focusin",onFocus,true);document.addEventListener("pointerdown",onPress,true);
@@ -1113,7 +1207,8 @@ function create(H){H=H||{};
     words2();
     soundOn=soundStore();if(soundKey)soundKey.setAttribute("aria-pressed",soundOn?"true":"false");if(soundOn)startSound();
     try{H.onOpen&&H.onOpen();}catch(e){}}
-  function close(){if(!open||!root)return;open=false;watch(false);try{scene.stop();}catch(e){}root.setAttribute("hidden","");holdOff();
+  function close(){if(!open||!root)return;listShow(false);clearTimeout(swapT);swapT=0;root.classList.remove("qsc-swap");
+    open=false;watch(false);try{scene.stop();}catch(e){}root.setAttribute("hidden","");holdOff();
     if(snd){snd.stop();clearTimeout(sndRel);var s=snd;sndRel=setTimeout(function(){if(!open&&snd===s){s.close();snd=null;}},H.releaseAfter>0?+H.releaseAfter:60000);}
     try{document.documentElement.removeAttribute("data-qsc-open");}catch(e){}
     /* focus goes back to where it was, or to the place the app names */
@@ -1126,8 +1221,9 @@ function create(H){H=H||{};
     words:WORDS,lastInput:function(){return lastIn;},
     scene:function(){build();var s=scene.state();s.open=open;s.kbd=root.classList.contains("qsc-kbd");return s;},
     restNow:function(){if(scene)scene.restNow();},wake:function(){if(scene)scene.wake();},
-    sound:function(){return {on:soundOn,state:snd?snd.state():"none",world:snd?snd.world:null};}};}
+    sound:function(){return {on:soundOn,state:snd?snd.state():"none",world:snd?snd.world:null};},
+    place:function(){var p=placeNow();return p?p.id:null;},choose:choose};}
 
-window.QuietScreen={create:create,words:WORDS,v:3,Sound:Sound};
+window.QuietScreen={create:create,words:WORDS,v:3,rev:1,Sound:Sound};
 })();
 </script>

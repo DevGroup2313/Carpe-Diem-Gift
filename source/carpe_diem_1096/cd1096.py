@@ -1,8 +1,9 @@
 """Pass 1096 of Carpe Diem: the owner's full edition.
 
-usage: cd1096.py IN_1095.html OUT.html LAND_PREFIX
-LAND_PREFIX: the landscape for the Quiet Screen's far shore, as source/quiet_screen_v3/blender/land_export.py writes it
-(LAND_PREFIX_land.jpg, _lights.jpg, _mask.png, _glow.jpg and LAND_PREFIX.json).
+usage: cd1096.py IN_1095.html OUT.html LAND_DIR
+LAND_DIR: the cities for the Quiet Screen's far shore, as source/quiet_screen_v3/blender/land_export.py writes them
+(LAND_DIR/alexandria_land.jpg, _lights.jpg, _mask.png, _glow.jpg and alexandria.json, and the same for each city that
+source/quiet_screen_v3/places.py names).
 The edition is read from the page's build record (none: the owner's full edition). The public sample's evaluation copy
 and the committee demonstration are not made in this pass (their repositories are at builds 1091 and 1090)."""
 import os, re, sys, importlib
@@ -35,7 +36,7 @@ def main(src, dst, land):
     if p.edition() != "" or "window.CD_EVAL=" in p.s:
         raise SystemExit("%s: this pass is made on the owner's full edition only" % src)
     print("%s: edition full (the owner's)" % p.label)
-    importlib.import_module("p_quiet96").LAND_PREFIX = land
+    importlib.import_module("p_quiet96").LAND_DIR = land
     for name in PARTS:
         importlib.import_module(name).apply(p, True)
         print("  applied", name)

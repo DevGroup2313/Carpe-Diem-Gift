@@ -3,15 +3,19 @@
 The Forge carried the shared Quiet Screen of version 2 (pass 644: a breathing circle on a still page). Version 3
 (source/quiet_screen_v3) is a scene drawn by the graphics chip: a paper lantern afloat on dark water under the elven
 night, its light breathing (in for four seconds, out for six), the same in every app that has the screen. On the far shore
-stands a landscape rendered in 3D in Blender (source/quiet_screen_v3/blender): an imagined ancient city by night, its lamps
-lit and mirrored in the water, a speculative reconstruction. A "Soft sound" key is new; the words, the one way back, the
-thoughts key, the side key with the dove and the keys at Focus are as before.
+stands a city rendered in 3D in Blender (source/quiet_screen_v3/blender), by night, its lamps lit and mirrored in the water:
+Babylon first, and any of seven (Alexandria, Thebes, Babylon, Tenochtitlan, a Minoan town, Angkor and the starlit city)
+chosen from a raised key on the screen (version 3.1; each city is an imagined view, not an exact likeness, and the list
+says so), the choice kept. The breathing words speak of the lantern and the city across the water, and end with the Forge's
+own: the fire is banked. A "Soft sound" key is new; the one way back, the thoughts key, the side key with the dove and
+the keys at Focus are as before.
 
 What it does, each change found exactly once or the pass stops:
   1. the build stamp: 659, 9s91;
   2. the shared module: version 2's two blocks (qsc-css, qsc-js) give way to version 3's;
-  3. the wiring (forge-quiet-644-js): the Forge's colours for version 3 (palettes.js: forge), its night (elven) and its
-     landscape, which travels in the page as one block (forge-quiet-land) read only when the screen first opens;
+  3. the wiring (forge-quiet-644-js): the Forge's colours for version 3 (palettes.js: forge), its night (elven), its words
+     and its cities (source/quiet_screen_v3/places.py), each travelling in the page as its own block (forge-quiet-place-ID)
+     read only when it is first shown;
   4. the Guide's entry for the screen says what it is now, and names the dove (658 left the leaf's name in it);
   5. the loading bar's map of the page's scripts made again (as pass 643);
   6. the full page: the apps it carries, as 658 carried them (Ingenium 6.8.12, Carpe Diem 1058, Inkwell 7.52, each checked
@@ -19,18 +23,21 @@ What it does, each change found exactly once or the pass stops:
 Everything else is 658's.
 
 usage:
-  forge659.py THE_FORGE_658.html OUT_DIR LAND_PREFIX
-THE_FORGE_658.html is the 658 page as released (Forge-windows, branch claude/carpe-diem-design-overhaul-qv7o4q); LAND_PREFIX a
-landscape as source/quiet_screen_v3/blender/land_export.py writes it (LAND_PREFIX_land.jpg and the others)."""
+  forge659.py THE_FORGE_658.html OUT_DIR LAND_DIR
+THE_FORGE_658.html is the 658 page as released (Forge-windows, branch claude/carpe-diem-design-overhaul-qv7o4q); LAND_DIR the
+cities as source/quiet_screen_v3/blender/land_export.py writes them (LAND_DIR/babylon_land.jpg and the others, for each city
+source/quiet_screen_v3/places.py names)."""
 import base64, gzip, hashlib, json, os, re, sys
 
 STAMP, PASS, DATE = "9s91", "659", "2026-12-04"
 PREV_STAMP, PREV_PASS, PREV_DATE = "9s90", "658", "2026-12-03"
 HERE = os.path.dirname(os.path.abspath(__file__))
 QS3 = os.path.join(os.path.dirname(HERE), "quiet_screen_v3")
+sys.path.insert(0, QS3)
+import places as PL  # noqa: E402
 if len(sys.argv) != 4:
     sys.exit(__doc__)
-src, out_dir, land_prefix = sys.argv[1:4]
+src, out_dir, land_dir = sys.argv[1:4]
 given = open(src, encoding="utf-8").read()
 if 'id="forge-bi-meta"' not in given:
     raise SystemExit("give the 658 page as released (it carries its apps)")
@@ -81,8 +88,8 @@ rep('<span class="build">Build %s · %s</span>' % (PREV_PASS, PREV_STAMP), '<spa
 
 # 2. THE SHARED MODULE, VERSION 3
 mod = open(os.path.join(QS3, "quiet_screen.html"), encoding="utf-8").read().strip()
-if not (mod.startswith('<style id="qsc-css">') and mod.endswith("</script>") and "v:3" in mod):
-    raise SystemExit("quiet_screen.html is not version 3's two blocks")
+if not (mod.startswith('<style id="qsc-css">') and mod.endswith("</script>") and "v:3" in mod and "rev:1" in mod):
+    raise SystemExit("quiet_screen.html is not version 3.1's two blocks")
 a, a1 = block("qsc-css")
 b0, b = block("qsc-js")
 if s[a1:b0].strip():
@@ -111,14 +118,14 @@ if i < 0 or j < i:
 w = (w[:i] + "/* the Forge's colours for the Quiet Screen's scene (version 3): the elven night in deep teal and ember gold; by day the\n"
      "   same night at the blue hour */\n"
      "var LOOK={\n  night:" + look["night"] + ",\n  day:" + look["day"] + "};\n"
-     "/* the landscape on the far shore (rendered in 3D), read from its block the first time the screen opens */\n"
-     "var LAND;\n"
-     "function land(world){if(world!==\"elven\")return null;if(LAND===undefined){LAND=null;try{var n=$(\"forge-quiet-land\");if(n)LAND=JSON.parse(n.textContent);}catch(e){LAND=null;}}return LAND;}\n\n"
+     "/* the Forge's own words (English): the lantern, and the fire banked */\n"
+     "(function(W,o){for(var k in o)W[k]=o[k];})(QuietScreen.words," + json.dumps(PL.words("forge")["en"], ensure_ascii=False) + ");\n"
+     + PL.js("forge-quiet", "false") + "\n"
      + w[j:])
 old = 'var QS=QuietScreen.create({id:"forge-quiet",look:LOOK,night:night,'
 if w.count(old) != 1:
     raise SystemExit("the wiring's create was not found once")
-w = w.replace(old, 'var QS=QuietScreen.create({id:"forge-quiet",look:LOOK,world:"elven",land:land,night:night,')
+w = w.replace(old, 'var QS=QuietScreen.create({id:"forge-quiet",look:LOOK,world:"elven",places:places,place:"' + PL.DEFAULT["forge"] + '",night:night,')
 
 # 4. THE GUIDE'S ENTRY
 old = ('b:"Ringed at the side is the leaf, just under the bell. When the page is too much, press it and the Forge steps back: the screen '
@@ -126,7 +133,8 @@ old = ('b:"Ringed at the side is the leaf, just under the bell. When the page is
        'Press I am ready to come back, or Esc, and everything is as you left it. Focus has the same way in, beside the clock of Now.",')
 new = ('b:"At the side, just under the bell, is the dove. When the page is too much, press it and the Forge steps back: a lantern floats '
        'on dark water under a quiet night, its light growing as you breathe in and fading as you breathe out, and on the far shore an '
-       'ancient city keeps its lamps lit. Reminders and the thought bubble wait while it is open. Soft sound, if you want it, plays the '
+       'ancient city keeps its lamps lit: Babylon first, or another of seven (the key with the city\'s name lists them; each is imagined, '
+       'not an exact likeness). Reminders and the thought bubble wait while it is open. Soft sound, if you want it, plays the '
        'water and a slow chord. Press I am ready to come back, or Esc, and everything is as you left it. Focus has the same way in, '
        'beside the clock of Now.",')
 if w.count(old) != 1:
@@ -135,24 +143,10 @@ w = w.replace(old, new)
 s = s[:w0] + w + s[w1:]
 
 
-def land_block(pre):
-    def data(suffix, kind):
-        return "data:%s;base64,%s" % (kind, base64.b64encode(open(pre + suffix, "rb").read()).decode("ascii"))
-    meta = json.load(open(pre + ".json", encoding="utf-8"))
-    for k in ("az", "el", "glow", "skyline", "size"):
-        if k not in meta:
-            raise SystemExit("the landscape's measures have no " + k)
-    js = json.dumps(dict(land=data("_land.jpg", "image/jpeg"), lights=data("_lights.jpg", "image/jpeg"), mask=data("_mask.png", "image/png"),
-                         glow=data("_glow.jpg", "image/jpeg"), meta=meta), separators=(",", ":"))
-    if "</" in js:
-        raise SystemExit("the landscape's block would close itself")
-    return '<script type="application/json" id="forge-quiet-land">' + js + "</script>"
-
-
-if 'id="forge-quiet-land"' in s:
+if 'id="forge-quiet-land"' in s or 'id="forge-quiet-place-' in s:
     raise SystemExit("the page already has a landscape block")
 w0, w1 = block("forge-quiet-644-js")
-s = s[:w1] + "\n" + land_block(land_prefix) + s[w1:]
+s = s[:w1] + "\n" + PL.blocks("forge-quiet", land_dir) + s[w1:]
 
 # the owner's apps this build is made with, by their fingerprints: the same apps as 658, so already named
 m = re.search(r'<script type="application/json" id="forge-trust-shas">(.*?)</script>', s)
