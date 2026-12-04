@@ -76,6 +76,19 @@ def frame(cx, cy, yaw):
     return at
 
 
+def stair(B, cx, cy, z0, w, length, height, yaw, rise=0.6):
+    """a flight of steps, rising from its front (towards the eye) to its back, as K.wedge places a ramp: each step a
+    block, its riser `rise` high or a little less, so the flight shows its treads in the moonlight and the shadow under
+    each (a smooth ramp in their place read as one flat slab)"""
+    a = frame(cx, cy, yaw)
+    n = max(3, int(round(height / rise)))
+    r = height / n
+    for i in range(n):
+        y0 = -length / 2 + i * length / n
+        ln = length / 2 - y0
+        K.frustum(B, *a(0.0, y0 + ln / 2), z0 + i * r, w, ln, w, ln, r, yaw, 0.0)
+
+
 def seg_dist(X, Y, a, b):
     """distance from each point to the segment from a to b"""
     vx, vy = b[0] - a[0], b[1] - a[1]
@@ -825,7 +838,12 @@ def babylon():
     MATS = R.materials('bab_', mud=('clay_block_wall', 'seaworn_sandstone_brick'), stone=('seaworn_sandstone_brick', 'clay_block_wall'), macro=0.16)
     HOUSE = R.style(p_ground=0.15, p_upper=0.6, lit=0.26, door_lit=0.36, door_torch=0.08)
     M = R.Builder(seed=SEED + 21, kind=R.MUD, col=(0.43, 0.34, 0.25))
-    Bl = R.Builder(seed=SEED + 22, kind=R.GLAZE, col=(0.06, 0.15, 0.40))
+    # the blue glaze a little deeper than the night sky (a blue as light as the sky read as a hole in it, a box of sky)
+    Bl = R.Builder(seed=SEED + 22, kind=R.GLAZE, col=(0.045, 0.11, 0.30))
+    # on the blue: rows of beasts in relief in yellow and brown glaze, and borders of white rosettes (Gd); a gateway's
+    # dark passage (Dk)
+    Gd = R.Builder(seed=SEED + 25, kind=R.GLAZE, col=(0.46, 0.33, 0.10))
+    Dk = R.Builder(seed=SEED + 26, kind=R.MUD, col=(0.012, 0.010, 0.009))
     H = R.Builder(seed=SEED + 23, kind=R.MUD, col=(0.42, 0.34, 0.25), open_style=HOUSE, lamps=LA)
     H.cur.update(roof=R.ROOF, rcol=(0.32, 0.26, 0.19), awning=0.12, jars=0.15)
     # the houses (imagined): mud brick, warm tan and honey; half plastered over, in lime, cream and the earths, a few
@@ -849,6 +867,43 @@ def babylon():
         a2 = frame(cx, cy, yaw)
         K.wall_line(M, [a2(-w / 2, -d / 2), a2(w / 2, -d / 2), a2(w / 2, d / 2), a2(-w / 2, d / 2), a2(-w / 2, -d / 2)], gz, h, 5.0,
                     tower_every=every, tower=(8.0, 8.0, 1.3), level=gz(cx, cy) - 0.5)
+
+    def on_faces(B, cx, cy, z0, w, d, yaw, faces, every, width, height, depth, phase=0.5):
+        """raised panels along a block's faces (0: the front, 1: the right, 3: the left): one every `every` metres, each
+        width x height, standing `depth` out of the face; phase 0.5 puts them between the ends"""
+        a = frame(cx, cy, yaw)
+        for side in faces:
+            ln = w if side == 0 else d
+            n = max(1, int(ln / every))
+            for i in range(n):
+                q = -ln / 2 + (i + phase) * ln / n
+                if side == 0:
+                    pos, sz = (q, -d / 2 - depth / 2), (width, depth)
+                elif side == 1:
+                    pos, sz = (w / 2 + depth / 2, q), (depth, width)
+                else:
+                    pos, sz = (-w / 2 - depth / 2, q), (depth, width)
+                K.frustum(B, *a(*pos), z0, sz[0], sz[1], sz[0], sz[1], height, yaw, 0.0)
+
+    def glazed(cx, cy, z0, w, d, h, yaw, rows, faces=(0, 1, 3), door=None):
+        """a block of blue glazed brick: on its faces, rows of beasts in yellow and brown (each a short raised panel), a
+        border of white rosettes over the foot and under the top, and a gateway (door: its width and height)"""
+        L.house(Bl, cx, cy, z0, w, d, h, yaw, 0.0, roof='flat', blank=True)
+        Gd.cur['col'] = (0.50, 0.47, 0.40)
+        for zb in (z0 + 1.6, z0 + h - 2.2):
+            for side in faces:
+                ln = w if side == 0 else d
+                on_faces(Gd, cx, cy, zb, w, d, yaw, (side,), ln, ln + 0.3, 0.55, 0.22)
+        for k in range(rows):
+            Gd.cur['col'] = (0.50, 0.36, 0.11) if k % 2 == 0 else (0.38, 0.24, 0.08)
+            zr = z0 + 3.6 + k * (h - 7.0) / max(rows, 1)
+            on_faces(Gd, cx, cy, zr, w, d, yaw, faces, 3.6, 2.2, 1.5, 0.28, phase=0.5 if k % 2 == 0 else 0.25)
+        if door:
+            dw, dh = door
+            a = frame(cx, cy, yaw)
+            # the passage, its top stepped in to an arch
+            for (ww, z1, hh) in ((dw, z0, dh), (dw * 0.82, z0 + dh, dh * 0.07), (dw * 0.58, z0 + dh * 1.07, dh * 0.06), (dw * 0.30, z0 + dh * 1.13, dh * 0.04)):
+                K.frustum(Dk, *a(0.0, -d / 2 - 0.08), z1, ww, 0.16, ww, 0.16, hh, yaw, 0.0)
     # the ziggurat, turned to the moon: stages on stages, a temple of blue glaze on top, three great stairs, fires; its
     # walled court
     zx, zy = ZG
@@ -877,10 +932,12 @@ def babylon():
                 pw, pd = (1.7, 0.9) if side in (0, 2) else (0.9, 1.7)
                 K.frustum(M, *at(*pos), zk, pw, pd, pw, pd, h - 0.4, yz, 0.0, sink=1.0 if zk == z else 0.0, ox=sh[0], oy=sh[1])
         zk += h
-    L.house(Bl, zx, zy, top, 26.0, 22.0, 14.0, yz, 0.0, roof='flat', blank=True)
+    # the temple on top, of blue glaze, its door to the great stair, battlements along its top
+    glazed(zx, zy, top, 26.0, 22.0, 11.0, yz, 2, door=(4.0, 6.0))
+    on_faces(Bl, zx, zy, top + 11.0, 26.0, 22.0, yz, (0, 1, 3), 2.6, 1.4, 1.3, 0.9, phase=0.5)
     for sg in (-1, 1):
-        K.wedge(M, *at(sg * 30.0, -70.0), z, 9.0, 52.0, 33.0, yz)
-    K.wedge(M, *at(0.0, -90.0), z, 9.0, 90.0, 51.0, yz)
+        stair(M, *at(sg * 30.0, -70.0), z, 9.0, 52.0, 33.0, yz)
+    stair(M, *at(0.0, -90.0), z, 9.0, 90.0, 51.0, yz)
     # the fires on top at the stage's front corners, clear of the blue temple (a fire at its foot washed its face white)
     for sg in (-1, 1):
         K.fire(LA, *at(sg * 15.5, -16.5), top + 1.2, 'brazier')
@@ -888,13 +945,15 @@ def babylon():
         K.fire(LA, *at(sg * 34.0, -36.0), z + 51.6, 'torch')
     court(zx, zy, 330.0, 330.0, 10.0, yz, 28.0)
     res.add(zx, zy, 240.0)
-    report('ziggurat', zx, zy, top + 14.0)
-    # the temple court: walls, a great hall, braziers at its gate
+    report('ziggurat', zx, zy, top + 12.3)
+    # the temple court: walls, a great hall (its walls in buttresses and recesses), braziers at its gate
     ex, ey = ES
     ye = -0.27 + 0.45
     court(ex, ey, 130.0, 150.0, 14.0, ye, 26.0)
     ae = frame(ex, ey, ye)
     L.house(M, *ae(0.0, 25.0), gz(ex, ey), 70.0, 50.0, 20.0, ye, 0.0, roof='flat', blank=True)
+    on_faces(M, *ae(0.0, 25.0), gz(ex, ey) - 0.5, 70.0, 50.0, ye, (0, 1, 3), 4.2, 1.6, 20.0, 0.7)
+    K.frustum(Dk, *ae(0.0, 25.0 - 25.0 - 0.8), gz(ex, ey), 5.0, 0.16, 5.0, 0.16, 9.0, ye, 0.0)
     for a in range(4):
         K.fire(LA, *ae(-45.0 + a * 30.0, -79.0), gz(ex, ey) + 2.6, 'brazier')
     res.add(ex, ey, 105.0)
@@ -945,12 +1004,11 @@ def babylon():
     yb = 0.50
     ab = frame(bx, by, yb)
     for sg in (-1, 1):
-        L.house(Bl, *ab(sg * 16.0, 0.0), z, 16.0, 22.0, 24.0, yb, 0.0, roof='flat', blank=True)
-        for i in range(5):
-            L.house(Bl, *ab(sg * 16.0 - 6.0 + i * 3.0, -10.6), z + 24.0, 1.6, 0.8, 1.6, yb, 0.0, roof='flat', sink=0.0, blank=True)
+        glazed(*ab(sg * 16.0, 0.0), z, 16.0, 22.0, 24.0, yb, 4)
+        on_faces(Bl, *ab(sg * 16.0, 0.0), z + 24.0, 16.0, 22.0, yb, (0, 1, 3), 3.0, 1.6, 1.6, 0.8)
         K.fire(LA, *ab(sg * 9.0, -13.0), z + 3.0, 'brazier')
         K.wall_line(M, [ab(sg * 24.0, 0.0), ab(sg * 160.0, 0.0)][::sg], gz, 14.0, 6.0, tower_every=30.0, tower=(9.0, 9.0, 1.3), level=z - 0.5)
-    L.house(Bl, bx, by, z, 14.0, 22.0, 15.0, yb, 0.0, roof='flat', blank=True)
+    glazed(bx, by, z, 14.0, 22.0, 15.0, yb, 2, faces=(0,), door=(6.0, 8.5))
     res.add(bx, by, 40.0)
     report('blue gate', bx, by, z + 25.6)
     # the other ziggurat, far off on the right, with its fire
@@ -978,6 +1036,8 @@ def babylon():
         P.palm(rnd, x, y, z - 0.3, rnd.uniform(12.0, 19.0), fronds=12)
     M.obj('monuments', MATS)
     Bl.obj('glazed', MATS)
+    Gd.obj('reliefs', MATS)
+    Dk.obj('gateways', MATS)
     H.obj('houses', MATS)
     print('  door torches', H.counts.get('torches', 0))
     print('  houses', n_h, 'street torches', n_s, 'roof lamps', n_r, 'palms', len(pl), 'garden trees', TR.n, flush=True)
@@ -1036,7 +1096,8 @@ def tenochtitlan():
     HOUSE = R.style(p_ground=0.12, p_upper=0.5, lit=0.24, door_lit=0.36, door_torch=0.08)
     M = R.Builder(seed=SEED + 31, kind=R.PLASTER, col=(0.54, 0.52, 0.47))
     Rd = R.Builder(seed=SEED + 32, kind=R.PLASTER, col=(0.42, 0.09, 0.06))
-    Bw = R.Builder(seed=SEED + 33, kind=R.PLASTER, col=(0.30, 0.42, 0.55))
+    Bw = R.Builder(seed=SEED + 33, kind=R.PLASTER, col=(0.17, 0.31, 0.52))
+    Dk = R.Builder(seed=SEED + 36, kind=R.PLASTER, col=(0.012, 0.010, 0.009))     # the shrines' dark doorways
     H = R.Builder(seed=SEED + 34, kind=R.PLASTER, col=(0.62, 0.60, 0.54), open_style=HOUSE, lamps=LA)
     H.cur.update(roof=R.ROOF, rcol=(0.48, 0.44, 0.38), awning=0.10, jars=0.12)
     S = R.Builder(seed=SEED + 35, kind=R.WOOD, col=(0.20, 0.14, 0.09))
@@ -1061,12 +1122,14 @@ def tenochtitlan():
         zk += h
     top = zk
     for sg in (-1, 1):
-        K.wedge(M, *ap(sg * 10.0, -60.0), z, 17.0, 44.0, top - z, yp)
+        stair(M, *ap(sg * 10.0, -60.0), z, 17.0, 44.0, top - z, yp)
         # the stair's balustrades, a ridge each side of it
         for e in (-1, 1):
             K.wedge(M, *ap(sg * 10.0 + e * 9.2, -60.5), z, 1.6, 45.0, top - z + 1.4, yp)
     L.house(Rd, *ap(-13.0, 4.0), top, 17.0, 17.0, 10.0, yp, 0.0, roof='hip', roof_h=6.0, blank=True)
     L.house(Bw, *ap(13.0, 4.0), top, 17.0, 17.0, 10.0, yp, 0.0, roof='hip', roof_h=6.0, blank=True)
+    for sg in (-1, 1):
+        K.frustum(Dk, *ap(sg * 13.0, -4.58), top, 5.0, 0.16, 5.0, 0.16, 6.5, yp, 0.0)
     for sg in (-1, 1):
         K.fire(LA, *ap(sg * 13.0, -14.0), top + 1.2, 'brazier')
         K.fire(LA, *ap(sg * 46.0, -52.0), z + 2.0, 'brazier')
@@ -1079,6 +1142,9 @@ def tenochtitlan():
         yt = yp + rnd.uniform(-0.1, 0.1)
         t2 = K.stepped(M, x, y, zz, [(w, w * 0.9, h * 0.4), (w * 0.8, w * 0.72, h * 0.35), (w * 0.6, w * 0.54, h * 0.25)], yt)
         L.house(M, x, y, t2, w * 0.35, w * 0.35, 5.0, yt, 0.0, roof='hip', roof_h=3.0, blank=True)
+        # its stair up the front, steep, to the shrine's dark door
+        stair(M, *frame(x, y, yt)(0.0, -0.27 * w - 0.35 * h), zz, w * 0.24, 0.7 * h, t2 - zz, yt)
+        K.frustum(Dk, *frame(x, y, yt)(0.0, -w * 0.175 - 0.08), t2, 2.4, 0.16, 2.4, 0.16, 3.4, yt, 0.0)
         K.fire(LA, *frame(x, y, yt)(0.0, -w * 0.3), t2 + 1.0, 'brazier')
         res.add(x, y, w * 0.8)
     # the round temple, to one side before the pyramid
@@ -1135,6 +1201,7 @@ def tenochtitlan():
     M.obj('monuments', MATS)
     Rd.obj('shrine_red', MATS)
     Bw.obj('shrine_blue', MATS)
+    Dk.obj('doorways', MATS)
     H.obj('houses', MATS)
     S.obj('canoes', MATS)
     print('  door torches', H.counts.get('torches', 0))
@@ -1235,7 +1302,7 @@ def angkor():
     zz = 3.0
     for (d, h, k) in ((187.0, 3.5, 2.2), (100.0, 7.0, 1.4), (60.0, 13.0, 0.7)):
         ln = h * k
-        K.wedge(M, *at(0.0, -d / 2 - ln / 2), zz, 8.0, ln, h, PHI)
+        stair(M, *at(0.0, -d / 2 - ln / 2), zz, 8.0, ln, h, PHI, rise=0.45)
         zz += h
     # the causeway from the gate to the temple, torches along both sides
     for sx in (-4.5, 4.5):
@@ -1247,7 +1314,7 @@ def angkor():
     top = K.stepped(M, BK[0], BK[1], bz - 2.0, [(76.0, 76.0, 3.0), (66.0, 66.0, 2.8), (56.0, 56.0, 2.8), (46.0, 46.0, 2.8), (36.0, 36.0, 2.8)], yb)
     for (dx, dy, rr, hh) in ((0.0, 0.0, 4.4, 16.0), (-11.0, -11.0, 3.0, 10.0), (11.0, -11.0, 3.0, 10.0), (-11.0, 11.0, 3.0, 10.0), (11.0, 11.0, 3.0, 10.0)):
         K.prang(M, *ab(dx, dy), top, rr, hh)
-    K.wedge(M, *ab(0.0, -46.0), bz - 2.0, 6.0, 16.0, top - bz + 2.0, yb)
+    stair(M, *ab(0.0, -46.0), bz - 2.0, 6.0, 16.0, top - bz + 2.0, yb)
     for sg in (-1, 1):
         K.fire(LA, *ab(sg * 17.0, -17.0), top + 1.5, 'brazier')
     for k in range(5):

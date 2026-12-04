@@ -345,7 +345,7 @@ def materials(prefix='', plaster=('plastered_wall_02', 'white_stucco', 'clay_pla
             OPENING: opening_mat(p + 'openings', E=E),
             GILT: gilt_mat(p + 'gilt'),
             CLOTH: cloth_mat(p + 'cloth'),
-            GLAZE: surface(p + 'glaze', ('clay_block_wall',), detail=0.55, rough=0.40, bump=0.25, grime=0.5, patch=0.05, macro=macro * 0.6)}
+            GLAZE: surface(p + 'glaze', ('clay_block_wall',), detail=0.55, rough=0.55, bump=0.25, grime=0.5, patch=0.05, macro=macro * 0.6)}
 
 
 def set_spill(on):
