@@ -847,8 +847,14 @@ function Scene(root,stage,H){
   function place(){pitch=Math.atan((2*lay.hy/H0-1)*TANY);var B=basis(0,pitch),d=ray(W0/2,lay.oy,B);
     var sa=Math.sin(Math.atan(2*lay.or/H0*TANY)),dist=CAMH/Math.max(0.02,0.86*sa-d[1]);
     orbX=d[0]*dist;orbZ=d[2]*dist;orbR=dist*sa;orbY=CAMH+d[1]*dist;D=dist;
-    if(WD&&WD.elven){var md=ray(W0*(ASP<0.8?0.2:0.23),lay.wb+(lay.hy-lay.wb)*(ASP<0.8?0.42:0.30),B),ma=Math.atan2(md[0],-md[2]),me=Math.asin(md[1]);
-      me=Math.max(me,WD.top(ma)+0.0165*2.6);moon=dirOf(ma,me);}}
+    if(WD&&WD.elven){var y0=lay.wb+(lay.hy-lay.wb)*(ASP<0.8?0.42:0.30),pref=ASP<0.8?0.2:0.23,best=null;
+      /* where the hills are high there (a rendered land's cliffs), the moon goes where it can be seen between the words and
+         the hills: near its own place first, then further out, then on the right */
+      [0,-0.05,0.05,-0.09,0.10,0.54,0.49,0.59].forEach(function(dx){var md=ray(W0*(pref+dx),y0,B),ma=Math.atan2(md[0],-md[2]);
+        var tp=-1;for(var j=-3;j<=3;j++)tp=Math.max(tp,WD.top(ma+j*0.0165*0.5));
+        var me=Math.max(Math.asin(md[1]),tp+0.0165*2.6),p=project(dirOf(ma,me),B,[0,0,0]),room=(1-p[1])*0.5*H0-(lay.wb+H0*0.03);
+        if(!best||(best.room<0&&room>best.room))best={a:ma,e:me,room:room};});
+      moon=dirOf(best.a,best.e);}}
   function size(){if(!cv||!W0||!H0)return;var dpr=Math.min(2,Math.max(1,window.devicePixelRatio||1)),d=Math.min(dpr,Math.sqrt(budget()/(W0*H0)))*q;
     var w=Math.max(1,Math.round(W0*d)),h=Math.max(1,Math.round(H0*d));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}ovSize();}
   var NAME={};VARS.forEach(function(v){NAME[v[0]]=v[1];});
