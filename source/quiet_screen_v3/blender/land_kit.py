@@ -111,7 +111,8 @@ def greek_temple(B, cx, cy, z0, w, d, yaw, nf=6, ns=13, col_h=None, bid=0.0):
         column(B, cx + X, cy + Y, zc, r, col_h, bid=bid)
     # the inner chamber, the beam and the roof
     L.house(B, cx, cy, zc, w * 0.62, d * 0.72, col_h, yaw, bid, roof='flat', sink=0.0, blank=True)
-    L.house(B, cx, cy, zc + col_h, w + 0.4, d + 0.4, col_h * 0.22, yaw + math.pi / 2, bid, roof='gable', roof_h=w * 0.13, sink=0.0, blank=True)
+    # turned a quarter so the ridge runs front to back, a pediment at each end: so its width along the turned face is d
+    L.house(B, cx, cy, zc + col_h, d + 0.4, w + 0.4, col_h * 0.22, yaw + math.pi / 2, bid, roof='gable', roof_h=w * 0.13, sink=0.0, blank=True)
 
 
 def pylon(B, cx, cy, z0, w, d, h, yaw, bid=0.0, gate_w=None):
@@ -148,29 +149,31 @@ def stepped(B, cx, cy, z0, tiers, yaw, bid=0.0, batter=0.92, sink=2.0):
     return z
 
 
-def prang(B, cx, cy, z0, r, h, bid=0.0, seg=8):
-    """a Khmer temple tower: a body, then tier on tier drawing in, like a closed lotus bud"""
-    prof = [(r * 1.08, z0 - 1.0), (r * 1.08, z0 + h * 0.05), (r * 0.92, z0 + h * 0.08), (r * 0.92, z0 + h * 0.34)]
-    z = z0 + h * 0.34
-    n = 6
+def prang(B, cx, cy, z0, r, h, bid=0.0, seg=12):
+    """a Khmer temple tower: a body, then tier on tier drawing in to a rounded top, like a closed lotus bud (each tier a
+    little ledge, so it reads ridged against the sky)"""
+    prof = [(r * 1.10, z0 - 1.0), (r * 1.10, z0 + h * 0.05), (r * 0.94, z0 + h * 0.08), (r * 0.94, z0 + h * 0.30)]
+    z = z0 + h * 0.30
+    n = 7
     for k in range(n):
-        t = k / n
-        rk = r * (1.0 - 0.80 * t)
-        dz = h * 0.56 / n
-        prof += [(rk * 1.12, z + dz * 0.25), (rk * 1.0, z + dz * 0.55), (rk * 0.86, z + dz * 0.95)]
+        t = (k + 0.5) / n
+        rk = r * (1.0 - 0.86 * t ** 1.9)
+        dz = h * 0.62 / n
+        prof += [(rk * 1.10, z + dz * 0.15), (rk * 1.04, z + dz * 0.45), (rk * 0.93, z + dz * 0.95)]
         z += dz
-    prof += [(r * 0.10, z0 + h * 0.96), (0.0, z0 + h)]
+    prof += [(r * 0.12, z0 + h * 0.95), (0.0, z0 + h)]
     lathe(B, cx, cy, prof, seg=seg, bid=bid, cap=False, phase=0.5)
 
 
-def pharos(B, cx, cy, z0, scale=1.0, bid=0.0):
+def pharos(B, cx, cy, z0, scale=1.0, bid=0.0, yaw=0.0):
     """a great lighthouse in three stages: square and battered, eight-sided, round with a fire in an open lantern; it
-    returns the height of the fire"""
+    returns the height of the fire. yaw: turn it (a corner towards the eye shows two faces, one in the moon's light)"""
     k = scale
-    frustum(B, cx, cy, z0, 30 * k, 30 * k, 26 * k, 26 * k, 60 * k, 0.0, bid, sink=4.0, windows=True)
-    L.house(B, cx, cy, z0 + 60 * k, 28 * k, 28 * k, 1.5 * k, 0.0, bid, roof='flat', sink=0.0, blank=True)
+    frustum(B, cx, cy, z0, 30 * k, 30 * k, 26 * k, 26 * k, 60 * k, yaw, bid, sink=4.0, windows=True)
+    L.house(B, cx, cy, z0 + 60 * k, 28 * k, 28 * k, 1.5 * k, yaw, bid, roof='flat', sink=0.0, blank=True)
     z1 = z0 + 61.5 * k
-    lathe(B, cx, cy, [(11.5 * k, z1), (10.0 * k, z1 + 28 * k), (11.0 * k, z1 + 28.5 * k), (11.0 * k, z1 + 29.5 * k)], seg=8, bid=bid, phase=0.5)
+    lathe(B, cx, cy, [(11.5 * k, z1), (10.0 * k, z1 + 28 * k), (11.0 * k, z1 + 28.5 * k), (11.0 * k, z1 + 29.5 * k)], seg=8, bid=bid,
+          phase=0.5 + yaw * 8 / (2 * math.pi))
     z2 = z1 + 29.5 * k
     lathe(B, cx, cy, [(6.0 * k, z2), (5.6 * k, z2 + 6 * k)], seg=12, bid=bid, cap=True)
     z3 = z2 + 6 * k
@@ -228,10 +231,68 @@ class Palms:
                 self.f.append([a0, a0 + 1, a0 + 3, a0 + 2])
             self.nv += 2 * (n + 1)
 
-    def obj(self, name, mat):
+    def obj(self, name, mat, smooth=False):
         if not self.v:
             return None
-        return L.mesh_object(name, np.array(self.v, dtype=np.float32), self.f, mat)
+        return L.mesh_object(name, np.array(self.v, dtype=np.float32), self.f, mat, smooth_shade=smooth)
+
+
+class Crowns:
+    """trees with round, uneven crowns of leaves, as they look at night against the sky: a trunk, and one to three lumps,
+    each lump a rough ball (its points pushed in and out a little)"""
+    RINGS = ((0.70, 0.10), (1.0, 0.36), (0.90, 0.64), (0.52, 0.89))
+
+    def __init__(self):
+        self.v = []
+        self.f = []
+        self.nv = 0
+
+    def lump(self, rnd, cx, cy, cz, rr, hh, seg=7, jit=0.16):
+        o = self.nv
+        self.v.append((cx, cy, cz))
+        ph = rnd.random()
+        for (fr, fz) in self.RINGS:
+            for j in range(seg):
+                a = 2 * math.pi * (j + ph) / seg
+                q = rr * fr * (1.0 + rnd.uniform(-jit, jit))
+                self.v.append((cx + q * math.cos(a), cy + q * math.sin(a), cz + hh * (fz + rnd.uniform(-jit, jit) * 0.12)))
+        top = o + 1 + len(self.RINGS) * seg
+        self.v.append((cx, cy, cz + hh))
+        for j in range(seg):
+            self.f.append((o, o + 1 + (j + 1) % seg, o + 1 + j))
+        for i in range(len(self.RINGS) - 1):
+            for j in range(seg):
+                a = o + 1 + i * seg + j
+                b = o + 1 + i * seg + (j + 1) % seg
+                self.f.append((a, b, b + seg, a + seg))
+        base = o + 1 + (len(self.RINGS) - 1) * seg
+        for j in range(seg):
+            self.f.append((base + j, base + (j + 1) % seg, top))
+        self.nv = top + 1
+
+    def tree(self, rnd, x, y, z, h, r, lumps=1, seg=7, trunk=True, lift=0.30):
+        """a tree h tall, its crown about r across each way; lift: where the crown starts, as a share of h"""
+        if trunk:
+            tr = max(0.12, r * 0.07)
+            o = self.nv
+            for (q, zz) in ((tr, z - 0.5), (tr * 0.75, z + h * (lift + 0.15))):
+                for j in range(4):
+                    a = math.pi / 2 * j
+                    self.v.append((x + q * math.cos(a), y + q * math.sin(a), zz))
+            for j in range(4):
+                self.f.append((o + j, o + (j + 1) % 4, o + 4 + (j + 1) % 4, o + 4 + j))
+            self.nv += 8
+        self.lump(rnd, x, y, z + h * lift, r, h * (1.0 - lift), seg)
+        for k in range(lumps - 1):
+            a = rnd.uniform(0, 2 * math.pi)
+            d = r * rnd.uniform(0.35, 0.65)
+            self.lump(rnd, x + d * math.cos(a), y + d * math.sin(a), z + h * rnd.uniform(lift + 0.02, lift + 0.22), r * rnd.uniform(0.55, 0.78),
+                      h * rnd.uniform(0.38, 0.55), seg)
+
+    def obj(self, name, mat, smooth=False):
+        if not self.v:
+            return None
+        return L.mesh_object(name, np.array(self.v, dtype=np.float32), self.f, mat, smooth_shade=smooth)
 
 
 def flat_house(B, rnd, cx, cy, z0, w, d, h, yaw, bid, parapet=0.8, kiosk=0.25):
@@ -247,11 +308,15 @@ def flat_house(B, rnd, cx, cy, z0, w, d, h, yaw, bid, parapet=0.8, kiosk=0.25):
         L.house(B, cx + X, cy + Y, z0 + h, w * 0.36, d * 0.36, 2.4, yaw, bid, roof='flat', sink=0.0)
 
 
-def wall_line(B, pts, z_of, h, thick, tower_every=36.0, tower=(9.0, 9.0, 1.35), bid=0.0, crenel=True, piece=12.0):
+def wall_line(B, pts, z_of, h, thick, tower_every=36.0, tower=(9.0, 9.0, 1.35), bid=0.0, crenel=True, piece=12.0, level=None):
     """a city wall along a line of (x, y) points, standing on the ground (z_of(x, y)), with towers; each stretch is built
     in pieces of about `piece` metres, so the wall follows the ground and the towers come every tower_every metres; the
-    battlements are on the wall's left side as it runs (its face to the eye when it runs from left to right)"""
+    battlements are on the wall's left side as it runs (its face to the eye when it runs from left to right).
+    level: one height for its foot all along (a wall on flat ground: no steps between the pieces)"""
+    if level is not None:
+        z_of = (lambda x, y: level)
     acc = 0.0
+    alt = 0
     for k in range(1, len(pts)):
         (xa, ya), (xb, yb) = pts[k - 1], pts[k]
         seg = math.hypot(xb - xa, yb - ya)
@@ -261,12 +326,18 @@ def wall_line(B, pts, z_of, h, thick, tower_every=36.0, tower=(9.0, 9.0, 1.35), 
         c, s = math.cos(yaw), math.sin(yaw)
         n = max(1, int(math.ceil(seg / piece)))
         ln = seg / n
+        if level is not None:
+            # on one level the wall is one block along each stretch (pieces side by side would meet face to face)
+            L.house(B, (xa + xb) / 2, (ya + yb) / 2, level, seg + thick * 0.5, thick, h, yaw, bid, roof='flat', sink=3.0, blank=True)
         for i in range(n):
             x0, y0 = xa + (xb - xa) * i / n, ya + (yb - ya) * i / n
             x1, y1 = xa + (xb - xa) * (i + 1) / n, ya + (yb - ya) * (i + 1) / n
             mx, my = (x0 + x1) / 2, (y0 + y1) / 2
             z = z_of(mx, my)
-            L.house(B, mx, my, z, ln + 0.4, thick, h, yaw, bid, roof='flat', sink=3.0, blank=True)
+            if level is None:
+                # each piece a little thicker or thinner than the last, so where they overlap their faces do not meet
+                alt ^= 1
+                L.house(B, mx, my, z, ln + 0.4, thick + 0.06 * alt, h, yaw, bid, roof='flat', sink=3.0, blank=True)
             if crenel:
                 m = max(1, int(round(ln / 2.4)))
                 for j in range(m):
@@ -280,7 +351,8 @@ def wall_line(B, pts, z_of, h, thick, tower_every=36.0, tower=(9.0, 9.0, 1.35), 
 
 
 def ship(B, x, y, length, yaw, bid=0.0, mast=True):
-    """a ship at anchor: a hull, a mast with its yard; returns where its lantern hangs"""
+    """a ship at anchor: a hull and a bare mast (its yard lowered to the deck: a yard aloft reads as a cross at this
+    distance); returns where its lantern hangs"""
     c, s = math.cos(yaw), math.sin(yaw)
     w = length * 0.22
     v = []
@@ -291,15 +363,15 @@ def ship(B, x, y, length, yaw, bid=0.0, mast=True):
     f = [[0, 1, 6], [1, 2, 7, 6], [2, 3, 7], [3, 4, 7], [4, 5, 6, 7], [5, 0, 6], [0, 1, 2, 3, 4, 5]]
     B.add(v, f, None, bid)
     if mast:
-        L.house(B, x, y, 1.2, 0.35, 0.35, length * 0.75, yaw, bid, roof='flat', sink=0.0, blank=True)
-        L.house(B, x, y, 1.2 + length * 0.62, length * 0.55, 0.25, 0.25, yaw, bid, roof='flat', sink=0.0, blank=True)
+        L.house(B, x, y, 1.2, 0.30, 0.30, length * 0.62, yaw, bid, roof='flat', sink=0.0, blank=True)
+        L.house(B, x, y, 1.3, length * 0.5, 0.35, 0.35, yaw, bid, roof='flat', sink=0.0, blank=True)
     X, Y = L.rot(-length * 0.42, 0.0, c, s)
     return (x + X, y + Y, 3.4)
 
 
 def fire(LA, x, y, z, kind, colour=FIRE):
     """firelight by kind: torch, brazier, bonfire (on a temple), beacon (a lighthouse); window lamps are in the walls"""
-    p, br, be = dict(torch=(16.0, 0.22, 38.0), brazier=(60.0, 0.42, 40.0), bonfire=(700.0, 1.3, 34.0), beacon=(14000.0, 3.0, 40.0),
+    p, br, be = dict(torch=(30.0, 0.24, 38.0), brazier=(90.0, 0.42, 40.0), bonfire=(900.0, 1.3, 34.0), beacon=(16000.0, 2.6, 40.0),
                      glim=(0.0, 0.30, 26.0))[kind]
     LA.add(x, y, z, p, colour, bulb_r=br, bulb_e=be, soft=max(0.12, br * 0.6))
 

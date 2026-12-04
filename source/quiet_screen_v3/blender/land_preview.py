@@ -15,6 +15,11 @@ kg = float(sys.argv[4]) if len(sys.argv) > 4 else 1.0
 ke = float(sys.argv[5]) if len(sys.argv) > 5 else 1.0
 km = float(sys.argv[6]) if len(sys.argv) > 6 else 0.075
 d = dict(np.load(src))
+# how far the air hides the land: the scene's own distance (km) if its meta gives one (far mountains), else 9 km
+import glob, json, os
+haze_km = 9.0
+for mp in glob.glob(os.path.join(os.path.dirname(os.path.abspath(src)), '*_meta.json')):
+    haze_km = float(json.load(open(mp)).get('haze_km', haze_km))
 A, S, D = d['A'], d['S'], d['D']
 H, W = A.shape
 c = lambda h: np.array([int(h[i:i + 2], 16) / 255.0 for i in (1, 3, 5)]) ** 2.2
@@ -31,7 +36,7 @@ sky = sky + (hz - sky) * np.exp(-np.maximum(el, 0) * 0.75)[..., None] * 0.45
 # the land in the moon's light, tinted; the haze by distance; the lights and their halos
 p99 = np.percentile(S[A > 0.5], 99.5) if (A > 0.5).any() else 1.0
 land = tint * (S / p99 * km)[..., None]
-f = (1 - np.exp(-np.minimum(D, 60.0) / 9.0))[..., None]
+f = (1 - np.exp(-np.minimum(D, 60.0) / haze_km))[..., None]
 land = land * (1 - f) + hz * 0.95 * f * A[..., None]
 from scipy.ndimage import gaussian_filter
 att = np.where(A > 0.02, np.exp(-np.minimum(D, 60.0) / 28.0), 1.0)

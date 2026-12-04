@@ -1,7 +1,6 @@
-"""The starlit night's landscape (Ingenium and Clavis): her own Velaris, the City of Starlight of A Court of Thorns and
-Roses, seen across the bay at night. Her words (4 December 2026): "I want the landscape to be refined and darkened, I want
-it to be my own version of the city of Velaris from the book series A Court of Thorns and Roses", and then: "The city
-lacks depth and definition... it looks too bright and synthetically lit up."
+"""The starlit night's landscape (Ingenium and Clavis): an original take on Velaris, the City of Starlight of A Court of
+Thorns and Roses, seen across the bay at night: refined and dark, with depth and definition, not brightly or artificially
+lit.
 
 An original city made for the Quiet Screen from the books' broad picture (not from any drawing): the river (the Sidra)
 runs through the middle of the city into the bay, between stone walls, under three bridges of lamplit arches; quays and

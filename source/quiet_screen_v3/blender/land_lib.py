@@ -128,8 +128,9 @@ def mesh_object(name, verts, faces, mat=None, face_attrs=None, corner_attrs=None
     me.polygons.foreach_set('loop_start', starts)
     me.update(calc_edges=True)
     me.validate(clean_customdata=False)
-    if smooth_shade:
-        me.polygons.foreach_set('use_smooth', np.ones(len(sizes), dtype=bool))
+    # Blender 4.1 and later make a new mesh's faces smooth unless told otherwise, which rounds the shading of every box
+    # (a house looks like a pebble): so say which, always
+    me.polygons.foreach_set('use_smooth', np.full(len(sizes), bool(smooth_shade), dtype=bool))
     for k, (dt, arr) in (face_attrs or {}).items():
         a = me.attributes.new(k, dt, 'FACE')
         key = {'FLOAT_COLOR': 'color', 'FLOAT_VECTOR': 'vector'}.get(dt, 'value')

@@ -1,6 +1,6 @@
 """The elven night's landscape (Carpe Diem, the Forge and Phaistos): a quiet valley across a lake under the moon, in the
-spirit of the elven havens of The Lord of the Rings (her words: "the soothing Elven night from lord of the rings or
-fellowship of the rings"), made as an original place for the Quiet Screen, not from any film or drawing.
+spirit of the soothing elven havens of The Lord of the Rings, made as an original place for the Quiet Screen, not from
+any film or drawing.
 
 On the left, a high wooded cliff; on a terrace in it, among tall silver-barked trees, an elven hall of slender towers and
 tall lit windows, lanterns hung in the trees round it, a path of small lights down to the water; beside it a waterfall
