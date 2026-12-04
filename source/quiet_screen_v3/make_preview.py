@@ -1,0 +1,42 @@
+"""Writes preview.html: the Quiet Screen (version 3) alone, in any app's colours, to look at and to test.
+usage: make_preview.py OUT.html
+Open OUT.html#carpe (or #forge, #phaistos, #clavisWisteria, #clavisTan, #clavisAubergine, #clavisBlack; nothing for Ingenium's own),
+with ?night, ?still or ?nogl in the address to see it by night, held still, or without the graphics chip; ?rest=3000 has the
+light settle after three seconds with nothing touched; ?release=2000 gives the graphics chip's memory back two seconds after it
+closes; ?world=elven (or starlit) shows the other night than the app's own; ?star=5 brings the first falling star after five seconds. The page lets the screen use the browser's own
+software drawing (the apps never do), so that it can be tested on a machine without a graphics chip."""
+import os, sys
+HERE = os.path.dirname(os.path.abspath(__file__))
+mod = open(os.path.join(HERE, "quiet_screen.html"), encoding="utf-8").read()
+pal = open(os.path.join(HERE, "palettes.js"), encoding="utf-8").read()
+page = """<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiet screen, version 3</title>
+<style>html,body{margin:0;height:100%;background:#888;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}</style>
+<script>
+/* without the graphics chip: ?nogl takes it away before the screen asks for it */
+if(/[?&]nogl/.test(location.search)){var gc=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k){return /webgl/.test(k)?null:gc.apply(this,arguments);};}
+</script>
+</head><body>
+<p style="padding:20px">The page under the quiet screen.</p>
+""" + mod + """
+<script>
+""" + pal + """
+(function(){
+var app=(location.hash||"").slice(1),Q=location.search;
+var night=/[?&]night/.test(Q),still=/[?&]still/.test(Q),rest=/[?&]rest=([0-9]+)/.exec(Q),rel=/[?&]release=([0-9]+)/.exec(Q),wq=/[?&]world=([a-z]+)/.exec(Q),fq=/[?&]star=([0-9]+)/.exec(Q);
+var look=null;
+if(/^clavis/.test(app))look={day:QSC_LOOKS[app],night:QSC_LOOKS[app]};
+else if(QSC_LOOKS[app])look=QSC_LOOKS[app];
+var world=wq?wq[1]:(QSC_WORLDS[app]||"starlit");
+var thoughts={open:function(){},isOpen:function(){return false;}};
+window.QS=QuietScreen.create({id:"qp",look:look,world:world,night:function(){return night;},still:function(){return still;},tc:function(){return thoughts;},
+  restAfter:rest?+rest[1]:0,releaseAfter:rel?+rel[1]:0,firstStar:fq?+fq[1]:0,software:true});
+window.setNight=function(n){night=!!n;QS.dress();};window.setStill=function(s){still=!!s;QS.dress();};
+QS.open();
+})();
+</script>
+</body></html>
+"""
+open(sys.argv[1], "w", encoding="utf-8").write(page)
+print("wrote", sys.argv[1], len(page))
