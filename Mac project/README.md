@@ -7,11 +7,23 @@ distributed copy carries a build marker.
 
 # Carpe Diem for Mac
 
-**Build 1095, 3 December 2026.** The About panel in the app ends with
-"Build 1095 · 528171095". Finder's Get Info on the app shows
-version 1095.
+**Build 1096, 4 December 2026.** The About panel in the app ends with
+"Build 1096 · 528171096". Finder's Get Info on the app shows
+version 1096.
 
-## New in build 1095
+## New in build 1096
+
+The Quiet Screen, new. It is now a scene drawn in 3D: a paper lantern afloat on dark water under an elven night, its
+light growing as you breathe in and fading as you breathe out. On the far shore stands a city by night, rendered in
+3D with its lamps lit and mirrored in the water. Alexandria comes first. A key with the city's name lists seven:
+Alexandria, Thebes, Babylon, Tenochtitlan, a Minoan town, Angkor and the starlit city. The one you choose is kept.
+Each city is an imagined view, not an exact likeness. The words speak of the city and the lantern, and end: "The day
+will wait for you." The one way back is as before. A new key, "Soft sound", plays water and a soft chord that
+breathes with the light; it stays off until you turn it on. Minimal motion and Calm mode hold the scene still. The
+screen is light on the device: it draws little, rests after a few minutes untouched, and stops drawing while the
+page is hidden.
+
+## Earlier, in build 1095
 
 Vesta. The Focus page is now Vesta, made as Ingenium's Vesta in Carpe Diem's own colours. It opens on a head of
 stepping stones across still water, drawn in 3D: the stones are the steps of your task, the stone in the light is the
