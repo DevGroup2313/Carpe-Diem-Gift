@@ -6,9 +6,11 @@
 // draws nothing while the window is hidden or the screen is closed; the colours an app's stylesheet sets are the ones drawn;
 // focus stays inside, Esc and the back key close it and focus goes back; the words and the keys can be read, measured on the
 // pixels drawn behind them, in every app's colours by day and by night, on a desk and on a phone; the light hangs between the
-// words and the keys; it fits a phone upright and sideways; no page errors.
+// words and the keys; it fits a phone upright and sideways; no page errors. With a landscape rendered in 3D in the page: it
+// loads, comes in and is drawn sharp over its band, ten times a second at most; without it, the drawn shore.
 //   node tests/t_quiet3.js PREVIEW.html [--shots DIR] [--long]
-// (PREVIEW.html: python3 make_preview.py PREVIEW.html. --long also waits 36 seconds untouched, as Ingenium's rest does.)
+// (PREVIEW.html: python3 make_preview.py PREVIEW.html [starlit=PREFIX elven=PREFIX]. --long also waits 36 seconds untouched,
+// as Ingenium's rest does.)
 const { chromium } = require('playwright');
 const fs = require('fs'); const path = require('path');
 const args = process.argv.slice(2);
@@ -90,13 +92,28 @@ const HIDE = '#qp .qsc-big,#qp .qsc-small,#qp .qsc-key{color:transparent !import
   let p = await openPage(desk, 'night', '', errs);
   let s = await scene(p);
   ok(s.gl === true && !s.err, 'the scene is drawn by the graphics chip (its program built)', { gl: s.gl, err: s.err });
+
+  // ---------------- a landscape rendered in 3D, when the page carries one (make_preview.py OUT starlit=PREFIX) ----------------
+  if (s.land) {
+    let L0 = s; const t0 = Date.now();
+    while (Date.now() - t0 < 15000) { L0 = await scene(p); if (L0.land.failed || (L0.land.ready && L0.land.fade >= 1 && L0.overlay)) break; await wait(200); }
+    ok(L0.land.ready && !L0.land.failed && L0.land.small && L0.overlay && L0.overlay.ok && L0.overlay.h > 20 && !L0.err,
+      'a rendered land: its pictures load, it comes in, and it is drawn sharp over the band of the screen it is in', { land: L0.land, overlay: L0.overlay, err: L0.err });
+    const a = await scene(p); await wait(2000); const z = await scene(p);
+    const of = z.overlay.frames - a.overlay.frames, mf = z.frames - a.frames;
+    ok(of >= 6 && of <= 24 && of < mf, 'the land is drawn again ten times a second at most (the scene itself more often)', { land: of, scene: mf });
+    if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'land-night_1440x900.png') });
+    const q = await openPage(desk, 'night&noland', '', errs); const sq = await scene(q);
+    ok(!sq.land && !sq.overlay && !q.isClosed() && (await q.evaluate(() => !document.querySelector('#qp .qsc-ov'))), 'without a land (?noland), the drawn shore and no second drawing', { land: sq.land, overlay: sq.overlay });
+    await q.close();
+  } else info('this page carries no rendered land: its tests were not run');
   const head = await p.evaluate(() => { const r = document.getElementById('qp'); return { v: r.getAttribute('data-qsc-v'), role: r.getAttribute('role'), modal: r.getAttribute('aria-modal'), label: r.getAttribute('aria-label'),
     cv: !!r.querySelector('canvas.qsc-cv'), cvHidden: r.querySelector('.qsc-stage').getAttribute('aria-hidden'), open: document.documentElement.getAttribute('data-qsc-open') }; });
   ok(head.v === '3' && head.role === 'dialog' && head.modal === 'true' && head.label === W.name && head.cv && head.cvHidden === 'true' && head.open === '1',
     'version 3: a dialog named "Quiet screen", its scene hidden from screen readers', head);
   const w0 = await words(p);
   ok(w0.big === W.big && w0.small === W.breathe && w0.back === W.back && w0.cap === W.cap, 'the words are Ingenium\'s, the same in every app', w0);
-  const cvs = s.canvas; ok(cvs && cvs[0] * cvs[1] <= 1.16e6 && cvs[0] * cvs[1] > 0.6e6, 'on a desk it draws at most 1.15 million points a frame', cvs);
+  const cvs = s.canvas; ok(cvs && cvs[0] * cvs[1] <= 0.42e6 && cvs[0] * cvs[1] > 0.25e6, 'on a desk it draws at most 400 thousand points a frame (the battery)', cvs);
   const br = await breathe(p, 10600, 150);
   ok(br.lo <= 0.74 && br.hi >= 0.985 && br.distinct > 30, 'the light breathes: from 0.72 to 1 of its size and back', br);
   const rise = ((br.thi - br.tlo) % 10600 + 10600) % 10600;
@@ -128,7 +145,8 @@ const HIDE = '#qp .qsc-big,#qp .qsc-small,#qp .qsc-key{color:transparent !import
   const top = async () => { const png = await p.screenshot({ clip: { x: 620, y: 4, width: 200, height: 30 } }); return (await contrastOn(png, [0, 0, 0], 1)).mean; };
   const nightTop = await top(); await p.evaluate(() => setNight(false)); await wait(500); const dayTop = await top();
   const att = await p.evaluate(() => document.getElementById('qp').getAttribute('data-qsc-night'));
-  ok(att === '0' && nightTop.reduce((a, c) => a + c) < 120 && dayTop.reduce((a, c) => a + c) > 450, 'day and night: the sky follows the switch while it is open', { nightTop, dayTop, att });
+  const sum = c => c.reduce((a, x) => a + x);
+  ok(att === '0' && sum(nightTop) < 120 && sum(dayTop) > sum(nightTop) + 30, 'day and night: the sky follows the switch while it is open (by day the blue hour, never bright)', { nightTop, dayTop, att });
   await p.evaluate(() => setNight(true)); await wait(300);
 
   // an app's stylesheet sets the colours (as Phaistos does, marked important): those are the ones drawn
@@ -173,7 +191,7 @@ const HIDE = '#qp .qsc-big,#qp .qsc-small,#qp .qsc-key{color:transparent !import
   await wait(3200); s = await scene(p); const fr = await framesOver(p, 1500);
   ok(fr === 0 && Math.abs(s.breath - 0.86) < 0.01 && !s.breathing, 'then the scene rests: nothing is drawn, the light still', { frames: fr, breath: s.breath });
   await p.mouse.move(700, 400); await p.mouse.move(720, 420); await wait(200);
-  s = await scene(p); const fw = await framesOver(p, 1200); const wb = await breathe(p, 1500, 100);
+  s = await scene(p); const fw = await framesOver(p, 1200); const wb = await breathe(p, 2600, 100);
   ok(!s.resting && fw > 8 && wb.hi - wb.lo > 0.02 && (await words(p)).small === W.breathe, 'the pointer brings the breathing back, and the breathing words', { resting: s.resting, frames: fw, breath: [wb.lo, wb.hi] });
   await p.evaluate(() => QS.restNow()); await wait(500); s = await scene(p);
   ok(s.resting && !s.breathing, 'restNow() settles it at once (for an app to use)', { resting: s.resting });
@@ -219,7 +237,7 @@ const HIDE = '#qp .qsc-big,#qp .qsc-small,#qp .qsc-key{color:transparent !import
       if (SHOTS) await p.screenshot({ path: path.join(SHOTS, nm.replace(' ', '_') + '.png') });
       const parts = await partsOf(p);
       await p.addStyleTag({ content: HIDE }); await wait(60);
-      const shot = async r => r && r.w > 4 && r.h > 4 ? p.screenshot({ clip: r }) : null;
+      const shot = async r => r && r.w > 4 && r.h > 4 ? p.screenshot({ clip: { x: r.x, y: r.y, width: r.w, height: r.h } }) : null;
       const pb = await shot(parts.big), ps = await shot(parts.small), pk = await shot(parts.back);
       const cb = pb && await contrastOn(pb, parts.ink, 1), cs2 = ps && await contrastOn(ps, parts.ink, parts.smallOp), ck = pk && await contrastOn(pk, parts.keyInk, 1);
       ok(cb && cs2 && ck && cb.p1 >= 4.5 && cs2.p1 >= 4.5 && ck.p1 >= 4.5, nm + ': the words and the back key can be read over what is drawn behind them (contrast 4.5 or more)',

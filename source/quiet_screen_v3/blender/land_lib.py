@@ -155,11 +155,16 @@ def grid_faces(nr, nc):
     return np.stack([a, a + 1, a + nc + 1, a + nc], -1)
 
 
-def polar_terrain(name, th0, th1, nth, r0, r1, nr, height, mat, rpow=1.0, attrs=None):
-    """the land as a fan of points round the eye (closer together near it); attrs: {name: f(X, Y)} kept on each point"""
-    th = np.linspace(th0, th1, nth)
-    t = np.linspace(0.0, 1.0, nr) ** rpow
-    r = r0 + (r1 - r0) * t
+def polar_terrain(name, th0, th1, nth, r0, r1, nr, height, mat, rpow=1.0, attrs=None, ths=None, rs=None):
+    """the land as a fan of points round the eye (closer together near it); attrs: {name: f(X, Y)} kept on each point;
+    ths, rs: the bearings and the distances of the points, if given (in order), instead of th0 to th1 and r0 to r1"""
+    th = np.linspace(th0, th1, nth) if ths is None else np.asarray(ths, np.float64)
+    if rs is None:
+        t = np.linspace(0.0, 1.0, nr) ** rpow
+        r = r0 + (r1 - r0) * t
+    else:
+        r = np.asarray(rs, np.float64)
+    nth, nr = len(th), len(r)
     TH, R = np.meshgrid(th, r)
     X = R * np.sin(TH)
     Y = R * np.cos(TH)
@@ -457,6 +462,11 @@ class Lamps:
 
 def depth_material():
     dm = new_mat('depth')
+    # not a light: otherwise the renderer would make every face of the scene a light to sample (slow in a large scene)
+    try:
+        dm.cycles.emission_sampling = 'NONE'
+    except Exception:
+        pass
     N = Nodes(dm)
     cdn = N.n('ShaderNodeCameraData')
     e = N.n('ShaderNodeEmission')

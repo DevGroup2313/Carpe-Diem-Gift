@@ -53,6 +53,9 @@
 .qsc-stage{position:fixed;top:0;right:0;bottom:0;left:0;overflow:hidden;pointer-events:none;z-index:0}
 .qsc-cv{position:absolute;top:0;left:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .9s ease}
 .qsc-screen[data-qsc-gl="1"] .qsc-cv{opacity:1}
+/* the rendered land (when the app has one), drawn sharp over the band of the screen it is in */
+.qsc-ov{position:absolute;left:0;top:0;width:100%;display:block;opacity:0;transition:opacity .9s ease}
+.qsc-screen[data-qsc-gl="1"] .qsc-ov{opacity:1}
 .qsc-paint{position:absolute;top:0;right:0;bottom:0;left:0;
   background:linear-gradient(var(--qsc-dim,rgba(0,0,0,0)),var(--qsc-dim,rgba(0,0,0,0))),
     linear-gradient(180deg,var(--qsc-sky-hi,#05041a) 0%,var(--qsc-sky-lo,#1c1542) var(--qsc-hy,39%),var(--qsc-hill,#090616) var(--qsc-hy,39%),
@@ -169,6 +172,12 @@ html[data-qsc-open] [data-qsc-held]{visibility:hidden !important}
      (anything not given is made from the app's bg, ink and light; an app's stylesheet may also set the same colours on the
      screen as --qsc-sky-hi and the others, marked important, and the scene reads them; --qsc-world likewise)
      world: "starlit" (the first) or "elven",
+     land: {land, lights, mask, glow, meta} (or fn(world) -> it, or null for none in that night): a landscape rendered in
+       3D (blender/land_export.py makes the four
+       pictures and meta, its .json): the land in the moon's light, the lamps' light, a mask (red: the land, green: the
+       haze) and the glow; each a picture's address (a data: address in an app of one file). Drawn sharp over the band of
+       the screen it is in, mirrored in the water, its lights flickering a little; where it is, the drawn shore gives way
+       to it. Without it, the drawn shore,
      night: fn -> true by night (by day the same scene is at the blue hour),
      still: fn -> true when motion is turned down (the scene holds still and the words are shorter),
      tc: fn -> the thoughts panel (ThoughtCloud) or null: with one, "💭 A thought came in" opens it,
@@ -373,8 +382,8 @@ function makeWorld(name){if(WORLDS[name])return WORLDS[name];
 var VS="attribute vec2 p;varying vec2 v;void main(){v=p*0.5+0.5;gl_Position=vec4(p,0.0,1.0);}";
 var FS=[
 "varying vec2 v;",
-"uniform vec2 uRes;uniform vec4 uA,uB,uC,uOrb,uPh,uOf,uOg,uRp,uMn,uSk,uRv;uniform vec3 uCam;uniform mat3 uCM,uLR;uniform vec4 uRg[3];",
-"uniform vec3 cHi,cLo,cHz,cHl,cWa,cLt,cRm,cMs,cSt,cAa,cAb,cCt,cWs;uniform sampler2D tN,tR,tS;",
+"uniform vec2 uRes;uniform vec4 uA,uB,uC,uOrb,uPh,uOf,uOg,uRp,uMn,uSk,uRv,uLd,uLe;uniform vec3 uCam;uniform mat3 uCM,uLR;uniform vec4 uRg[3];",
+"uniform vec3 cHi,cLo,cHz,cHl,cWa,cLt,cRm,cMs,cSt,cAa,cAb,cCt,cWs;uniform sampler2D tN,tR,tS,tL,tM,tG;",
 "vec3 scr(vec3 a,vec3 b){return 1.0-(1.0-a)*(1.0-clamp(b,0.0,1.0));}",
 "float h21(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}",
 "vec3 hzc(){return mix(cLo,cHz,0.42);}",
@@ -384,8 +393,11 @@ var FS=[
 "vec3 sky(vec3 w,float refl){float az=atan(w.x,-w.z),el=asin(clamp(w.y,-1.0,1.0)),up=max(el,0.0),N=uA.z,E=uB.y;",
 "  vec3 c=mix(cLo,cHi,pow(clamp(up/0.36,0.000001,1.0),0.62));",
 "  vec4 s=shore(az);",
+/* the rendered land's band, when the app has one (uLd: its bearings, and the heights of its picture): there the drawn
+   shore gives way to it */
+"  float lu=(az-uLd.x)/(uLd.y-uLd.x),wB=smoothstep(0.0,0.025,lu)*smoothstep(1.0,0.975,lu);",
 "  c=mix(c,cHz,exp(-up*13.0)*mix(0.40,0.34,N));",
-"  c=scr(c,cCt*s.w*exp(-up*24.0)*0.14);",
+"  c=scr(c,cCt*s.w*exp(-up*24.0)*0.14*(1.0-wB));",
 "  if(E<0.5){float d=(el-(uRv.x+uRv.y*az))/uRv.z;float band=exp(-d*d);",
 "    if(band>0.003){vec4 nz=texture2D(tN,vec2(az*0.42,el*1.6)+uOg.xy);",
 "      float cl=band*(0.32+0.88*nz.r)*(1.0-0.62*smoothstep(0.50,0.80,nz.g)*exp(-d*d*2.5));",
@@ -396,13 +408,21 @@ var FS=[
 "    float dm=acos(clamp(dot(w,uMn.xyz),-1.0,1.0));",
 "    c=mix(c,scr(c,mix(cAa,cSt,0.25+0.5*exp(-dm*7.0))*0.5),m*0.30);",
 "    c=scr(c,cSt*(exp(-dm*11.0)*0.09+exp(-dm*42.0)*0.10)*uMn.w);}",
-"  if(el<uSk.y+0.02){float aa=uB.z*1.1+refl*0.0035;vec3 hz=hzc();",
+"  if(el<uSk.y+0.02&&wB<0.999){float aa=uB.z*1.1+refl*0.0035;vec3 hz=hzc();vec3 c0=c;",
 "    vec3 far=mix(hz,cHl,mix(0.40,0.27,E)+0.14*N);",
 "    far=mix(far,mix(far,cAb,0.28)+cSt*0.13,s.z*E*smoothstep(0.0,0.004,el-s.x*(0.70+0.16*texture2D(tN,vec2(az*3.0,0.7)).b)));",
 "    far=scr(far,cHz*exp(-max(s.x-el,0.0)*170.0)*0.13);",
-"    c=mix(c,far,smoothstep(s.x+aa,s.x-aa,el));c=mix(c,cHl,smoothstep(s.y+aa,s.y-aa,el));",
-"    float mz=texture2D(tN,vec2(az*1.4,0.31)+uOg.zw).g;",
-"    c=mix(c,cMs,exp(-up*mix(55.0,38.0,E))*(0.07+0.40*E)*(0.40+0.60*mz));}",
+"    c=mix(c,far,smoothstep(s.x+aa,s.x-aa,el));c=mix(c,cHl,smoothstep(s.y+aa,s.y-aa,el));c=mix(c,c0,wB);}",
+/* the rendered land (uLe.w: how far it has come in): its picture where the water mirrors it, or where the sharp drawing
+   of it (uLe.y) is not there, faded with distance into the haze; its lights and their glow in the air everywhere */
+"  float A=0.0;",
+"  if(wB>0.0&&el<uLe.x){float k=wB*uLe.w;vec3 g=texture2D(tG,vec2(lu,(uLe.x-el)/(uLe.x-uLd.w))).rgb;float vl=(uLd.z-el)/(uLd.z-uLd.w);",
+"    if(vl>0.0&&(refl>0.5||uLe.y<0.5)){vec3 ld=texture2D(tL,vec2(lu,vl)).rgb;vec2 mk=texture2D(tM,vec2(lu,vl)).rg;A=mk.r*k;",
+"      c=c*(1.0-A)+mix(ld,hzc()*0.95*mk.r,mk.g)*k;}",
+"    c+=g*k;}",
+/* the mist low over the water (thinner over the land: uLe.z) */
+"  if(el<max(uSk.y,uLe.x)+0.02){float mz=texture2D(tN,vec2(az*1.4,0.31)+uOg.zw).g;",
+"    c=mix(c,cMs,exp(-up*mix(55.0,38.0,E))*(0.07+0.40*E)*(0.40+0.60*mz)*mix(1.0,uLe.z,A));}",
 "  return c;}",
 "float hitLamp(vec3 ro,vec3 rd,float R,out vec3 n){vec3 oc=ro-uOrb.xyz;float b=dot(oc,rd);float c=dot(oc,oc)-R*R;float h=b*b-c;",
 "  if(h<0.0)return -1.0;float t=-b-sqrt(h);if(t<0.0)return -1.0;n=normalize(oc+rd*t);return t;}",
@@ -517,6 +537,51 @@ var SFS=[
 "    a=disc*(0.07+0.93*lit)*(0.84+0.16*mar)+(1.0-disc)*(exp(-max(d-R,0.0)*7.0)*0.14+exp(-max(d-R,0.0)*2.2)*0.05)*(1.0-smoothstep(0.55,0.98,d));}",
 "  gl_FragColor=vec4(vC.rgb*(a*vC.a),1.0);}"].join("\n");
 
+/* ---------- the drawing: the rendered land, sharp, on its own clear canvas over the band of the screen it is in ----------
+   Each point: its bearing and height through the same camera; the land there (faded into the haze as the mask says),
+   its lights (each flickering a little), the mist, the lantern's glow in front of it, and the scene's own darkening at the
+   edges; clear where there is no land (the sky and the water show through from the scene below) */
+var OFS=[
+"varying vec2 v;",
+"uniform vec4 uO,uA,uLd,uLs,uF,uOg,uOrb;uniform vec3 uCam;uniform mat3 uCM;",
+"uniform vec3 cLo,cHz,cMs,cRm,cLt;uniform sampler2D tL,tG,tM,tN;",
+"float h21(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}",
+"void main(){vec2 sv=vec2(v.x,1.0-uO.x-(1.0-v.y)*uO.y);",
+"  vec2 sp=(sv*2.0-1.0)*vec2(uA.x,1.0)*uA.y;vec3 rd=normalize(uCM*vec3(sp,-1.0));",
+"  float az=atan(rd.x,-rd.z),el=asin(clamp(rd.y,-1.0,1.0));",
+"  vec2 t=vec2((az-uLd.x)/(uLd.y-uLd.x),(uLd.z-el)/(uLd.z-uLd.w));",
+"  float wB=smoothstep(0.0,0.025,t.x)*smoothstep(1.0,0.975,t.x)*step(0.0,t.y)*step(t.y,1.0)*uF.x;",
+"  vec2 mk=texture2D(tM,t).rg;float A=mk.r*wB;",
+"  if(A<0.002){gl_FragColor=vec4(0.0);return;}",
+"  vec3 col=mix(texture2D(tL,t).rgb,mix(cLo,cHz,0.42)*0.95*mk.r,mk.g)*wB;",
+"  float n=texture2D(tN,t*uLs.xy/300.0).b,m=texture2D(tN,t*uLs.xy/211.0+0.37).r,T=uF.y;",
+"  float fl=1.0+0.07*sin(T*(2.1+1.8*n)+n*61.0)+0.05*sin(T*(5.3+2.9*m)+m*47.0);",
+"  col+=texture2D(tG,t).rgb*wB*fl;",
+"  float up=max(el,0.0),E=uF.w,mz=texture2D(tN,vec2(az*1.4,0.31)+uOg.zw).g;",
+"  col=mix(col,cMs*A,exp(-up*mix(55.0,38.0,E))*(0.07+0.40*E)*(0.40+0.60*mz)*uF.z);",
+"  col*=mix(0.66,1.0,uA.z);",
+"  vec3 oc=uOrb.xyz-uCam;float od=length(oc);float aR=asin(min(1.0,uOrb.w/od));",
+"  float ang=acos(clamp(dot(rd,oc/od),-1.0,1.0));float dg=max(ang-aR,0.0)/aR*(1.18-0.30*uA.w);",
+"  col+=mix(cRm,cLt,0.4)*(exp(-dg*1.9)*0.26+exp(-dg*0.42)*0.06)*(0.55+0.45*uA.w)*max(vec3(A)-col,0.0);",
+"  vec2 q=sv-0.5;col*=1.0-mix(0.20,0.28,uA.z)*pow(dot(q,q)*2.0,1.3);",
+"  vec3 ex=max(col-0.80*A,0.0);col=col-ex+ex/(1.0+ex*2.0);",
+"  col+=(h21(gl_FragCoord.xy)-0.5)/255.0*A;",
+"  float a=clamp(max(A,max(col.r,max(col.g,col.b))),0.0,1.0);",
+"  gl_FragColor=vec4(min(max(col,0.0),vec3(a)),a);}"].join("\n");
+var DEG=Math.PI/180,MIST_LAND=0.6;
+/* a night with a rendered land: the same night, its shore's height and its stars' lower edge taken from the land's
+   skyline where the land is; no drawn lights there (the land has its own), and the glints of its brightest lights in the
+   water. Made from the land's note (meta) alone, so it holds while the pictures load */
+var LWORLDS={};
+function landWorld(W,M){var key=W.name+"|"+M.az.join(",")+"|"+M.skyline.length;if(LWORLDS[key])return LWORLDS[key];
+  var o={},k,a0=M.az[0]*DEG,a1=M.az[1]*DEG,sk=M.skyline,n=sk.length,mx=0,i;
+  for(k in W)o[k]=W[k];
+  for(i=0;i<n;i++)mx=Math.max(mx,sk[i]);
+  o.land=true;o.lights=[];o.glints=M.glints||[];o.topMax=Math.max(W.HF,mx*DEG);
+  o.top=function(a){if(a<a0||a>a1)return W.top(a);var j=Math.floor((a-a0)/(a1-a0)*n),t=-90;
+    for(var q=Math.max(0,j-1);q<=Math.min(n-1,j+1);q++)t=Math.max(t,sk[q]);return t*DEG;};
+  LWORLDS[key]=o;return o;}
+
 /* the stars, the lights and the motes of a night, in the app's colours: each four corners of a small square */
 function sprites(W,pal){var out=[],R=rng(W.elven?101:202),E=W.elven;
   function tint(c,t,k){return [c[0]+(t[0]-c[0])*k,c[1]+(t[1]-c[1])*k,c[2]+(t[2]-c[2])*k];}
@@ -532,6 +597,9 @@ function sprites(W,pal){var out=[],R=rng(W.elven?101:202),E=W.elven;
     put(dirOf(L[0],L[1]),2,(E?2.6:1.9)+(E?1.0:0.8)*R(),R(),col,br,[0,0,0,0]);
     if(L[3]||(L[1]<0.005&&R()<(E?0.12:0.10))){var len=L[3]?0.022+0.030*R():0.012+L[1]*1.1+0.020*R();
       put(dirOf(L[0],-Math.max(L[1]*0.2,0.0006)),3,(E?1.9:1.5)+0.6*R(),R(),col,br*(L[3]?0.52:0.36),dirOf(L[0],-(L[1]+len)).concat([0]));}});
+  /* a rendered land: its brightest lights near the water, each mirrored in it as a long glint */
+  (W.glints||[]).forEach(function(G){var a=G[0]*DEG,e=Math.max(G[1]*DEG,0.0004),col=tint([G[3],G[4],G[5]],pal.city,0.25),len=0.014+0.020*R()+e*0.8;
+    put(dirOf(a,-Math.max(e*0.25,0.0006)),3,(E?1.7:1.4)+0.6*R(),R(),col,0.18+0.50*G[2],dirOf(a,-(e+len)).concat([0]));});
   W.motes.forEach(function(m){var nearOne=m[2]>-2.2;put([m[0],m[1],m[2]],4,m[3],R(),tint(pal.wisp,pal.city,0.45+0.35*R()),(nearOne?0.62:0.34)+0.25*R(),[m[4],m[4]*0.5,m[4],0]);});
   put([0,0,-1],5,1,0.5,pal.wisp,1,[0,0,0,0]);
   if(E)put([0,0,-1],6,1,0.5,tint(pal.star,[1,0.97,0.9],0.25),1,[0,0,0,0]);
@@ -643,14 +711,90 @@ function Scene(root,stage,H){
     return breathAt((t-bt0)/1000);}
   /* for the sound: the breath (0 to 1) at a time some seconds from now */
   function breathIn(sec){if(still||rest)return 0.5;return (breathAt((now()+sec*1000-bt0)/1000)-0.72)/0.28;}
-  function sh(type,src){var s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s)||"shader");return s;}
-  function prog(vs,fs,attrs){var p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));
-    attrs.forEach(function(a,i){gl.bindAttribLocation(p,i,a);});gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p)||"link");return p;}
-  function texture(data,w,h,wrap,mip){var t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,data);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,wrap);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-    if(mip){gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);}else gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-    return t;}
+  function sh(g,type,src){var s=g.createShader(type);g.shaderSource(s,src);g.compileShader(s);if(!g.getShaderParameter(s,g.COMPILE_STATUS))throw new Error(g.getShaderInfoLog(s)||"shader");return s;}
+  function prog(g,vs,fs,attrs){var p=g.createProgram();g.attachShader(p,sh(g,g.VERTEX_SHADER,vs));g.attachShader(p,sh(g,g.FRAGMENT_SHADER,fs));
+    attrs.forEach(function(a,i){g.bindAttribLocation(p,i,a);});g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw new Error(g.getProgramInfoLog(p)||"link");return p;}
+  function texParams(g,wrap,mip){g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,wrap);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,wrap);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);
+    if(mip){g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);}else g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);}
+  function texture(g,data,w,h,wrap,mip){var t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);g.pixelStorei(g.UNPACK_ALIGNMENT,1);
+    g.texImage2D(g.TEXTURE_2D,0,g.RGBA,w,h,0,g.RGBA,g.UNSIGNED_BYTE,data);texParams(g,wrap,mip);return t;}
+  /* a picture (or a canvas) as a texture, its values as they are (no colour conversion: the mask is not a colour) */
+  function texImg(g,src,mip){var t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);g.pixelStorei(g.UNPACK_ALIGNMENT,1);
+    g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL,false);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+    try{g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL,g.NONE);}catch(e){}
+    g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,src);texParams(g,g.CLAMP_TO_EDGE,mip);return t;}
+  /* a picture made small for the scene's own drawing (the water's mirror, and the land where the sharp drawing is not):
+     1024 by 256, so that it can be smoothed at every size */
+  function small(img){var c=document.createElement("canvas");c.width=1024;c.height=256;var x=c.getContext("2d");
+    x.imageSmoothingEnabled=true;try{x.imageSmoothingQuality="high";}catch(e){}x.drawImage(img,0,0,1024,256);return c;}
+
+  /* ---------- the rendered land, if the app gives one: its four pictures, loaded once ---------- */
+  var LD=null,OV=null;
+  function landGet(w){var L=null;try{L=H.land?H.land(w):null;}catch(e){L=null;}
+    var M=L&&L.land&&L.lights&&L.mask&&L.glow?L.meta:null;if(typeof M==="string")try{M=JSON.parse(M);}catch(e){M=null;}
+    /* no land for this night (or another land: the app may give one for each night): the old one's drawing goes */
+    if(!M||!M.az||!M.el||!M.glow||!M.skyline||!M.size){landDrop();return null;}
+    if(LD&&LD.src===L.land)return LD.failed?null:LD;
+    landDrop();
+    var ld={src:L.land,meta:M,img:{},n:0,ready:false,failed:false,at:0};LD=ld;
+    ["land","lights","mask","glow"].forEach(function(k){var im=new Image();
+      im.onload=function(){if(ld.failed||ld!==LD)return;ld.img[k]=im;if(++ld.n===4){ld.ready=true;ld.at=now();landIn();}};
+      im.onerror=function(){if(ld.failed||ld!==LD)return;ld.failed=true;landIn();};
+      im.src=L[k];});
+    return ld;}
+  /* when the pictures are in (or could not be had): the night is made again, and the land comes in over a second and a half
+     (at once when the scene holds still or rests) */
+  function landIn(){WD=null;sprKey="";dirty=true;if(!root||root.hidden)return;if(still||!run)LD.at=-1e9;once();}
+  function landFade(t){if(!LD||!LD.ready||LD.failed)return 0;if(still)return 1;var x=(t-LD.at)/1500;return x>=1?1:x<=0?0:x*x*(3-2*x);}
+  function landOn(){return !!(LD&&!LD.failed);}
+  function landDrop(){if(!LD)return;LD=null;ovDrop();
+    if(gl)["l","m","g"].forEach(function(k){if(TX[k])try{gl.deleteTexture(TX[k]);}catch(e){}TX[k]=null;});TX.lf=null;}
+  /* the sharp drawing: a second canvas, clear where there is no land, over the band of the screen the land is in */
+  function ovMake(){if(OV||!ok||!cv||!LD||!LD.ready||LD.failed)return;
+    var c=el("canvas","qsc-ov",{"aria-hidden":"true"}),g=null,P=null,U={},qb=null,T=null;OV={ok:false};
+    var o={alpha:true,premultipliedAlpha:true,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false,powerPreference:"low-power",failIfMajorPerformanceCaveat:!H.software};
+    try{g=c.getContext("webgl",o)||c.getContext("experimental-webgl",o);}catch(e){g=null;}
+    if(!g)return;
+    try{var hp=g.getShaderPrecisionFormat&&g.getShaderPrecisionFormat(g.FRAGMENT_SHADER,g.HIGH_FLOAT),pre="precision "+(hp&&hp.precision>0?"highp":"mediump")+" float;\n";
+      P=prog(g,VS,pre+OFS,["p"]);
+      ["uO","uA","uCM","uLd","uLs","uF","uOg","uCam","uOrb","cLo","cHz","cMs","cRm","cLt","tL","tG","tM","tN"].forEach(function(k){U[k]=g.getUniformLocation(P,k);});
+      qb=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,qb);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),g.STATIC_DRAW);
+      T={l:texImg(g,LD.img.land,false),g:texImg(g,LD.img.lights,false),m:texImg(g,LD.img.mask,false),n:texture(g,makeNoise(),256,256,g.REPEAT,true)};
+      g.useProgram(P);g.uniform1i(U.tL,0);g.uniform1i(U.tG,1);g.uniform1i(U.tM,2);g.uniform1i(U.tN,3);}
+    catch(e){try{window.__qscErr=String(e&&e.message||e);}catch(x){}try{var lc=g.getExtension("WEBGL_lose_context");if(lc)lc.loseContext();}catch(x){}return;}
+    stage.insertBefore(c,cv.nextSibling);
+    OV={ok:true,cv:c,gl:g,P:P,U:U,qb:qb,T:T,top:0,h:0,at:-1e9,force:true,n:0};
+    c.addEventListener("webglcontextlost",function(e){try{e.preventDefault();}catch(x){}if(OV&&OV.cv===c){OV.ok=false;c.style.display="none";}},false);
+    ovSize();}
+  function ovDrop(){if(!OV)return;var o=OV;OV=null;if(o.gl)try{var x=o.gl.getExtension("WEBGL_lose_context");if(x)x.loseContext();}catch(e){}
+    if(o.cv&&o.cv.parentNode)o.cv.parentNode.removeChild(o.cv);}
+  /* the band of the screen the land can be in, as the view sways: its top and foot, in the page's points */
+  function ovRect(){var M=LD.meta,e0=M.el[0]*DEG,e1=M.el[1]*DEG,hx=Math.atan(ASP*TANY)+0.02,y0=1e9,y1=-1e9;
+    [-0.011,0.011].forEach(function(yw){[-0.004,0.004].forEach(function(pt){var B=basis(yw,pitch+pt);
+      for(var i=0;i<=10;i++){var a=-hx+2*hx*i/10;[e0,e1].forEach(function(e){var p=project(dirOf(a,e),B,[0,0,0]);
+        if(p[2]>0){var y=(1-p[1])*0.5*H0;if(y<y0)y0=y;if(y>y1)y1=y;}});}});});
+    if(!(y1>y0))return [0,0];return [Math.max(0,Math.floor(y0)-3),Math.min(H0,Math.ceil(y1)+3)];}
+  /* its size: as sharp as the screen (up to twice a page point; less on a phone, a slow device or a low battery) */
+  function ovSize(){if(!OV||!OV.ok||!LD||!W0||!H0)return;var r=ovRect(),h=Math.max(0,r[1]-r[0]);
+    var d=Math.min(slowDev()?1:TOUCH?1.5:2,Math.max(1,window.devicePixelRatio||1))*Math.max(0.62,q);
+    OV.top=r[0];OV.h=h;OV.cv.style.top=r[0]+"px";OV.cv.style.height=Math.max(1,h)+"px";OV.force=true;
+    var w=Math.max(1,Math.round(W0*d)),hh=Math.max(1,Math.round(Math.max(1,h)*d));if(OV.cv.width!==w||OV.cv.height!==hh){OV.cv.width=w;OV.cv.height=hh;}}
+  function ovOn(){return !!(OV&&OV.ok&&OV.h>0);}
+  /* the land is still but for its lights' flicker, the mist and the lantern's glow, and the view sways by a point in a
+     second at most: so it is drawn again ten times a second at most (and at once when its size or colours change) */
+  function ovDraw(N,k,lf,T,E,cp,ly,R0,t){if(!ovOn())return;var o=OV,g=o.gl,U=o.U,M=LD.meta;
+    if(!o.force&&lf>=1&&!still&&t-o.at<95)return;o.at=t;o.force=false;o.n++;
+    g.viewport(0,0,o.cv.width,o.cv.height);g.useProgram(o.P);g.disable(g.BLEND);
+    g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,o.T.l);g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,o.T.g);
+    g.activeTexture(g.TEXTURE2);g.bindTexture(g.TEXTURE_2D,o.T.m);g.activeTexture(g.TEXTURE3);g.bindTexture(g.TEXTURE_2D,o.T.n);
+    g.uniform4f(U.uO,o.top/H0,o.h/H0,0,0);g.uniform4f(U.uA,ASP,TANY,N,k);g.uniformMatrix3fv(U.uCM,false,F32.cm);
+    g.uniform4f(U.uLd,M.az[0]*DEG,M.az[1]*DEG,M.el[0]*DEG,M.el[1]*DEG);g.uniform4f(U.uLs,M.size[0],M.size[1],0,0);
+    g.uniform4f(U.uF,lf,T%600,MIST_LAND,E?1:0);g.uniform4f(U.uOg,fr(0.0011*T),0,fr(0.0052*T),fr(0.0031*T));
+    g.uniform3f(U.uCam,cp[0],cp[1],cp[2]);g.uniform4f(U.uOrb,orbX,ly,orbZ,R0);
+    var cl=[["cLo","skyLo"],["cHz","haze"],["cMs","mist"],["cRm","lightRim"],["cLt","light"]];
+    for(var i=0;i<cl.length;i++){var c=pal[cl[i][1]];g.uniform3f(U[cl[i][0]],c[0],c[1],c[2]);}
+    g.bindBuffer(g.ARRAY_BUFFER,o.qb);g.enableVertexAttribArray(0);g.vertexAttribPointer(0,2,g.FLOAT,false,0,0);
+    g.drawArrays(g.TRIANGLE_STRIP,0,4);}
   function init(){if(gl&&PM)return true;if(broken)return false;
     try{cv=el("canvas","qsc-cv",{"aria-hidden":"true"});stage.insertBefore(cv,stage.firstChild);
       /* never the device's slow software drawing: the painted scene costs nothing */
@@ -658,15 +802,17 @@ function Scene(root,stage,H){
       gl=cv.getContext("webgl",o)||cv.getContext("experimental-webgl",o);}catch(e){gl=null;}
     if(!gl){if(cv&&cv.parentNode)cv.parentNode.removeChild(cv);cv=null;broken=true;return false;}
     try{var hp=gl.getShaderPrecisionFormat&&gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT),pre="precision "+(hp&&hp.precision>0?"highp":"mediump")+" float;\n";
-      PM=prog(VS,pre+FS,["p"]);PS=prog(SVS,pre+SFS,["aP","aQ","aC","aE"]);}
+      PM=prog(gl,VS,pre+FS,["p"]);PS=prog(gl,SVS,pre+SFS,["aP","aQ","aC","aE"]);}
     catch(e){try{window.__qscErr=String(e&&e.message||e);}catch(x){}PM=PS=null;gl=null;if(cv&&cv.parentNode)cv.parentNode.removeChild(cv);cv=null;broken=true;return false;}
-    UM={};["uRes","uA","uB","uC","uOrb","uPh","uOf","uOg","uRp","uMn","uSk","uRv","uCam","uCM","uLR","tN","tR","tS"].concat(UNI).forEach(function(k){UM[k]=gl.getUniformLocation(PM,k);});
+    UM={};["uRes","uA","uB","uC","uOrb","uPh","uOf","uOg","uRp","uMn","uSk","uRv","uLd","uLe","uCam","uCM","uLR","tN","tR","tS","tL","tM","tG"].concat(UNI).forEach(function(k){UM[k]=gl.getUniformLocation(PM,k);});
     UM.uRg=gl.getUniformLocation(PM,"uRg[0]");
     US={};["uV","uCam","uRes","uA","uT","uW","uS0","uS1","uMn","tN","uL"].forEach(function(k){US[k]=gl.getUniformLocation(PS,k);});
     quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
     vbo=gl.createBuffer();ibo=gl.createBuffer();
-    TX.n=texture(makeNoise(),256,256,gl.REPEAT,true);TX.r=texture(makeRipple(),128,128,gl.REPEAT,true);TX.s=null;TX.sw="";
-    gl.useProgram(PM);gl.uniform1i(UM.tN,0);gl.uniform1i(UM.tR,1);gl.uniform1i(UM.tS,2);gl.useProgram(PS);gl.uniform1i(US.tN,0);
+    TX.n=texture(gl,makeNoise(),256,256,gl.REPEAT,true);TX.r=texture(gl,makeRipple(),128,128,gl.REPEAT,true);TX.s=null;TX.sw="";
+    TX.z=texture(gl,new Uint8Array(4),1,1,gl.CLAMP_TO_EDGE,false);TX.lf=null;
+    gl.useProgram(PM);gl.uniform1i(UM.tN,0);gl.uniform1i(UM.tR,1);gl.uniform1i(UM.tS,2);gl.uniform1i(UM.tL,3);gl.uniform1i(UM.tM,4);gl.uniform1i(UM.tG,5);
+    gl.useProgram(PS);gl.uniform1i(US.tN,0);
     palKey="";sprKey="";dirty=true;released=false;
     var c=cv;c.addEventListener("webglcontextlost",function(e){try{e.preventDefault();}catch(x){}if(c!==cv)return;ok=false;PM=PS=null;gl=null;root.setAttribute("data-qsc-gl","0");},false);
     c.addEventListener("webglcontextrestored",function(){if(c!==cv)return;if(init()){ok=true;root.setAttribute("data-qsc-gl","1");size();kick();}},false);
@@ -674,8 +820,10 @@ function Scene(root,stage,H){
   /* a minute after it closes, the graphics chip's memory is given back */
   function release(){relT=0;if(run||!gl)return;var c=cv,g=gl;cv=null;gl=null;PM=PS=null;ok=false;released=true;TX={};
     try{var x=g.getExtension("WEBGL_lose_context");if(x)x.loseContext();}catch(e){}
-    if(c&&c.parentNode)c.parentNode.removeChild(c);root.setAttribute("data-qsc-gl","0");}
-  function setWorld(){var w=root.getAttribute("data-qsc-world")==="elven"?"elven":"starlit";if(w!==world||!WD){world=w;WD=makeWorld(w);sprKey="";if(W0)measure();}}
+    if(c&&c.parentNode)c.parentNode.removeChild(c);ovDrop();root.setAttribute("data-qsc-gl","0");}
+  /* the night (starlit or elven), with the rendered land when the app has one */
+  function setWorld(){var w=root.getAttribute("data-qsc-world")==="elven"?"elven":"starlit";
+    if(w!==world||!WD){world=w;var ld=landGet(w);WD=ld?landWorld(makeWorld(w),ld.meta):makeWorld(w);sprKey="";if(W0)measure();}}
   /* the camera: looking a little down, the horizon where the layout wants it */
   function basis(yaw,pt){var sp=Math.sin(pt),cp=Math.cos(pt),sy=Math.sin(yaw),cy=Math.cos(yaw);
     var F=[sy*cp,sp,-cy*cp],Rt=[cy,0,sy],U=[Rt[1]*F[2]-Rt[2]*F[1],Rt[2]*F[0]-Rt[0]*F[2],Rt[0]*F[1]-Rt[1]*F[0]];return {F:F,R:Rt,U:U};}
@@ -702,21 +850,26 @@ function Scene(root,stage,H){
     if(WD&&WD.elven){var md=ray(W0*(ASP<0.8?0.2:0.23),lay.wb+(lay.hy-lay.wb)*(ASP<0.8?0.42:0.30),B),ma=Math.atan2(md[0],-md[2]),me=Math.asin(md[1]);
       me=Math.max(me,WD.top(ma)+0.0165*2.6);moon=dirOf(ma,me);}}
   function size(){if(!cv||!W0||!H0)return;var dpr=Math.min(2,Math.max(1,window.devicePixelRatio||1)),d=Math.min(dpr,Math.sqrt(budget()/(W0*H0)))*q;
-    var w=Math.max(1,Math.round(W0*d)),h=Math.max(1,Math.round(H0*d));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}}
+    var w=Math.max(1,Math.round(W0*d)),h=Math.max(1,Math.round(H0*d));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}ovSize();}
   var NAME={};VARS.forEach(function(v){NAME[v[0]]=v[1];});
   function colours(){var cs=null;try{cs=getComputedStyle(root);}catch(e){}var key="",out={};
     SCENE.forEach(function(k){var s=cs?cs.getPropertyValue(NAME[k]):"";var c=rgba(s)||[0,0,0,1];out[k]=[c[0]/255,c[1]/255,c[2]/255];key+=out[k].join(",")+";";});
     if(key!==palKey){palKey=key;pal=out;return true;}return false;}
   function upload(){gl.useProgram(PM);for(var i=0;i<SCENE.length;i++)gl.uniform3f(UM[UNI[i]],pal[SCENE[i]][0],pal[SCENE[i]][1],pal[SCENE[i]][2]);}
   function prepare(){
-    if(TX.sw!==world){if(TX.s)gl.deleteTexture(TX.s);TX.s=texture(WD.tex,NX,1,gl.CLAMP_TO_EDGE,false);TX.sw=world;}
-    var key=world+"|"+palKey;if(key!==sprKey){var s=sprites(WD,pal);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,s.vb,gl.STATIC_DRAW);
+    if(TX.sw!==world){if(TX.s)gl.deleteTexture(TX.s);TX.s=texture(gl,WD.tex,NX,1,gl.CLAMP_TO_EDGE,false);TX.sw=world;}
+    /* the land's pictures, small, for the scene's own drawing; and the sharp drawing of it */
+    if(LD&&LD.ready&&!LD.failed&&TX.lf!==LD){try{["l","m","g"].forEach(function(k){if(TX[k])gl.deleteTexture(TX[k]);TX[k]=null;});
+        TX.l=texImg(gl,small(LD.img.land),true);TX.m=texImg(gl,small(LD.img.mask),true);TX.g=texImg(gl,LD.img.glow,true);TX.lf=LD;}
+      catch(e){try{window.__qscErr=String(e&&e.message||e);}catch(x){}LD.failed=true;WD=null;setWorld();}}
+    if(LD&&LD.ready&&!LD.failed&&!OV)ovMake();
+    var key=world+"|"+(WD.land?"land|":"")+palKey;if(key!==sprKey){var s=sprites(WD,pal);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,s.vb,gl.STATIC_DRAW);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ibo);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,s.ib,gl.STATIC_DRAW);nIdx=s.n*6;sprKey=key;}}
   function ring(T){rings[ri]=[orbX,orbZ,T,0.020];ri=(ri+1)%3;}
   /* now and then a falling star (more often in the starlit sky) */
   function falling(T,B){if(still||rest){star.on=false;return null;}
     var E=WD.elven;if(!star.next)star.next=T+(H.firstStar>0?H.firstStar:(E?40:9)+Math.random()*(E?40:12));
-    if(!star.on&&T>=star.next){var hx=Math.atan(ASP*TANY),lo=WD.HF+0.035,hi=pitch+Math.atan(TANY)-0.03;
+    if(!star.on&&T>=star.next){var hx=Math.atan(ASP*TANY),lo=(WD.topMax||WD.HF)+0.035,hi=pitch+Math.atan(TANY)-0.03;
       var s=Math.random()<0.5?-1:1,ang=0.35+0.45*Math.random(),len=0.07+0.06*Math.random(),dr=Math.sin(ang)*len;
       /* the whole path stays above the highest ridge: a falling star never crosses the hills or the water */
       if(dr>hi-lo-0.01){len*=Math.max(0.25,(hi-lo-0.01)/dr);dr=Math.sin(ang)*len;}
@@ -728,7 +881,7 @@ function Scene(root,stage,H){
     return [dirOf(star.a0+(star.a1-star.a0)*e,star.e0+(star.e1-star.e0)*e),dirOf(star.a0+(star.a1-star.a0)*g,star.e0+(star.e1-star.e0)*g),Math.pow(Math.sin(Math.PI*f),0.8)];}
   function draw(){if(!ok||!gl||!PM)return;var t=now(),c0=t;
     var st=still,T=st?7.0:(t-t0)/1000;clock=T;b=breathNow();var k=(b-0.72)/0.28;
-    if(dirty){dirty=false;setWorld();colours();upload();}
+    if(dirty){dirty=false;setWorld();colours();upload();if(OV)OV.force=true;}
     if(!pal)return;prepare();
     /* at the turn of each breath, out: a ring spreads from under the lantern */
     if(!st&&!rest){var ph=(((t-bt0)/1000)%BREATH+BREATH)%BREATH;if(lastPhase<BREATH_IN&&ph>=BREATH_IN)ring(T);lastPhase=ph;}
@@ -744,6 +897,11 @@ function Scene(root,stage,H){
     gl.viewport(0,0,cv.width,cv.height);
     gl.useProgram(PM);gl.disable(gl.BLEND);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,TX.n);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,TX.r);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,TX.s);
+    gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,TX.l||TX.z);gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,TX.m||TX.z);gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,TX.g||TX.z);
+    /* the rendered land: where it lies (uLd), the top of its glow, whether the sharp drawing shows it, how far it has come in */
+    var lf=landFade(t),LM=TX.l&&lf>0?LD.meta:null;
+    if(LM){gl.uniform4f(UM.uLd,LM.az[0]*DEG,LM.az[1]*DEG,LM.el[0]*DEG,LM.el[1]*DEG);gl.uniform4f(UM.uLe,LM.glow.el[0]*DEG,ovOn()?1:0,MIST_LAND,lf);}
+    else{gl.uniform4f(UM.uLd,10,11,0,0);gl.uniform4f(UM.uLe,0,0,1,0);}
     gl.uniform2f(UM.uRes,cv.width,cv.height);gl.uniform4f(UM.uA,ASP,TANY,N,k);gl.uniform4f(UM.uB,st?1:0,E?1:0,2*TANY/cv.height,fl);gl.uniform4f(UM.uC,D,0,0,0);
     gl.uniform3f(UM.uCam,cp[0],cp[1],cp[2]);
     var cm=F32.cm;cm[0]=B.R[0];cm[1]=B.R[1];cm[2]=B.R[2];cm[3]=B.U[0];cm[4]=B.U[1];cm[5]=B.U[2];cm[6]=-B.F[0];cm[7]=-B.F[1];cm[8]=-B.F[2];gl.uniformMatrix3fv(UM.uCM,false,cm);
@@ -769,6 +927,8 @@ function Scene(root,stage,H){
       gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ibo);
       for(i=0;i<4;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,4,gl.FLOAT,false,64,i*16);}
       gl.drawElements(gl.TRIANGLES,nIdx,gl.UNSIGNED_SHORT,0);gl.disable(gl.BLEND);}
+    /* the land, sharp, over the band of the screen it is in */
+    if(LM)ovDraw(N,k,lf,T,E,cp,ly,R0,t);
     frames++;drawnAt=t;cpuMs=now()-c0;}
   /* without the graphics chip: the painted scene, and the lantern breathing by the same clock */
   function paintOrb(){if(orb)orb.style.setProperty("--qsc-b",(0.78+0.22*(breathNow()-0.72)/0.28).toFixed(4));}
@@ -799,6 +959,8 @@ function Scene(root,stage,H){
   function onResize(){if(rz)return;rz=setTimeout(function(){rz=0;measure();once();},80);}
   function start(isStill,isNight){clearTimeout(relT);relT=0;still=!!isStill;night=!!isNight;t0=now();bt0=t0;lastIn=t0;dirty=true;rest=false;setRest(false);
     lastPhase=0;rings=[[0,0,-99,0],[0,0,-99,0],[0,0,-99,0]];ri=0;q=1;lateN=0;lastDraw=0;star={on:false,next:0};
+    /* a land already loaded is there from the first moment (the screen itself fades in) */
+    if(LD&&LD.ready)LD.at=-1e9;
     setWorld();ok=init();root.setAttribute("data-qsc-gl",ok?"1":"0");measure();
     EV.forEach(function(k){window.addEventListener(k,input,{capture:true,passive:true});});
     document.addEventListener("visibilitychange",vis);window.addEventListener("resize",onResize);window.addEventListener("focus",kick);
@@ -815,7 +977,9 @@ function Scene(root,stage,H){
     state:function(){return {gl:ok,world:world,breathing:!!(run&&!still&&!rest),resting:rest,still:still,frames:frames,breath:+breathNow().toFixed(4),q:q,fps:fps(),
       budget:budget(),drawnAt:drawnAt,canvas:cv?[cv.width,cv.height]:null,rings:rings.map(function(r){return r[2];}),clock:clock,cpuMs:cpuMs,released:released,
       orb:{x:orbX,y:orbY,z:orbZ,r:orbR},moon:moon.slice(),layout:{hy:lay.hy,oy:lay.oy,r:lay.or,w:W0,h:H0},restAfter:REST_AFTER,releaseAfter:RELEASE_AFTER,
-      sprites:nIdx/6,falling:!!star.on,starPath:star.on?[star.e0,star.e1,star.lo]:null,err:window.__qscErr||null};},
+      sprites:nIdx/6,falling:!!star.on,starPath:star.on?[star.e0,star.e1,star.lo]:null,err:window.__qscErr||null,
+      land:LD?{ready:LD.ready,failed:LD.failed,fade:landFade(now()),small:!!TX.l}:null,
+      overlay:OV?{ok:!!OV.ok,top:OV.top,h:OV.h,size:OV.cv?[OV.cv.width,OV.cv.height]:null,frames:OV.n||0}:null};},
     restNow:function(){if(still)return;rest=true;settleFrom=now()-2700;settleB=breathNow();setRest(true);try{H.breathChanged&&H.breathChanged();}catch(e){}},
     wake:function(){input();},release:release};}
 
@@ -873,6 +1037,7 @@ function create(H){H=H||{};
     makeScene(stage);
     return root;}
   function makeScene(stage){scene=Scene(root,stage,{restAfter:H.restAfter,releaseAfter:H.releaseAfter,software:H.software,firstStar:H.firstStar,
+    land:function(w){try{return typeof H.land==="function"?H.land(w):(H.land||null);}catch(e){return null;}},
     restChanged:function(){words2();},breathChanged:function(){if(snd)snd.replan();},star:function(){if(snd&&soundOn)snd.star();}});}
   function findParts(){big=root.querySelector(".qsc-big");small=root.querySelector(".qsc-small");back=root.querySelector(".qsc-back");cap=root.querySelector(".qsc-cap");
     catchKey=cap?cap.querySelector(".qsc-key"):null;soundKey=root.querySelector(".qsc-sound");

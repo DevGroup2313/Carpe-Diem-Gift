@@ -1,14 +1,24 @@
 """Writes preview.html: the Quiet Screen (version 3) alone, in any app's colours, to look at and to test.
-usage: make_preview.py OUT.html
+usage: make_preview.py OUT.html [starlit=PREFIX] [elven=PREFIX]
+(PREFIX: a rendered land, as blender/land_export.py writes it: PREFIX_land.jpg and the others, put in the page as data:
+addresses, as an app of one file carries them; given for a night, that night shows it, unless ?noland is in the address.)
 Open OUT.html#carpe (or #forge, #phaistos, #clavisWisteria, #clavisTan, #clavisAubergine, #clavisBlack; nothing for Ingenium's own),
 with ?night, ?still or ?nogl in the address to see it by night, held still, or without the graphics chip; ?rest=3000 has the
 light settle after three seconds with nothing touched; ?release=2000 gives the graphics chip's memory back two seconds after it
 closes; ?world=elven (or starlit) shows the other night than the app's own; ?star=5 brings the first falling star after five seconds. The page lets the screen use the browser's own
 software drawing (the apps never do), so that it can be tested on a machine without a graphics chip."""
-import os, sys
+import os, sys, json, base64
 HERE = os.path.dirname(os.path.abspath(__file__))
 mod = open(os.path.join(HERE, "quiet_screen.html"), encoding="utf-8").read()
 pal = open(os.path.join(HERE, "palettes.js"), encoding="utf-8").read()
+def data(path, kind):
+    return "data:" + kind + ";base64," + base64.b64encode(open(path, "rb").read()).decode("ascii")
+lands = {}
+for a in sys.argv[2:]:
+    w, pre = a.split("=", 1)
+    lands[w] = dict(land=data(pre + "_land.jpg", "image/jpeg"), lights=data(pre + "_lights.jpg", "image/jpeg"),
+                    mask=data(pre + "_mask.png", "image/png"), glow=data(pre + "_glow.jpg", "image/jpeg"),
+                    meta=json.load(open(pre + ".json", encoding="utf-8")))
 page = """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quiet screen, version 3</title>
@@ -30,8 +40,10 @@ if(/^clavis/.test(app))look={day:QSC_LOOKS[app],night:QSC_LOOKS[app]};
 else if(QSC_LOOKS[app])look=QSC_LOOKS[app];
 var world=wq?wq[1]:(QSC_WORLDS[app]||"starlit");
 var thoughts={open:function(){},isOpen:function(){return false;}};
+var LANDS=""" + json.dumps(lands, separators=(",", ":")) + """,noland=/[?&]noland/.test(Q);
 window.QS=QuietScreen.create({id:"qp",look:look,world:world,night:function(){return night;},still:function(){return still;},tc:function(){return thoughts;},
-  restAfter:rest?+rest[1]:0,releaseAfter:rel?+rel[1]:0,firstStar:fq?+fq[1]:0,software:true});
+  restAfter:rest?+rest[1]:0,releaseAfter:rel?+rel[1]:0,firstStar:fq?+fq[1]:0,software:true,
+  land:function(w){return noland?null:(LANDS[w]||null);}});
 window.setNight=function(n){night=!!n;QS.dress();};window.setStill=function(s){still=!!s;QS.dress();};
 QS.open();
 })();

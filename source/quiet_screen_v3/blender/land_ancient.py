@@ -359,7 +359,7 @@ def alexandria():
 
     terrain(land_h, R.ground('land', (0.19, 0.17, 0.135), soil=('dry_ground_01',), sand=('coast_sand_01',), sand_col=(0.26, 0.23, 0.18),
                              sand_to=3.0, grass=('aerial_grass_rock',), grass_col=(0.08, 0.085, 0.05), grass_share=0.25, rock=('rock_face',),
-                             rock_col=(0.30, 0.27, 0.22), relief=(4.0, 0.30)),
+                             rock_col=(0.30, 0.27, 0.22), rock_scale=24.0, rock_var=(28.0, 0.35, 0.30), relief=(4.0, 0.30)),
             far, R.ground('dunes', (0.36, 0.32, 0.25), soil=('coast_sand_01',), rock=None, relief=(40.0, 0.25)))
     gz = gzf(land_h)
     MATS = R.materials('alex_')
@@ -376,18 +376,22 @@ def alexandria():
     # the lighthouse: great blocks of limestone, their courses showing
     Ph = R.Builder(seed=SEED + 6, kind=R.STONE, col=(0.60, 0.56, 0.49))
     MATS_P = R.materials('alexp_', stone=('large_sandstone_blocks_01', 'white_sandstone_blocks_02'), stone_detail=1.0, stone_patch=0.16)
-    # the houses: limestone and old whitewash, cream, ochre, tan, pale pink, grey; some of bare dressed stone, some of
-    # mud brick (weathered: no wall is new)
-    WALLS = ((0.62, 0.60, 0.55), (0.60, 0.55, 0.46), (0.56, 0.47, 0.34), (0.50, 0.40, 0.30), (0.58, 0.49, 0.43), (0.48, 0.47, 0.44),
-             (0.64, 0.62, 0.58), (0.44, 0.36, 0.28))
+    # the houses (imagined): most of painted plaster, in lime and the warm earths (cream, ochre, straw, peach, terracotta,
+    # rose), a few in blue or green; some of bare dressed stone, a few of mud brick (weathered: no wall is new)
+    PAINT = dict(lime=4, cream=4, ivory=2, ochre=3, straw=2, peach=2, apricot=2, salmon=2, terracotta=2, sienna=1, rose=2, coral=1,
+                 sky=1.0, sage=0.8, teal=0.5)
 
     def paint(B, x, y, z):
         k = rnd.random()
-        B.cur['kind'] = R.STONE if k < 0.10 else (R.MUD if k < 0.20 else R.PLASTER)
-        c = WALLS[rnd.randrange(len(WALLS))]
+        if k < 0.10:
+            B.cur['kind'], c = R.STONE, R.paint(rnd, dict(sand=2, ivory=1, lime=1), fade=0.3)
+        elif k < 0.16:
+            B.cur['kind'], c = R.MUD, R.paint(rnd, dict(sand=1, ochre=1, sienna=1), fade=0.4)
+        else:
+            B.cur['kind'], c = R.PLASTER, R.paint(rnd, PAINT)
         j = rnd.uniform(0.86, 1.08)
-        B.cur['col'] = (c[0] * j, c[1] * j, c[2] * j)
-        B.cur['rcol'] = (0.38 * j, 0.34 * j, 0.28 * j)
+        B.cur['col'] = c
+        B.cur['rcol'] = (0.42 * j, 0.36 * j, 0.27 * j)
     res = Reserve()
     # the lighthouse turned a corner to the eye, its fire, and torches round its foot
     z = gz(*PH)
@@ -632,10 +636,10 @@ def thebes():
 
     # the fields green by the river, the desert's sand beyond them (the point attribute sand), the pale cliffs in layers
     m_land = R.ground('land', (0.040, 0.044, 0.030), soil=('dry_ground_01',), grass=('aerial_grass_rock',), grass_col=(0.034, 0.048, 0.026),
-                      grass_share=0.7, rock=('rock_face', 'cliff_side'), rock_col=(0.40, 0.35, 0.27), strata=(11.0, 0.22),
+                      grass_share=0.7, rock=('rock_face',), rock_col=(0.40, 0.35, 0.27), rock_scale=24.0, rock_var=(28.0, 0.35, 0.30), strata=(11.0, 0.22),
                       blend=('sand', (0.33, 0.29, 0.22), ('coast_sand_01',)), relief=(5.0, 0.30))
     terrain(near_h, m_land, far, R.ground('farhills', (0.20, 0.18, 0.15), soil=('coast_sand_01',), rock=('rock_face',), rock_col=(0.24, 0.21, 0.17),
-                                          relief=(40.0, 0.30)), r1=3200.0, nr=420, attrs={'sand': sand})
+                                          rock_scale=40.0, rock_var=(260.0, 0.35, 0.25), relief=(40.0, 0.30)), r1=3200.0, nr=420, attrs={'sand': sand})
     s_rows = np.concatenate([np.arange(S_LINE, -130.0, 10.0), np.arange(-130.0, 60.0, 0.5), np.arange(60.0, 1700.0, 8.0)])
     line_terrain('cliffs', 1600, cliff_r, s_rows, land_h, m_land, attrs={'sand': sand})
     gz = gzf(land_h)
@@ -645,15 +649,19 @@ def thebes():
     H = R.Builder(seed=SEED + 12, kind=R.MUD, col=(0.26, 0.21, 0.16), open_style=HOUSE, lamps=LA)
     H.cur.update(roof=R.ROOF, rcol=(0.24, 0.20, 0.15), awning=0.18, jars=0.22)
     S = R.Builder(seed=SEED + 13, kind=R.WOOD, col=(0.20, 0.14, 0.09))
-    MUDS = ((0.26, 0.21, 0.16), (0.30, 0.25, 0.19), (0.23, 0.19, 0.15), (0.33, 0.27, 0.20), (0.50, 0.47, 0.41))
+    # the houses (imagined): mud brick, warm brown and tan; more than half plastered over, whitewashed or painted in the
+    # earths, a few with a band of blue or green
+    PAINT = dict(lime=4, cream=3, ivory=2, sand=3, ochre=3, straw=2, apricot=1, terracotta=2, sienna=1, turquoise=0.8, sky=0.6, sage=0.6)
 
     def paint(B, x, y, z):
-        # mud brick, a few houses whitewashed
-        c = MUDS[rnd.randrange(len(MUDS))]
         j = rnd.uniform(0.85, 1.10)
-        B.cur['kind'] = R.PLASTER if c[0] > 0.4 else R.MUD
-        B.cur['col'] = (c[0] * j, c[1] * j, c[2] * j)
-        B.cur['rcol'] = (0.24 * j, 0.20 * j, 0.15 * j)
+        if rnd.random() < 0.40:
+            B.cur['kind'], c = R.MUD, R.paint(rnd, dict(sand=2, ochre=1, sienna=1, terracotta=1), fade=0.15, jitter=0.12)
+            c = tuple(x * 0.62 for x in c)
+        else:
+            B.cur['kind'], c = R.PLASTER, R.paint(rnd, PAINT)
+        B.cur['col'] = c
+        B.cur['rcol'] = (0.30 * j, 0.24 * j, 0.17 * j)
     res = Reserve()
     # two temples at the desert's edge: a pylon, a court with colonnades and obelisks, a second pylon, a hall of columns,
     # the sanctuary; each turned a little to the moon
@@ -810,13 +818,19 @@ def babylon():
     Bl = R.Builder(seed=SEED + 22, kind=R.GLAZE, col=(0.06, 0.15, 0.40))
     H = R.Builder(seed=SEED + 23, kind=R.MUD, col=(0.42, 0.34, 0.25), open_style=HOUSE, lamps=LA)
     H.cur.update(roof=R.ROOF, rcol=(0.32, 0.26, 0.19), awning=0.12, jars=0.15)
-    BRICKS = ((0.42, 0.34, 0.25), (0.48, 0.39, 0.28), (0.38, 0.31, 0.23), (0.45, 0.37, 0.28), (0.34, 0.27, 0.20))
+    # the houses (imagined): mud brick, warm tan and honey; half plastered over, in lime, cream and the earths, a few
+    # with the city's blue
+    PAINT = dict(lime=3, cream=3, sand=3, ivory=1, ochre=3, straw=2, apricot=2, peach=1, terracotta=2, sienna=1, cobalt=0.5, turquoise=0.6)
 
     def paint(B, x, y, z):
-        c = BRICKS[rnd.randrange(len(BRICKS))]
         j = rnd.uniform(0.85, 1.08)
-        B.cur['col'] = (c[0] * j, c[1] * j, c[2] * j)
-        B.cur['rcol'] = (0.32 * j, 0.26 * j, 0.19 * j)
+        if rnd.random() < 0.50:
+            B.cur['kind'], c = R.MUD, R.paint(rnd, dict(sand=2, ochre=2, straw=1, sienna=1), fade=0.15, jitter=0.12)
+            c = tuple(x * 0.72 for x in c)
+        else:
+            B.cur['kind'], c = R.PLASTER, R.paint(rnd, PAINT)
+        B.cur['col'] = c
+        B.cur['rcol'] = (0.36 * j, 0.29 * j, 0.20 * j)
     TR = R.Plants(sc)
     P = R.Palms(sc, seed=SEED + 24)
     res = Reserve()
@@ -982,7 +996,7 @@ def tenochtitlan():
     terrain(land_h, R.ground('land', (0.08, 0.075, 0.065), soil=('dry_ground_01',), grass=('aerial_grass_rock',), grass_col=(0.04, 0.05, 0.03),
                              grass_share=0.3, rock=None, relief=(5.0, 0.30)), far,
             R.ground('volcano', (0.05, 0.05, 0.055), soil=('dry_ground_01',), rock=('rock_face', 'cliff_side'), rock_col=(0.09, 0.09, 0.095),
-                     rock_scale=40.0, snow_from=2200.0, macro=0.35, relief=(120.0, 0.35)),
+                     rock_scale=40.0, rock_var=(300.0, 0.35, 0.25), snow_from=2200.0, macro=0.35, relief=(120.0, 0.35)),
             r1=4500.0, far_r=(9000.0, 60000.0))
     gz = gzf(land_h)
     report('long volcano', *polar(-0.18, 30000.0), 2950.0 - curve(30000.0) - 20.0)
@@ -996,13 +1010,13 @@ def tenochtitlan():
     H = R.Builder(seed=SEED + 34, kind=R.PLASTER, col=(0.62, 0.60, 0.54), open_style=HOUSE, lamps=LA)
     H.cur.update(roof=R.ROOF, rcol=(0.48, 0.44, 0.38), awning=0.10, jars=0.12)
     S = R.Builder(seed=SEED + 35, kind=R.WOOD, col=(0.20, 0.14, 0.09))
-    WHITES = ((0.62, 0.60, 0.54), (0.56, 0.52, 0.45), (0.66, 0.64, 0.60), (0.50, 0.46, 0.40), (0.58, 0.50, 0.42))
+    # the houses (imagined): lime plaster, many white or cream, the rest painted red, ochre, yellow, turquoise and blue
+    PAINT = dict(lime=5, cream=3, ivory=2, oxblood=2, terracotta=2, rust=1, ochre=2, saffron=1.5, straw=1, turquoise=1.5, sky=1, cobalt=0.8)
 
     def paint(B, x, y, z):
-        c = WHITES[rnd.randrange(len(WHITES))]
         j = rnd.uniform(0.82, 1.06)
-        B.cur['col'] = (c[0] * j, c[1] * j, c[2] * j)
-        B.cur['rcol'] = (0.46 * j, 0.42 * j, 0.36 * j)
+        B.cur['col'] = R.paint(rnd, PAINT, fade=0.18)
+        B.cur['rcol'] = (0.50 * j, 0.44 * j, 0.35 * j)
     TR = R.Plants(sc)
     res = Reserve()
     # the great pyramid, turned to the moon: four stages, a double stair on its face, two shrines on top, fires before them
@@ -1126,7 +1140,7 @@ def angkor():
     terrain(land_h, R.ground('land', (0.05, 0.05, 0.04), soil=('dry_ground_01',), grass=('aerial_grass_rock',), grass_col=(0.035, 0.05, 0.028),
                              grass_share=0.8, rock=None, relief=(5.0, 0.30)),
             far, R.ground('farland', (0.05, 0.055, 0.045), soil=('dry_ground_01',), grass=('aerial_grass_rock',), grass_col=(0.035, 0.045, 0.03),
-                          grass_share=0.6, rock=('rock_face',), rock_col=(0.10, 0.10, 0.09), rock_scale=40.0, relief=(120.0, 0.30)),
+                          grass_share=0.6, rock=('rock_face',), rock_col=(0.10, 0.10, 0.09), rock_scale=40.0, rock_var=(300.0, 0.35, 0.25), relief=(120.0, 0.30)),
             r0=200.0, r1=6000.0)
     gz = gzf(land_h)
     # grey sandstone (the temple), red-brown laterite (the outer wall)
@@ -1270,9 +1284,9 @@ def minoan():
         return np.maximum(np.maximum(ida, ida2), np.maximum(east, rng_)) - curve(r) - 20.0
 
     terrain(land_h, R.ground('land', (0.045, 0.048, 0.038), soil=('dry_ground_01',), grass=('aerial_grass_rock',), grass_col=(0.04, 0.05, 0.03),
-                             grass_share=0.5, rock=('rock_face', 'cliff_side'), rock_col=(0.16, 0.15, 0.13), relief=(5.0, 0.30)), far,
+                             grass_share=0.5, rock=('rock_face',), rock_col=(0.16, 0.15, 0.13), rock_scale=24.0, rock_var=(28.0, 0.35, 0.30), relief=(5.0, 0.30)), far,
             R.ground('ida', (0.05, 0.05, 0.055), soil=('dry_ground_01',), rock=('rock_face', 'cliff_side'), rock_col=(0.10, 0.10, 0.105),
-                     rock_scale=40.0, snow_from=1650.0, macro=0.35, relief=(120.0, 0.35)), r1=6500.0,
+                     rock_scale=40.0, rock_var=(300.0, 0.35, 0.25), snow_from=1650.0, macro=0.35, relief=(120.0, 0.35)), r1=6500.0,
             far_r=(6000.0, 60000.0))
     gz = gzf(land_h)
     report('mountain', *polar(-0.20, 19000.0), 2456.0 - curve(19000.0) - 20.0)
@@ -1287,14 +1301,18 @@ def minoan():
     H = R.Builder(seed=SEED + 54, kind=R.PLASTER, col=(0.56, 0.52, 0.45), open_style=HOUSE, lamps=LA)
     H.cur.update(roof=R.ROOF, rcol=(0.44, 0.40, 0.34), awning=0.10, jars=0.18)
     S = R.Builder(seed=SEED + 55, kind=R.WOOD, col=(0.20, 0.14, 0.09))
-    TONES = ((0.56, 0.52, 0.45), (0.50, 0.45, 0.38), (0.60, 0.57, 0.51), (0.46, 0.42, 0.36), (0.52, 0.44, 0.36))
+    # the houses (imagined): plaster painted in red ochre, yellow ochre, lime and cream, some blue; a few of bare stone
+    PAINT = dict(lime=3, cream=3, ivory=1, oxblood=2.5, terracotta=2, rust=1, ochre=3, saffron=1.5, straw=1.5, peach=1, sky=1.2,
+                 cobalt=0.8, turquoise=0.6)
 
     def paint(B, x, y, z):
-        c = TONES[rnd.randrange(len(TONES))]
         j = rnd.uniform(0.84, 1.06)
-        B.cur['kind'] = R.STONE if rnd.random() < 0.25 else R.PLASTER
-        B.cur['col'] = (c[0] * j, c[1] * j, c[2] * j)
-        B.cur['rcol'] = (0.44 * j, 0.40 * j, 0.34 * j)
+        if rnd.random() < 0.15:
+            B.cur['kind'], c = R.STONE, R.paint(rnd, dict(sand=2, ivory=1, lime=1), fade=0.3)
+        else:
+            B.cur['kind'], c = R.PLASTER, R.paint(rnd, PAINT)
+        B.cur['col'] = c
+        B.cur['rcol'] = (0.46 * j, 0.40 * j, 0.32 * j)
     TR = R.Plants(sc)
     res = Reserve()
     yaw = -0.02 + 0.42
@@ -1392,7 +1410,7 @@ if MODE == 'check':
     sys.exit(0)
 print('render', flush=True)
 ch = (R.render_all if info.get('real') else L.render_all)(sc, OUT, moon, bg, info.get('world_strength', 1.0), LA, SPP)
-json.dump(dict(scene=SCENE, haze_km=info.get('haze', 9.0)), open(os.path.join(OUT, 'info.json'), 'w'))
+json.dump(dict(scene=SCENE, haze_km=info.get('haze', 9.0), moon_colour=(0.76, 0.82, 1.0)), open(os.path.join(OUT, 'info.json'), 'w'))
 if not L.CROP:
     lights = L.halos(ch)
     prefix = os.path.join(OUT, 'land_' + SCENE)

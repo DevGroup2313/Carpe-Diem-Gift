@@ -45,6 +45,34 @@ LAMPS = ((1.0, 0.50, 0.18), (1.0, 0.40, 0.12), (1.0, 0.60, 0.28))
 SPILL = []        # value nodes: the openings' lamplight on what is round them (on in the render of the lamps' light only)
 
 
+def srgb(r, g, b):
+    """a colour as the eye sees it on a screen (sRGB, 0 to 1), as the renderer takes it (linear)"""
+    return tuple(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in (r, g, b))
+
+
+# the colours of painted and lime-washed walls in old towns of the south: lime, the earths (ochres, siennas, red
+# ochre), and a little blue and green (as seen in daylight; the scans add the grain and the stains)
+PAINTS = dict(
+    lime=srgb(0.90, 0.88, 0.82), cream=srgb(0.91, 0.83, 0.64), ivory=srgb(0.88, 0.84, 0.72), sand=srgb(0.84, 0.74, 0.56),
+    ochre=srgb(0.86, 0.62, 0.28), saffron=srgb(0.92, 0.70, 0.26), mustard=srgb(0.80, 0.64, 0.24), straw=srgb(0.92, 0.80, 0.46),
+    peach=srgb(0.93, 0.68, 0.50), apricot=srgb(0.92, 0.58, 0.34), coral=srgb(0.88, 0.48, 0.38), salmon=srgb(0.91, 0.60, 0.50),
+    terracotta=srgb(0.76, 0.40, 0.25), sienna=srgb(0.68, 0.34, 0.20), oxblood=srgb(0.58, 0.22, 0.18), rust=srgb(0.72, 0.36, 0.22),
+    rose=srgb(0.88, 0.56, 0.58), pink=srgb(0.93, 0.68, 0.68), raspberry=srgb(0.76, 0.34, 0.42),
+    sky=srgb(0.58, 0.72, 0.82), cobalt=srgb(0.30, 0.46, 0.72), teal=srgb(0.30, 0.60, 0.60), turquoise=srgb(0.40, 0.70, 0.70),
+    sage=srgb(0.62, 0.70, 0.52), olive=srgb(0.58, 0.60, 0.38), lilac=srgb(0.74, 0.64, 0.82), violet=srgb(0.56, 0.44, 0.70))
+
+
+def paint(rnd, weights, fade=0.22, jitter=0.08):
+    """a wall's colour: one of the paints in weights ({name: how often}), each wall a little different, and weathered (the
+    paint faded towards lime, by up to fade)"""
+    names = list(weights)
+    c = PAINTS[rnd.choices(names, [weights[n] for n in names])[0]]
+    k = 1.0 + rnd.uniform(-jitter, jitter)
+    f = rnd.uniform(0.0, fade)
+    w = PAINTS['lime']
+    return tuple(min(1.0, (a * (1.0 - f) + b * f) * k * rnd.uniform(0.97, 1.03)) for a, b in zip(c, w))
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # the scans
 _img = {}
@@ -719,12 +747,15 @@ def install():
 # the ground
 def ground(name, soil_col, soil=('dry_ground_01',), rock=('rock_face', 'cliff_side'), rock_col=(0.30, 0.26, 0.21), sand=None,
            sand_col=(0.42, 0.37, 0.29), sand_to=2.5, grass=None, grass_col=(0.10, 0.11, 0.06), grass_share=0.35, slope=(0.62, 0.86),
-           rock_scale=10.0, strata=None, snow_from=None, snow_col=(0.62, 0.65, 0.72), macro=0.28, blend=None, relief=None):
+           rock_scale=10.0, strata=None, snow_from=None, snow_col=(0.62, 0.65, 0.72), macro=0.28, blend=None, relief=None,
+           rock_var=None):
     """bare ground of soil_col with the soil scan's detail at two sizes (so it does not repeat), broad patches of lighter
     and darker earth (macro), sand below sand_to metres, grass in patches (grass_share of the land), rock on the steep
     faces (rock_scale: the rock scan made that many times larger, which reads as a cliff), in layers if strata=(metres,
     depth); snow above snow_from where it can lie; blend=(attribute, colour[, scans]) to change the soil where the land
-    says; relief=(metres, strength): bumps too small for the land's mesh"""
+    says; relief=(metres, strength): bumps too small for the land's mesh; rock_var=(metres, patches, streaks): the rock's
+    own variety, larger than any scan (so a great face never shows a scan's repeat): patches lighter and darker, that
+    many metres across, and dark streaks down the faces where water runs"""
     m = L.new_mat(name)
     N = L.Nodes(m)
     geo = N.n('ShaderNodeNewGeometry')
@@ -759,6 +790,13 @@ def ground(name, soil_col, soil=('dry_ground_01',), rock=('rock_face', 'cliff_si
         rd2, _, rh2 = scans(N, rock[:1], None, None, 0.0, box_vec=Pp, scale=rock_scale * 0.12)
         rdet = cmul(N, rd, cmix(N, 0.5, (1.0, 1.0, 1.0), rd2))
         rc = cmul(N, rdet, tuple(rock_col[:3]))
+        if rock_var is not None:
+            pv = N.n('ShaderNodeTexNoise', Pp, None, 1.0 / rock_var[0], 5.0, 0.62).outputs['Factor']
+            pf = N.math('ADD', 1.0, N.math('MULTIPLY', N.math('SUBTRACT', pv, 0.5), 2.0 * rock_var[1]))
+            sv = N.vmath('MULTIPLY', Pp, (1.0 / 5.0, 1.0 / 5.0, 1.0 / 80.0))
+            sk = N.n('ShaderNodeTexNoise', sv, None, 1.0, 3.0, 0.5).outputs['Factor']
+            sf = N.math('SUBTRACT', 1.0, N.math('MULTIPLY', smoothstep(N, sk, 0.56, 0.74), rock_var[2]))
+            rc = cscale(N, rc, N.math('MULTIPLY', pf, sf))
         if strata is not None:
             wob = N.n('ShaderNodeTexNoise', Pp, None, 0.01, 3.0, 0.5).outputs['Factor']
             zz = N.math('ADD', Z, N.math('MULTIPLY', wob, strata[0] * 1.5))

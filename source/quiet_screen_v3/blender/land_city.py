@@ -75,6 +75,28 @@ def cliff_mask(th):
     return L.smooth(CLIFF[0] - 0.035, CLIFF[0], th) * (1.0 - L.smooth(CLIFF[1], CLIFF[1] + 0.035, th))
 
 
+# the cliff's sheer part rises in tiers: (its height, how far back its foot is from the cliff's line), in metres
+CLIFF_TIERS = ((52.0, -16.0), (40.0, -9.0), (50.0, -2.0), (44.0, 5.0), (34.0, 12.0))
+
+
+def cliff_face(th, r, fr):
+    """the cliff's sheer part (its height over the shelf at its foot): tier over tier, each a sheer rise and then a narrow
+    ledge, the foot of each ribbed and fissured along the face (buttresses, gullies), so that no part of it is one plane"""
+    shp = np.shape(r)
+    th, r, fr = (np.broadcast_to(np.asarray(a, np.float64), shp).ravel() for a in (th, r, fr))
+    out = np.zeros(r.shape)
+    sel = np.nonzero(cliff_mask(th) > 0.0)[0]
+    if len(sel):
+        t, rr, f = th[sel], r[sel], fr[sel]
+        face = np.zeros(len(sel))
+        for k, (hk, ok) in enumerate(CLIFF_TIERS):
+            rib = 7.0 * (nz.ridged(t * 52.0 + 4.7 * k, 0.37 * k + 0.2, 4) - 0.3) + 3.0 * (nz2.fbm(t * 190.0 + 1.9 * k, 1.3, 3) - 0.5)
+            hj = hk * (0.80 + 0.40 * nz2.fbm(t * 23.0 + 2.3 * k, 0.8, 2))
+            face += hj * L.smooth(f + ok + rib - 1.6, f + ok + rib + 1.6, rr)
+        out[sel] = face
+    return out.reshape(shp)
+
+
 def land_h(X, Y):
     th, r = L.bearing_dist(X, Y)
     u = r - shore_r(th)
@@ -84,9 +106,10 @@ def land_h(X, Y):
     # the mountains that ring the city: the high one on the left, with its cliff; a long ridge on the right
     left = (480.0 * g(th, -0.36, 0.12) ** 0.6 + 235.0 * g(th, -0.22, 0.10) + 205.0 * g(th, -0.50, 0.10)) * L.smooth(1350.0, 2900.0, r) ** 0.9
     cm = cliff_mask(th)
-    # the cliff: its foot a shelf, then a sheer face (its line not quite straight), and over its top the mountain again
+    # the cliff: its foot a shelf, then a sheer face in tiers (its line not quite straight), and over its top the
+    # mountain again
     fr = CLIFF_R + 16.0 * (nz2.fbm(th * 40.0 + 3.0, 0.5, 3) - 0.5)
-    cliff = 140.0 * L.smooth(1450.0, fr - 50.0, r) + 220.0 * L.smooth(fr - 16.0, fr + 16.0, r)
+    cliff = 140.0 * L.smooth(1450.0, fr - 50.0, r) + cliff_face(th, r, fr)
     above = L.smooth(fr + 10.0, fr + 140.0, r)
     cliff = cliff * (1.0 - above) + np.maximum(cliff, left + 120.0 * L.smooth(fr, fr + 900.0, r)) * above
     left = left * (1.0 - cm) + cliff * cm
@@ -114,9 +137,11 @@ def mount_h(X, Y):
     side = 0.40 + 0.60 * L.smooth(0.05, 0.56, np.abs(th - 0.02))
     rg = nz.ridged(X / 2600.0 + 3.1, Y / 2600.0 + 1.7, 7)
     gul = nz2.ridged(X / 650.0 + 9.0, Y / 650.0 + 4.0, 4)
+    # the high peaks: massifs of ridges and gullies, not domes
     peaks = (1100.0 * g(th, -0.55, 0.08) * np.exp(-((r - 11500.0) / 2200.0) ** 2)
              + 1200.0 * g(th, 0.60, 0.08) * np.exp(-((r - 12500.0) / 2400.0) ** 2)
              + 800.0 * g(th, 0.10, 0.05) * np.exp(-((r - 15500.0) / 2500.0) ** 2))
+    peaks = peaks * (0.50 + 1.0 * nz2.ridged(X / 1700.0 + 7.7, Y / 1700.0 + 2.2, 6))
     h = (240.0 + 1450.0 * rg * side + 150.0 * gul * side + peaks) * L.smooth(4200.0, 8000.0, r)
     return h - 30.0
 
@@ -131,7 +156,7 @@ def city_field(X, Y):
     mask = L.smooth(-0.62, -0.48, TJ) * (1.0 - L.smooth(0.54, 0.66, TJ))
     near_river = np.exp(-np.maximum(dxr, 0.0) / 380.0)
     near_bay = np.exp(-np.maximum(U - 30.0, 0.0) / 420.0)
-    dens = np.clip(0.25 + 0.75 * np.maximum(near_river, 0.62 * near_bay), 0.0, 1.0) * np.exp(-np.maximum(Z - 25.0, 0.0) / 95.0) * mask
+    dens = np.clip(0.25 + 0.75 * np.maximum(near_river, 0.62 * near_bay), 0.0, 1.0) * np.exp(-np.maximum(Z - 25.0, 0.0) / 150.0) * mask
     dens *= np.clip(0.50 + 1.1 * (nz2.fbm(X / 260.0, Y / 260.0, 3) - 0.2), 0.0, 1.0)
     dens *= 1.0 - cliff_mask(TH) * L.smooth(1700.0, 1950.0, RR)
     dens *= (Z < 270.0) & (U > 6.0) & (dxr > 3.0)
@@ -146,9 +171,14 @@ def urban(X, Y):
 # ---------- materials: surfaces from photo scans (land_real) ----------
 RAINBOW = [(1.0, 0.42, 0.55), (0.72, 0.46, 1.0), (0.34, 0.84, 0.86), (1.0, 0.80, 0.34), (1.0, 0.54, 0.34), (0.46, 0.64, 1.0),
            (0.96, 0.50, 0.86), (0.56, 0.92, 0.56)]
-WALLS = [(0.50, 0.47, 0.42), (0.58, 0.56, 0.52), (0.52, 0.44, 0.34), (0.55, 0.43, 0.29), (0.42, 0.41, 0.40), (0.54, 0.44, 0.41),
-         (0.47, 0.46, 0.43), (0.60, 0.55, 0.46)]
-ROOFS = [(0.065, 0.070, 0.085), (0.16, 0.085, 0.060), (0.10, 0.10, 0.11), (0.22, 0.11, 0.07), (0.085, 0.080, 0.075)]
+# the houses' walls: painted plaster in the warm colours of an old southern town (lime, cream, the ochres and earths,
+# peach and rose), now and then a blue or a green; in the Rainbow, the brightest paints; roofs of clay tile, some slate
+TOWN = dict(cream=4, ivory=3, sand=3, lime=3, ochre=3, straw=2, peach=3, apricot=2, salmon=2, rose=2, terracotta=2, sienna=1,
+            coral=1, sky=1.0, sage=1.0, teal=0.6, lilac=0.5)
+BRIGHT = dict(pink=2, raspberry=1.5, rose=1, lilac=1.5, violet=1, turquoise=1.5, teal=1.5, sky=1, cobalt=1, saffron=1.5, straw=1,
+              coral=1.5, apricot=1, sage=1, mustard=1)
+ROOFS = [LR.srgb(0.62, 0.36, 0.26), LR.srgb(0.58, 0.40, 0.30), LR.srgb(0.52, 0.30, 0.22), LR.srgb(0.66, 0.42, 0.30),
+         LR.srgb(0.56, 0.34, 0.25), LR.srgb(0.34, 0.33, 0.35)]
 
 
 def loggia_mat(name, colour, E=1.3, share=0.62):
@@ -176,10 +206,11 @@ def loggia_mat(name, colour, E=1.3, share=0.62):
 # the ground: soil and grass in the valley, paving where the city is (the point attribute urb), rock on the steep
 # faces, snow up high; the mountains the same, their rock larger, with ribs and gullies too small for their mesh
 M_LAND = LR.ground('land', (0.060, 0.058, 0.050), soil=('dry_ground_01',), grass=('aerial_grass_rock',), grass_col=(0.036, 0.046, 0.030),
-                   grass_share=0.65, rock=('rock_face', 'cliff_side'), rock_col=(0.15, 0.145, 0.14), snow_from=470.0,
-                   blend=('urb', (0.19, 0.18, 0.16), ('large_sandstone_blocks_01',)), relief=(5.0, 0.30))
+                   grass_share=0.65, rock=('rock_face',), rock_col=(0.15, 0.145, 0.14), rock_scale=24.0, rock_var=(28.0, 0.40, 0.35),
+                   snow_from=470.0, blend=('urb', (0.19, 0.18, 0.16), ('large_sandstone_blocks_01',)), relief=(5.0, 0.30))
 M_MOUNT = LR.ground('mount', (0.052, 0.053, 0.058), soil=('dry_ground_01',), grass=('aerial_grass_rock',), grass_col=(0.032, 0.040, 0.030),
-                    grass_share=0.45, rock=('rock_face', 'cliff_side'), rock_col=(0.12, 0.12, 0.125), rock_scale=30.0, snow_from=1050.0,
+                    grass_share=0.45, rock=('rock_face', 'cliff_side'), rock_col=(0.12, 0.12, 0.125), rock_scale=30.0,
+                    rock_var=(300.0, 0.35, 0.25), snow_from=1050.0,
                     macro=0.35, relief=(60.0, 0.35))
 M_LOGGIA = loggia_mat('loggia', (0.50, 0.47, 0.42, 1.0))
 MATS = LR.materials('vel_', stone=('white_sandstone_blocks_02', 'large_sandstone_blocks_01', 'seaworn_sandstone_brick'))
@@ -244,7 +275,15 @@ print('palace floor', Z1, 'ground before the cliff', round(H0), 'face at', R_BAC
 
 # ---------- the land ----------
 print('land', flush=True)
-L.polar_terrain('land', -0.90, 0.90, 1500, 650.0, 6000.0, 520, land_h, M_LAND, rpow=1.6, attrs={'urb': urban})
+# the land's points: closer together near the eye; much closer at the cliff (every half metre through its tiers, and
+# along it every 0.8 m), so that its rises are sheer and its ledges narrow
+TH_D, R_D = (CLIFF[0] - 0.045, CLIFF[1] + 0.045), (CLIFF_R - 45.0, CLIFF_R + 45.0)
+ths = np.linspace(-0.90, 0.90, 1500)
+ths = np.unique(np.concatenate([ths[(ths < TH_D[0]) | (ths > TH_D[1])], np.arange(TH_D[0], TH_D[1], 0.0004)]))
+rs = 650.0 + (6000.0 - 650.0) * np.linspace(0.0, 1.0, 520) ** 1.6
+rs = np.unique(np.concatenate([rs[(rs < R_D[0]) | (rs > R_D[1])], np.arange(R_D[0], R_D[1], 0.5)]))
+print('  land points %d x %d' % (len(ths), len(rs)), flush=True)
+L.polar_terrain('land', 0, 0, 0, 0, 0, 0, land_h, M_LAND, attrs={'urb': urban}, ths=ths, rs=rs)
 L.polar_terrain('mountains', -0.92, 0.92, 1600, 4300.0, 24000.0, 360, mount_h, M_MOUNT, rpow=1.25)
 
 LA = L.Lamps()
@@ -348,7 +387,7 @@ for side in (-1, 1):
         yy += 22.0 * rnd.uniform(0.85, 1.15)
 
 # ---------- the walls of the quays and of the river ----------
-QW = LR.Builder(seed=44, kind=LR.STONE, col=(0.34, 0.32, 0.29))
+QW = LR.Builder(seed=44, kind=LR.STONE, col=(0.40, 0.33, 0.25))
 ths = np.linspace(-0.62, 0.68, 900)
 pts = []
 for t2 in ths:
@@ -389,7 +428,7 @@ QW.obj('quays', MATS)
 
 # ---------- the bridges: arches of stone, lamps along them and lights under the arches ----------
 print('bridges', flush=True)
-S = LR.Builder(seed=43, kind=LR.STONE, col=(0.40, 0.38, 0.35))
+S = LR.Builder(seed=43, kind=LR.STONE, col=(0.46, 0.38, 0.29))
 
 
 def bridge(yc, deck, n, width=16.0, extra=34.0):
@@ -445,10 +484,10 @@ r_f = R_BACK - 3.0        # the arcade's inner walls (9 m behind) are in the roc
 px, py = r_f * math.sin(th_p), r_f * math.cos(th_p)
 yaw_p = -th_p
 c_, s_ = math.cos(yaw_p), math.sin(yaw_p)
-P = LR.Builder(seed=41, kind=LR.STONE, col=(0.60, 0.57, 0.52), open_style=PALACE)    # its stone (pale), with tall windows
+P = LR.Builder(seed=41, kind=LR.STONE, col=(0.66, 0.57, 0.45), open_style=PALACE)    # its stone (pale), with tall windows
 P.cur.update(pitch=LR.TILES, pcol=(0.12, 0.12, 0.15))
 PL = L.Builder()         # the lit inner walls of its arcades
-PS = LR.Builder(seed=42, kind=LR.STONE, col=(0.58, 0.55, 0.50))                       # its plain stone: pillars, slabs, balustrades
+PS = LR.Builder(seed=42, kind=LR.STONE, col=(0.64, 0.55, 0.44))                       # its plain stone: pillars, slabs, balustrades
 
 
 def at(dx, dy):
@@ -576,19 +615,21 @@ B.cur.update(pitch=LR.TILES, awning=0.03, jars=0.0)
 
 
 def paint(B, rainbow, shop):
-    """a house's walls: dressed stone (most) or stucco, of the city's own colours; in the Rainbow, painted; its roof"""
-    c = WALLS[rnd.randrange(len(WALLS))]
-    j = rnd.uniform(0.80, 1.08)
-    col = (c[0] * j, c[1] * j, c[2] * j)
+    """a house's walls: painted plaster (most), in the town's colours, or warm dressed stone; in the Rainbow, the brightest
+    paints; its roof of clay tile (or slate)"""
     if rainbow:
-        pc = RAINBOW[rnd.randrange(len(RAINBOW))]
-        col = tuple(0.45 * a + 0.55 * 0.62 * b for a, b in zip(col, pc))
+        col = LR.paint(rnd, BRIGHT, fade=0.12)
         B.cur.update(kind=LR.PLASTER, open=RAIN)
+    elif rnd.random() < 0.15:
+        col = LR.paint(rnd, dict(sand=2, ivory=1, cream=1), fade=0.3)
+        B.cur.update(kind=LR.STONE, open=SHOP if shop else HOUSE)
     else:
-        B.cur.update(kind=LR.STONE if rnd.random() < 0.6 else LR.PLASTER, open=SHOP if shop else HOUSE)
+        col = LR.paint(rnd, TOWN)
+        B.cur.update(kind=LR.PLASTER, open=SHOP if shop else HOUSE)
     B.cur['col'] = col
     rc = ROOFS[rnd.randrange(len(ROOFS))]
-    B.cur['pcol'] = (rc[0] * 1.25, rc[1] * 1.25, rc[2] * 1.25)
+    j = rnd.uniform(0.85, 1.10)
+    B.cur['pcol'] = (rc[0] * j, rc[1] * j, rc[2] * j)
 step = 8.5
 xs = np.arange(-2100.0, 2000.0, step)
 ys = np.arange(760.0, 3000.0, step)
@@ -603,6 +644,7 @@ ok = (U > 14.0) & (dxr > 9.0) & (slope < 0.95) & (Z > 2.0) & (Z < 262.0) & ((ban
 pick = ok & (np.random.RandomState(6).rand(*GX.shape) < np.clip(dens, 0.0, 0.95))
 rain = (TH > 0.13) & (TH < 0.31) & (U > 60.0) & (U < 700.0)
 n_b = n_skip = n_shop = 0
+house_xy = []
 # lit ground floors (taverns, shops): along the quays and the river walks only
 front = np.maximum(np.exp(-np.maximum(U - 20.0, 0.0) / 30.0), np.exp(-np.maximum(dxr - 12.0, 0.0) / 30.0) * (Z < 30.0))
 for cx, cy, z0, th, nr, nb, rbw, fr in zip(GX[pick], GY[pick], Z[pick], TH[pick], near_river[pick], near_bay[pick], rain[pick], front[pick]):
@@ -627,6 +669,7 @@ for cx, cy, z0, th, nr, nb, rbw, fr in zip(GX[pick], GY[pick], Z[pick], TH[pick]
         if floors >= 4 and nr > 0.5 and rnd.random() < 0.10:
             lead(B, lambda: L.dome(B, cx, cy, z0 + h, min(w, d) * 0.36, bid, seg=12, rings=5, stretch=1.1))
     n_b += 1
+    house_xy.append((cx, cy))
 print('  houses', n_b, 'skipped for lanes', n_skip, 'lit ground floors', n_shop, 'rainbow', int((pick & rain).sum()), flush=True)
 
 # ---------- trees: woods on the mountains' lower slopes, cypresses and gardens in the city, trees along the quays ----------
@@ -658,7 +701,28 @@ for x, y, z in zip(tx[cyp], ty[cyp], tz[cyp]):
 for (x, y) in quay_trees:
     h = rnd.uniform(8.0, 12.0)
     TP.place(rnd.choice(('tree1', 'tree2', 'tree3')), x, y, QUAY - 0.3, h, rnd.uniform(0, 2 * math.pi), rnd.uniform(0.0, 0.04))
-print('  trees', int(keep.sum()), 'in the city', int(cyp.sum()), 'by the water', len(quay_trees), flush=True)
+# gardens up the slopes between the houses (thickest where the houses thin out) and on the shelf under the cliff: broad
+# trees, cypresses, a few pines; never in a house, a lane or a stair, nor against the palace's platform
+hk = cKDTree(np.array(house_xy))
+tdens = city_field(tx, ty)[0]
+fr_t = CLIFF_R + 16.0 * (nz2.fbm(tth * 40.0 + 3.0, 0.5, 3) - 0.5)
+shelf = (cliff_mask(tth) > 0.3) & (trr < fr_t - 22.0) & (tz > 60.0) & ((np.abs(tth - th_p) > 0.050) | (trr < R_BACK - 90.0))
+slope_city = (tdens > 0.004) | ((np.abs(tth + 0.2) < 0.2) & (tz > 25.0) & (tz < 300.0) & (trr < 2000.0))
+pg = np.where(shelf, 0.55, np.where(slope_city, 0.30 * (1.0 - np.clip(tdens * 1.6, 0.0, 0.85)), 0.0))
+gard = (np.random.RandomState(12).rand(NT) < pg) & (~tin) & (tu > 30.0) & (tz > 14.0) & (np.abs(tth) < 0.68) & (~keep) & (~cyp)
+n_g = 0
+for x, y, z in zip(tx[gard], ty[gard], tz[gard]):
+    if hk.query_ball_point((x, y), 8.0) or lamp_xy.query_ball_point((x, y), 3.5):
+        continue
+    k = rnd.random()
+    if k < 0.50:
+        TP.place(rnd.choice(('tree1', 'tree2', 'tree3')), x, y, z - 0.3, rnd.uniform(6.0, 11.0), rnd.uniform(0, 2 * math.pi), rnd.uniform(0.0, 0.05))
+    elif k < 0.85:
+        TP.place('fir', x, y, z - 0.5, rnd.uniform(9.0, 16.0), rnd.uniform(0, 2 * math.pi), 0.0, squash=rnd.uniform(0.26, 0.34))
+    else:
+        TP.place('fir', x, y, z - 0.5, rnd.uniform(10.0, 16.0), rnd.uniform(0, 2 * math.pi), rnd.uniform(0.0, 0.04), squash=rnd.uniform(0.85, 1.15))
+    n_g += 1
+print('  trees', int(keep.sum()), 'in the city', int(cyp.sum()), 'by the water', len(quay_trees), 'in gardens', n_g, flush=True)
 
 B.obj('houses', MATS)
 P.obj('palace', MATS)
@@ -677,7 +741,7 @@ if MODE == 'check':
     sys.exit(0)
 print('render', flush=True)
 ch = LR.render_all(sc, OUT, moon, bg, 0.8, LA, SPP)
-json.dump(dict(scene='city', haze_km=9.0), open(os.path.join(OUT, 'info.json'), 'w'))
+json.dump(dict(scene='city', haze_km=9.0, moon_colour=(0.74, 0.81, 1.0)), open(os.path.join(OUT, 'info.json'), 'w'))
 if not L.CROP:
     lights = L.halos(ch)
     n = L.save_channels(ch, lights, os.path.join(OUT, 'land_city'))
