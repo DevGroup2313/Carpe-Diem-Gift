@@ -20,6 +20,10 @@ temples, lamps in a few windows.
                 buds, the forest, a temple on a hill beyond the rice fields
   minoan        A Minoan palace on its hill above the sea (after Phaistos and Knossos): wings round a court, red columns,
                 the town with its lanes of torches, olive groves and cypresses, and the high mountain behind, snow on it
+  isle          An island kingdom of sea kings (an imagined place, in the spirit of the old tales; it copies no film, drawing
+                or book, and takes no name from them): the harbour with its moles and tall ships, the city climbing its
+                hill in terraces of white walls, the great hall's gilded dome, the citadel on its rock with the white
+                tower, a lighthouse on a headland, and the lone mountain behind
 
 How the views are made to read (the lessons of the first drafts): the eye is 0.42 m over the water, so anything beyond a
 kilometre or so lies within a degree or two of the horizon; each scene's landmarks are placed by the height they make in
@@ -1563,9 +1567,756 @@ def minoan():
 
 
 # =====================================================================================================================
-SCENES = dict(alexandria=alexandria, thebes=thebes, babylon=babylon, tenochtitlan=tenochtitlan, angkor=angkor, minoan=minoan)
+def isle():
+    """An island kingdom of sea kings at night: an original harbour city, made in the spirit of the island realm of the
+    sea kings in the old tales; it copies no film, drawing or book, and takes no name from them. In the middle, the
+    harbour: two moles of white stone with round towers and lanterns at their ends, tall ships at anchor inside (masts,
+    yards, sails furled on them) and in the roads outside, and three under sail; the quays with their arcades, the lower
+    city round the harbour, and behind it the great hall with its gilded dome. On the left the city climbs the hill in
+    terraces, each held up by a wall of white stone with doorways along its foot and lanterns along its top, houses of
+    stone and plaster under red tiles and blue slate, gardens and cypresses; behind the hill, far off, the lone mountain,
+    wooded below and rock above. On the far left a lighthouse on a headland of cliffs. On the right the citadel on its
+    rock: walls and towers round its rim, the king's house with its portico and gilded dome, and the great white tower
+    with a silver light at its top; beyond, villas among gardens along the coast. All the measures are invented."""
+    T_STEP, UL = 16.0, 1300.0                       # the terraces: the rise of each, and how far back from the shore they climb
+    HALL = polar(0.0, 1235.0)                       # the great hall and its dome, behind the harbour
+    CTH, CR = 0.27, 1520.0                          # the citadel's rock: the bearing and distance of its middle
+    CX, CY = polar(CTH, CR)
+    C_TOP, C_RAD = 140.0, 118.0                     # the height of its flat top, and the top's radius
+    LH = polar(-0.53, 528.0)                        # the lighthouse on the headland
+    MO_L = (polar(-0.168, 752.0), polar(-0.058, 612.0))   # the moles: from the shore out to the harbour's mouth
+    MO_R = (polar(0.168, 760.0), polar(0.052, 615.0))
+    MT = (-0.42, 8500.0, 1800.0, 3000.0)            # the lone mountain: bearing, distance, height, half width
+    SAIL, HULL, DECK, SPAR = (0.80, 0.77, 0.68), (0.075, 0.055, 0.040), (0.22, 0.17, 0.11), (0.11, 0.08, 0.05)
+    SILVER = (0.78, 0.86, 1.0)
+    RED, SLATE = (0.42, 0.18, 0.10), (0.16, 0.18, 0.21)
+
+    def shore_r(th):
+        th = np.asarray(th, dtype=np.float64)
+        return (720.0 + 30.0 * np.sin(th * 2.4 + 0.6) + 12.0 * np.sin(th * 7.1 + 1.3) + 150.0 * L.smooth(0.17, 0.085, np.abs(th))
+                - 220.0 * g(th, -0.53, 0.075) - 90.0 * g(th, 0.76, 0.09))
+
+    def hmax(th):
+        """the height the terraces climb to at each bearing (the terraced hill on the left)"""
+        return 240.0 * L.smooth(-0.08, -0.25, th) * (1.0 - L.smooth(-0.40, -0.48, th))
+
+    def u_at(q, hm):
+        """how far back from the shore the climb has made q rises (hm: the hill's height at that bearing)"""
+        return UL * np.clip(q * T_STEP / np.maximum(hm, 1e-6), 0.0, 1.0) ** 0.8
+
+    def mountain(X, Y):
+        """the hills inland and the lone mountain (lowered by the earth's curve)"""
+        th, r = L.bearing_dist(X, Y)
+        mt = massif(X, Y, MT[0], MT[1], MT[2], MT[3], MT[3] * 0.9, rough=0.40, sharp=1.6)
+        hills = 260.0 * L.smooth(2600.0, 9000.0, r) * (0.40 + 0.60 * np.minimum(nz.ridged(X / 2600.0 + 2.0, Y / 2600.0, 6) / 0.6, 1.2))
+        return np.maximum(mt, hills) - curve(r) - 10.0
+
+    def land_h(X, Y):
+        th, r = L.bearing_dist(X, Y)
+        u = r - shore_r(th)
+        n1 = nz.fbm(X / 420.0, Y / 420.0, 4) - 0.5
+        # the lower city and the right: a gentle rise from the quays, low hills on the right
+        low = (3.0 + 24.0 * L.smooth(0.0, 1100.0, u) + 8.0 * n1 * L.smooth(60.0, 400.0, u)
+               + 60.0 * L.smooth(0.10, 0.32, th) * L.smooth(150.0, 1700.0, u) * (1.0 - L.smooth(3500.0, 4800.0, r))
+               * (0.6 + 0.8 * nz2.fbm(X / 700.0, Y / 700.0, 4)))
+        # the terraced hill on the left: level terraces a wall's height apart, the wooded crest behind them, and its far side
+        hm = hmax(th)
+        q = hm * np.clip(u / UL, 0.0, 1.0) ** 1.25 / T_STEP
+        k = np.floor(q)
+        ter = (T_STEP * (k + L.smooth(0.80, 0.97, q - k))
+               + (hm / 240.0) * 150.0 * L.smooth(UL + 60.0, UL + 1700.0, u) * (0.7 + 0.6 * nz2.fbm(X / 900.0, Y / 900.0, 4)))
+        ter = 3.0 + ter * (1.0 - L.smooth(UL + 1900.0, UL + 3000.0, u))
+        wl = L.smooth(-0.07, -0.15, th)
+        h = wl * ter + (1.0 - wl) * low
+        # the headland on the far left: cliffs over the sea
+        hd = 46.0 * g(th, -0.53, 0.085) * (0.85 + 0.3 * nz.fbm(X / 120.0, Y / 120.0, 3)) * (1.0 - L.smooth(250.0, 700.0, u))
+        h = np.maximum(h, 3.0 + hd * L.smooth(0.0, 26.0, u))
+        # the citadel's rock: sheer cliffs round a flat top, and a skirt of fallen rock at their foot
+        dc = np.hypot(X - CX, Y - CY) + 9.0 * (nz.fbm(X / 30.0, Y / 30.0, 3) - 0.5)
+        edge = C_RAD * (1.0 + 0.12 * (nz2.fbm(X / 80.0, Y / 80.0, 3) - 0.5))
+        crag = C_TOP * (1.0 - L.smooth(edge, edge + 40.0, dc))
+        h = np.maximum(h + 30.0 * (1.0 - L.smooth(edge, edge + 260.0, dc)) ** 1.5, crag)
+        h = np.where(u < 0.0, -4.0, -4.0 + (h + 4.0) * L.smooth(0.0, 3.0, u))
+        # the moles, with a round end for each tower
+        dm = np.minimum(seg_dist(X, Y, *MO_L), seg_dist(X, Y, *MO_R))
+        de = np.minimum(np.hypot(X - MO_L[1][0], Y - MO_L[1][1]), np.hypot(X - MO_R[1][0], Y - MO_R[1][1]))
+        h = np.maximum(h, -4.0 + 7.6 * np.maximum(L.smooth(12.0, 7.0, dm), L.smooth(15.0, 11.0, de)))
+        return np.maximum(h, mountain(X, Y))
+
+    G_LAND = R.ground('land', (0.060, 0.054, 0.040), soil=('dry_ground_01',), grass=('aerial_grass_rock',), grass_col=(0.036, 0.056, 0.022),
+                      grass_share=0.62, sand=('coast_sand_01',), sand_col=(0.30, 0.27, 0.21), sand_to=2.0, rock=('rock_face',),
+                      rock_col=(0.30, 0.29, 0.27), rock_scale=10.0, rock_var=(40.0, 0.40, 0.40), relief=(5.0, 0.30))
+    G_FAR = R.ground('mount', (0.048, 0.052, 0.038), soil=('dry_ground_01',), grass=('aerial_grass_rock',), grass_col=(0.026, 0.042, 0.018),
+                     grass_share=0.85, rock=('rock_face',), rock_col=(0.21, 0.21, 0.21), rock_scale=40.0, rock_var=(300.0, 0.35, 0.30),
+                     macro=0.35, relief=(120.0, 0.35))
+    L.polar_terrain('land', -0.90, 0.90, 1600, 250.0, 5200.0, 1100, land_h, G_LAND, rpow=1.8)
+    L.polar_terrain('far', -0.92, 0.92, 1400, 5150.0, 45000.0, 700, lambda X, Y: mountain(X, Y) - 2.0, G_FAR, rpow=1.8)
+    gz = gzf(land_h)
+    # where the land stands highest in the view: the mountain, and over the middle (where the Quiet Screen's words are)
+    TH_, RR_ = np.meshgrid(np.linspace(-0.66, -0.18, 193), np.linspace(5500.0, 12000.0, 131))
+    XX, YY = RR_ * np.sin(TH_), RR_ * np.cos(TH_)
+    ZZ = mountain(XX, YY)
+    i = np.unravel_index(np.argmax(np.arctan2(ZZ, RR_)), ZZ.shape)
+    report('mountain', XX[i], YY[i], ZZ[i] + curve(RR_[i]))
+    TH_, RR_ = np.meshgrid(np.linspace(-0.175, 0.175, 141), np.linspace(400.0, 6000.0, 600))
+    XX, YY = RR_ * np.sin(TH_), RR_ * np.cos(TH_)
+    ZZ = land_h(XX, YY)
+    i = np.unravel_index(np.argmax(np.arctan2(ZZ - curve(RR_), RR_)), ZZ.shape)
+    report('land in middle', XX[i], YY[i], ZZ[i])
+
+    MATS = R.materials('isle_', stone=('white_sandstone_blocks_02', 'large_sandstone_blocks_01'), macro=0.12)
+    MATS_W = R.materials('islew_', stone=('large_sandstone_blocks_01', 'white_sandstone_blocks_02'), stone_detail=1.0, stone_patch=0.14,
+                         macro=0.16)
+    HOUSE = R.style(storey=3.4, win=(0.8, 1.15), ratio=(1.5, 1.9), space=(2.8, 3.8), p_ground=0.30, p_upper=0.80, lit=0.30, door_lit=0.40,
+                    door_torch=0.06)
+    GRAND = R.style(storey=4.6, win=(1.1, 1.5), ratio=(1.8, 2.3), space=(3.4, 4.4), p_ground=0.6, p_upper=0.9, lit=0.42, door=(9.0, 15.0),
+                    door_lit=0.5)
+    # the terrace walls: doorways along their foot (stores and workshops under the terraces), a few lit
+    VAULT = R.style(storey=4.4, win=(1.3, 1.6), ratio=(1.4, 1.7), space=(7.0, 11.0), p_ground=0.30, p_upper=0.0, lit=0.22, door=(13.0, 24.0),
+                    door_lit=0.30, shut=0.0)
+    H = R.Builder(seed=SEED + 61, kind=R.STONE, col=(0.66, 0.63, 0.57), open_style=HOUSE, lamps=LA)
+    Gd = R.Builder(seed=SEED + 62, kind=R.STONE, col=(0.72, 0.69, 0.62), open_style=GRAND, lamps=LA)
+    Gd.cur.update(pitch=R.TILES, pcol=SLATE)
+    W = R.Builder(seed=SEED + 63, kind=R.STONE, col=(0.64, 0.62, 0.56), open_style=VAULT, lamps=LA)
+    W.cur.update(pitch=R.TILES, pcol=RED)
+    Au = R.Builder(seed=SEED + 64, kind=R.GILT, col=(0.92, 0.70, 0.34))
+    Sh = R.Builder(seed=SEED + 65, kind=R.WOOD, col=HULL)
+    Tw = R.Builder(seed=SEED + 66, kind=R.STONE, col=(0.76, 0.74, 0.69), open_style=GRAND, lamps=LA)
+    Tw.cur.update(pitch=R.TILES, pcol=SLATE)
+    TR = R.Plants(sc)
+    res = Reserve()
+    houses = []
+    occ = {}
+
+    def free_at(x, y, rad):
+        i, j = int(x // 30.0), int(y // 30.0)
+        for a in (i - 1, i, i + 1):
+            for b in (j - 1, j, j + 1):
+                for (ox, oy, orad) in occ.get((a, b), ()):
+                    if (x - ox) ** 2 + (y - oy) ** 2 < (rad + orad) ** 2:
+                        return False
+        return True
+
+    def mark(x, y, rad):
+        occ.setdefault((int(x // 30.0), int(y // 30.0)), []).append((x, y, rad))
+
+    # ----------------------------------------------------------------------------------------------------------------
+    # the parts
+    def dress(B):
+        """a house's walls (white or cream stone, or plaster in lime and soft colours) and its roof (red tiles or slate)"""
+        j = rnd.uniform(0.86, 1.10)
+        if rnd.random() < 0.55:
+            B.cur['kind'] = R.STONE
+            B.cur['col'] = R.paint(rnd, dict(lime=4, ivory=3, cream=1.5, sand=1.0), fade=0.25, jitter=0.06)
+        else:
+            B.cur['kind'] = R.PLASTER
+            B.cur['col'] = R.paint(rnd, dict(lime=4, cream=3, ivory=2, straw=1.0, peach=0.8, sky=0.5, sage=0.4, ochre=0.6), fade=0.3)
+        B.cur['pitch'] = R.TILES
+        B.cur['pcol'] = tuple(v * j for v in (RED if rnd.random() < 0.62 else SLATE))
+
+    def home(B, x, y, z, w, d, fl, yaw, sink=3.0):
+        """a house under a hipped roof if it is about square, else a gabled one with its ridge along its length"""
+        if not free_at(x, y, 0.5 * min(w, d)):
+            return False
+        mark(x, y, 0.5 * min(w, d))
+        dress(B)
+        h = fl * 3.4 + 0.5
+        if d > w:
+            w, d, yaw = d, w, yaw + math.pi / 2
+        roof = 'hip' if w < 1.3 * d else 'gable'
+        L.house(B, x, y, z, w, d, h, yaw, rnd.random(), roof=roof, roof_h=d * rnd.uniform(0.32, 0.42), sink=sink)
+        houses.append((x, y, z + h))
+        return True
+
+    def hip_roof(B, cx, cy, zt, w, d, rh, yaw, bid=0.0):
+        """a hipped roof with a ridge along its length (w >= d), of the builder's sloping kind"""
+        c, s = math.cos(yaw), math.sin(yaw)
+        hw, hd = w / 2.0, d / 2.0
+        rr = max(hw - hd, 0.0)
+
+        def P(px, py, pz):
+            return (cx + px * c - py * s, cy + px * s + py * c, pz)
+        a, b, e, f = P(-hw, -hd, zt), P(hw, -hd, zt), P(hw, hd, zt), P(-hw, hd, zt)
+        r0, r1 = P(-rr, 0.0, zt + rh), P(rr, 0.0, zt + rh)
+        B.add([a, b, r1, r0, e, f], [[0, 1, 2, 3], [4, 5, 3, 2], [1, 4, 2], [5, 0, 3]], None, bid, kind=B.cur['pitch'], col=B.cur['pcol'],
+              lit=0.0, top=0.0)
+
+    def spar(B, p, q, r, kind=R.WOOD, col=SPAR):
+        """a thin beam of square section from point p to point q, r thick (masts' stays, yards, a bowsprit)"""
+        p, q = np.array(p, float), np.array(q, float)
+        dv = (q - p) / max(np.linalg.norm(q - p), 1e-6)
+        a = np.cross(dv, (0.0, 0.0, 1.0)) if abs(dv[2]) < 0.9 else np.cross(dv, (1.0, 0.0, 0.0))
+        a /= np.linalg.norm(a)
+        b = np.cross(dv, a)
+        hr = r / 2.0
+        cs = ((-hr, -hr), (hr, -hr), (hr, hr), (-hr, hr))
+        V = [tuple(p + a * m + b * n) for (m, n) in cs] + [tuple(q + a * m + b * n) for (m, n) in cs]
+        B.add(V, [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]], None, 0.0, kind=kind, col=col, lit=0.0, top=0.0)
+
+    def round_tower(B, cx, cy, z0, r0, r1, h, top='cone', seg=20, rows=0, lit=0.3, crown=True):
+        """a round tower narrowing a little upwards (turned on a lathe, its foot sunk in the ground), small windows in rows
+        on the facets the eye sees, a corbelled crown with merlons, and its top: 'cone' (slate) or 'flat'. Returns the
+        height of the crown's top"""
+        K.lathe(B, cx, cy, [(r0, z0 - 4.0), (r0, z0), (r1, z0 + h)], seg=seg, cap=True)
+        if rows:
+            zl, zh = z0 + h * 0.10, z0 + h * 0.90
+            rl, rh = r0 + (r1 - r0) * 0.10, r0 + (r1 - r0) * 0.90
+            for j in range(seg):
+                a0, a1 = 2 * math.pi * j / seg, 2 * math.pi * (j + 1) / seg
+                R.tower_windows(B, (cx + rl * math.cos(a0), cy + rl * math.sin(a0), zl), (cx + rl * math.cos(a1), cy + rl * math.sin(a1), zl),
+                                (cx + rh * math.cos(a1), cy + rh * math.sin(a1), zh), (cx + rh * math.cos(a0), cy + rh * math.sin(a0), zh),
+                                rows=rows, cols=1, size=(0.9, 1.7), lit=lit, margin=0.08)
+        zt = z0 + h
+        if crown:
+            K.lathe(B, cx, cy, [(r1, zt - 1.6), (r1 + 1.1, zt), (r1 + 1.1, zt + 1.4)], seg=seg, cap=True)
+            n = max(8, int(2 * math.pi * (r1 + 0.6) / 2.6))
+            for j in range(n):
+                a = 2 * math.pi * (j + 0.5) / n
+                L.house(B, cx + (r1 + 0.75) * math.cos(a), cy + (r1 + 0.75) * math.sin(a), zt + 1.4, 1.3, 0.7, 1.3, a + math.pi / 2, 0.0,
+                        roof='flat', sink=0.0, blank=True)
+            zt += 1.4
+        if top == 'cone':
+            k0, c0 = B.cur['kind'], B.cur['col']
+            B.cur['kind'], B.cur['col'] = B.cur['pitch'], B.cur['pcol']
+            K.lathe(B, cx, cy, [(r1 + 0.4, zt), (r1 * 0.12, zt + r1 * 2.3), (0.0, zt + r1 * 2.5)], seg=seg, cap=False)
+            B.cur['kind'], B.cur['col'] = k0, c0
+        return zt
+
+    def lantern(B, cx, cy, z0, r, h, light=None):
+        """an open lantern on a tower: a floor, a ring of slender columns, a gilded dome over them with a finial, and the
+        light within; returns the height of the light"""
+        K.lathe(B, cx, cy, [(r * 1.08, z0 - 0.6), (r * 1.08, z0)], seg=16, cap=True)
+        for j in range(8):
+            a = 2 * math.pi * (j + 0.5) / 8
+            K.column(B, cx + r * 0.86 * math.cos(a), cy + r * 0.86 * math.sin(a), z0, max(0.22, r * 0.08), h, seg=6, capital=False)
+        K.lathe(B, cx, cy, [(r, z0 + h), (r * 1.08, z0 + h + 0.7)], seg=16, cap=True)
+        L.dome(Au, cx, cy, z0 + h + 0.7, r, 0.0, seg=16, rings=6, stretch=1.1, spike=r * 0.9)
+        if light is not None:
+            K.fire(LA, cx, cy, z0 + h * 0.45, *light)
+        return z0 + h * 0.45
+
+    def tall_ship(x, y, ln, yaw, under_way=False, masts=3, band=(0.50, 0.48, 0.42), brace=0.0):
+        """a tall ship of the sea kings (imagined): a long hull with a raised stern and a high bow, a stern castle, two or
+        three masts with yards and stays, a pennant; at anchor the sails furled on the yards, under way set and full of
+        wind; returns where its stern lantern hangs"""
+        c, s = math.cos(yaw), math.sin(yaw)
+        bw, D = ln * 0.22, ln * 0.085                 # the beam, and the rail's height over the water amidships
+
+        def P(px, py, pz):
+            return (x + px * c - py * s, y + px * s + py * c, pz)
+
+        def sheer(t):
+            return D * (1.0 + (0.45 * ((0.40 - t) / 0.40) ** 2 if t < 0.40 else 0.55 * ((t - 0.40) / 0.60) ** 2.2))
+        NS = 13
+        PROF = ((1.00, 1.00), (0.98, 0.70), (0.90, 0.38), (0.70, 0.08), (0.36, -0.10))
+        V, F, KD, CL = [], [], [], []
+        for i in range(NS):
+            t = i / (NS - 1.0)
+            xx = -ln / 2 + ln * t
+            hb = 0.5 * bw * (max(0.0, 1.0 - ((t - 0.40) / 0.60) ** 2.0) if t >= 0.40 else 1.0 - 0.38 * ((0.40 - t) / 0.40) ** 2.0)
+            ring = [(hb * fb, sheer(t) * fz if fz > 0 else D * fz) for (fb, fz) in PROF]
+            for (py, pz) in ring:
+                V.append(P(xx, -py, pz))
+            V.append(P(xx, 0.0, -D * 0.25))
+            for (py, pz) in ring[::-1]:
+                V.append(P(xx, py, pz))
+        m = 2 * len(PROF) + 1
+        for i in range(NS - 1):
+            for j in range(m - 1):
+                a = i * m + j
+                F.append([a, a + 1, a + m + 1, a + m])
+                KD.append(R.WOOD)
+                CL.append(band if j in (0, m - 2) else HULL)
+        F.append(list(range(m))[::-1])                 # the stern's flat end
+        KD.append(R.WOOD)
+        CL.append(HULL)
+        for i in range(NS - 1):                        # the deck
+            F.append([i * m, (i + 1) * m, (i + 1) * m + m - 1, i * m + m - 1])
+            KD.append(R.WOOD)
+            CL.append(DECK)
+        Sh.add(V, F, None, 0.0, kind=KD, col=CL, lit=0.0, top=0.0)
+        # the stern castle, and the bowsprit
+        k0, c0 = Sh.cur['kind'], Sh.cur['col']
+        Sh.cur['kind'], Sh.cur['col'] = R.WOOD, band
+        cx_, cy_, _ = P(-ln / 2 + ln * 0.10, 0.0, 0.0)
+        L.house(Sh, cx_, cy_, sheer(0.10) - 0.2, ln * 0.18, bw * 0.78, D * 0.55, yaw, 0.0, roof='flat', sink=0.0, blank=True)
+        Sh.cur['kind'], Sh.cur['col'] = k0, c0
+        bow = P(ln / 2, 0.0, sheer(1.0))
+        tip = P(ln / 2 + ln * 0.20, 0.0, sheer(1.0) + ln * 0.07)
+        spar(Sh, bow, tip, max(0.25, ln * 0.008))
+        # masts, yards, sails
+        spec = ((0.70, 0.74), (0.48, 0.86), (0.26, 0.60))[:masts] if masts == 3 else ((0.64, 0.80), (0.32, 0.70))
+        heads = []
+        for (t, hf) in spec:
+            mx, my, _ = P(-ln / 2 + ln * t, 0.0, 0.0)
+            z0 = sheer(t) - 0.3
+            mh = ln * hf
+            K.lathe(Sh, mx, my, [(ln * 0.0075, z0), (ln * 0.0045, z0 + mh)], seg=6, cap=True)
+            heads.append((mx, my, z0 + mh))
+            yards = ((0.36, 0.44), (0.62, 0.34), (0.84, 0.24))
+            prev = None
+            for (yf, lf) in yards:
+                zy = z0 + mh * yf
+                half = ln * lf * (hf / 0.86) * 0.5
+                ux, uy = -s * math.cos(brace) + c * math.sin(brace), c * math.cos(brace) + s * math.sin(brace)
+                pa, pb = (mx - ux * half, my - uy * half, zy), (mx + ux * half, my + uy * half, zy)
+                spar(Sh, pa, pb, max(0.18, ln * 0.005))
+                if under_way:
+                    # the sail set below this yard, down to the yard below (or near the deck), bellied by the wind
+                    lo_z = prev[0] if prev else z0 + mh * 0.12
+                    lo_half = prev[1] if prev else half * 1.05
+                    fx, fy = math.cos(yaw - brace), math.sin(yaw - brace)
+                    belly = 0.16 * (zy - lo_z)
+                    NU, NV = 6, 4
+                    SV, SF = [], []
+                    for vi in range(NV + 1):
+                        tv = vi / NV
+                        zz = lo_z + (zy - 0.4 - lo_z) * tv
+                        hw_ = (lo_half + (half - lo_half) * tv) * 0.96
+                        for ui in range(NU + 1):
+                            tu = ui / NU
+                            off = belly * math.sin(math.pi * tu) * (0.35 + 0.65 * math.sin(math.pi * min(1.0, tv * 0.85 + 0.1)))
+                            px_ = mx + ux * hw_ * (2 * tu - 1) + fx * (off + 0.4)
+                            py_ = my + uy * hw_ * (2 * tu - 1) + fy * (off + 0.4)
+                            SV.append((px_, py_, zz))
+                    for vi in range(NV):
+                        for ui in range(NU):
+                            a = vi * (NU + 1) + ui
+                            SF.append([a, a + 1, a + NU + 2, a + NU + 1])
+                    Sh.add(SV, SF, None, 0.0, kind=R.CLOTH, col=SAIL, lit=0.0, top=0.0)
+                else:
+                    # the sail furled on the yard
+                    spar(Sh, (pa[0] * 0.92 + mx * 0.08, pa[1] * 0.92 + my * 0.08, zy + 0.45), (pb[0] * 0.92 + mx * 0.08, pb[1] * 0.92 + my * 0.08, zy + 0.45),
+                         max(0.5, ln * 0.016), kind=R.CLOTH, col=tuple(v * 0.85 for v in SAIL))
+                prev = (zy, half)
+        # stays: from the mastheads to the bowsprit's tip, from mast to mast, and down to the stern
+        spar(Sh, heads[0], tip, 0.12)
+        for k in range(1, len(heads)):
+            spar(Sh, heads[k], heads[k - 1], 0.12)
+        spar(Sh, heads[-1], P(-ln / 2 + 0.5, 0.0, sheer(0.0)), 0.12)
+        # a pennant from the tallest masthead, streaming aft at anchor and forward under way
+        hx_, hy_, hz_ = max(heads, key=lambda q: q[2])
+        dirn = 1.0 if under_way else -1.0
+        e = P(dirn * ln * 0.14, 0.0, 0.0)
+        ex_, ey_ = e[0] - x, e[1] - y
+        Sh.add([(hx_, hy_, hz_ + 0.2), (hx_, hy_, hz_ - 1.6), (hx_ + ex_, hy_ + ey_, hz_ - 0.9)], [[0, 1, 2]], None, 0.0, kind=R.CLOTH,
+               col=(0.10, 0.16, 0.34), lit=0.0, top=0.0)
+        return P(-ln / 2 - 0.6, 0.0, sheer(0.0) + 2.2)
+
+    def walk_row(th0, th1, r_of, place, gap=(2.5, 8.0), size=(9.0, 15.0)):
+        """along a row (r_of(th): its distance from the eye at each bearing, or None where it has none), from th0 to th1:
+        calls place(x, y, yaw, w) for each house, w its width along the row and yaw the row's direction there"""
+        th = th0 + rnd.uniform(0.0, 0.004)
+        while th < th1:
+            w = rnd.uniform(*size)
+            r = r_of(th)
+            if r is None:
+                th += 4.0 / 900.0
+                continue
+            tc = th + 0.5 * w / r
+            ra, rb, rc = r_of(tc - 0.002), r_of(tc + 0.002), r_of(tc)
+            if ra is not None and rb is not None and rc is not None:
+                xa, ya = polar(tc - 0.002, ra)
+                xb, yb = polar(tc + 0.002, rb)
+                x, y = polar(tc, rc)
+                place(x, y, math.atan2(yb - ya, xb - xa), w)
+            th = tc + (0.5 * w + rnd.uniform(*gap)) / r
+
+    def slope_ok(x, y, lim=0.12):
+        e = 4.0
+        return abs(gz(x + e, y) - gz(x - e, y)) / (2 * e) < lim and abs(gz(x, y + e) - gz(x, y - e)) / (2 * e) < lim
+
+    # ----------------------------------------------------------------------------------------------------------------
+    # the harbour: the quay wall round the basin, the arcades and storehouses on the quay, the moles and their towers
+    qpts = shore_line(shore_r, -0.175, 0.175, n=90, off=-1.5)
+    for k in range(1, len(qpts)):
+        (xa, ya), (xb, yb) = qpts[k - 1], qpts[k]
+        L.house(W, (xa + xb) / 2, (ya + yb) / 2, -3.0, math.hypot(xb - xa, yb - ya) + 0.3, 3.0, 6.3, math.atan2(yb - ya, xb - xa), 0.05,
+                roof='flat', sink=0.0, blank=True)
+    th = -0.150
+    while th < 0.150:
+        ln = rnd.uniform(30.0, 42.0)
+        rs_ = float(shore_r(np.array(th)))
+        tc = th + 0.5 * ln / rs_
+        if abs(tc) < 0.5 * ln / rs_ + 16.0 / rs_:
+            th = 16.0 / rs_
+            continue
+        x, y = polar(tc, float(shore_r(np.array(tc))) + 22.0)
+        z = gz(x, y)
+        yaw = -tc
+        dress(H)
+        H.cur['pcol'] = tuple(v * rnd.uniform(0.9, 1.08) for v in RED)
+        L.house(H, x, y, z, ln, 13.0, 9.0, yaw, rnd.random(), roof='flat')
+        hip_roof(H, x, y, z + 9.0, ln, 13.0, 4.6, yaw)
+        houses.append((x, y, z + 13.6))
+        ax, ay = frame(x, y, yaw)(0.0, -6.5)
+        K.colonnade(W, ax, ay, z, ln - 2.0, max(5, int(ln / 4.0)), 0.42, 5.2, yaw, depth=4.0)
+        bx, by = frame(x, y, yaw)(0.0, -8.6)
+        L.house(W, bx, by, z + 5.2, ln - 0.6, 4.4, 0.6, yaw, 0.0, roof='flat', sink=0.0, blank=True)
+        res.add(x, y, ln * 0.55)
+        th = tc + (0.5 * ln + rnd.uniform(5.0, 10.0)) / rs_
+    torches_along(shore_line(shore_r, -0.16, 0.16, n=160, off=6.0), gz, 24.0, lift=2.8, jitter=0.3)
+    for (a, b) in (MO_L, MO_R):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        ln = math.hypot(dx, dy)
+        nx, ny = dy / ln, -dx / ln
+        if nx * (a[0] + b[0]) + ny * (a[1] + b[1]) > 0:
+            nx, ny = -nx, -ny                          # the normal to the sea (towards the eye)
+        pa, pb = (a[0] + 6.0 * nx, a[1] + 6.0 * ny), (b[0] + 6.0 * nx - 4.0 * dx / ln, b[1] + 6.0 * ny - 4.0 * dy / ln)
+        pts = [pa, pb] if (-dy * nx + dx * ny) > 0 else [pb, pa]
+        Wk = W.cur['open']
+        W.cur['open'] = None
+        K.wall_line(W, pts, gz, 3.4, 2.6, tower_every=60.0, tower=(6.5, 6.5, 1.35), crenel=True, piece=12.0)
+        W.cur['open'] = Wk
+        torches_along([a, b], lambda x, y: 3.6, 24.0, lift=2.6, jitter=0.2)
+        zt = round_tower(Tw, b[0], b[1], 3.2, 9.5, 8.3, 21.0, top='flat', seg=20, rows=4, lit=0.3)
+        lantern(Tw, b[0], b[1], zt, 3.4, 4.4, light=('brazier', K.FIRE))
+        report('mole tower', b[0], b[1], zt + 4.4 + 0.7 + 3.4 * 1.1 + 3.1)
+        res.add(b[0], b[1], 16.0)
+
+    # the great hall behind the harbour: a podium and its stair, the hall, its portico and pediment, the drum, the gilded dome
+    hx, hy = HALL
+    hyaw = 0.30
+    hz = gz(hx, hy)
+    hat = frame(hx, hy, hyaw)
+    Wk = W.cur['open']
+    W.cur['open'] = None
+    L.house(W, hx, hy, hz, 86.0, 62.0, 3.2, hyaw, 0.11, roof='flat', sink=4.0, blank=True)
+    stair(W, *hat(0.0, -35.0), hz - 0.5, 44.0, 8.0, 3.7, hyaw)
+    W.cur['open'] = Wk
+    zp = hz + 3.2
+    L.house(Gd, hx, hy, zp, 64.0, 40.0, 21.0, hyaw, 0.12, roof='flat')
+    K.colonnade(Gd, hx, hy, zp, 46.0, 10, 1.05, 15.0, hyaw, depth=27.0)
+    px_, py_ = hat(0.0, -24.0)
+    L.house(Gd, px_, py_, zp + 15.6, 9.5, 50.0, 2.2, hyaw + math.pi / 2, 0.12, roof='gable', roof_h=5.5, sink=0.0, blank=True)
+    for (dx, dy) in ((-30.0, -12.0), (30.0, -12.0), (-30.0, 12.0), (30.0, 12.0)):
+        qx, qy = hat(dx, dy)
+        K.lathe(Gd, qx, qy, [(3.2, zp + 21.0), (3.2, zp + 26.0)], seg=10, cap=True)
+        L.dome(Au, qx, qy, zp + 26.0, 3.3, 0.0, seg=12, rings=5, stretch=1.2, spike=1.8)
+    K.lathe(Gd, hx, hy, [(15.0, zp + 20.5), (15.0, zp + 31.0)], seg=24, cap=True)
+    for j in range(24):
+        a0, a1 = 2 * math.pi * j / 24, 2 * math.pi * (j + 1) / 24
+        R.tower_windows(Gd, (hx + 15.0 * math.cos(a0), hy + 15.0 * math.sin(a0), zp + 23.0), (hx + 15.0 * math.cos(a1), hy + 15.0 * math.sin(a1), zp + 23.0),
+                        (hx + 15.0 * math.cos(a1), hy + 15.0 * math.sin(a1), zp + 29.5), (hx + 15.0 * math.cos(a0), hy + 15.0 * math.sin(a0), zp + 29.5),
+                        rows=1, cols=1, size=(1.4, 3.6), lit=0.55, margin=0.1)
+    K.lathe(Gd, hx, hy, [(15.0, zp + 31.0), (16.3, zp + 31.8), (16.3, zp + 32.6)], seg=24, cap=True)
+    L.dome(Au, hx, hy, zp + 32.6, 15.6, 0.13, seg=28, rings=10, stretch=1.12)
+    zl = lantern(Gd, hx, hy, zp + 32.6 + 15.6 * 1.12 - 0.4, 2.6, 4.6, light=('glim', K.LAMPLIGHT))
+    report('great hall dome', hx, hy, zp + 32.6 + 15.6 * 1.12 + 4.6 + 0.7 + 2.6 * 1.1 + 2.3)
+    for (dx, dy) in ((-24.0, -40.0), (24.0, -40.0)):
+        qx, qy = hat(dx, dy)
+        K.fire(LA, qx, qy, gz(qx, qy) + 2.4, 'brazier')
+    res.add(hx, hy, 62.0)
+    # the avenue from the quay to the hall, torches along it
+    for sx in (-11.0, 11.0):
+        torches_along([(sx, float(shore_r(np.array(0.0))) + 30.0), (sx, hy - 45.0)], gz, 22.0, lift=3.0, jitter=0.1)
+
+    # ----------------------------------------------------------------------------------------------------------------
+    # the terraces: a wall between each and the next (doorways along its foot), stairs up some, lanterns along the tops
+    KT = int(240.0 // T_STEP)
+    TH0, TH1 = -0.50, -0.07
+    for k in range(1, KT + 1):
+        lvl0 = 3.0 + T_STEP * (k - 1)
+        ths = np.arange(TH0, TH1, 0.0050)
+        hm = hmax(ths)
+        ok = hm >= T_STEP * (k - 0.03) + 0.5
+        uf, ut = u_at(k - 0.2, hm), u_at(k - 0.03, hm)
+        rc = shore_r(ths) + 0.5 * (uf + ut)
+        Px, Py = rc * np.sin(ths), rc * np.cos(ths)
+        run = []
+        for i in range(len(ths) - 1):
+            if ok[i] and ok[i + 1]:
+                xa, ya, xb, yb = float(Px[i]), float(Py[i]), float(Px[i + 1]), float(Py[i + 1])
+                thick = 0.5 * float(ut[i] - uf[i] + ut[i + 1] - uf[i + 1]) + 2.5
+                yaw = math.atan2(yb - ya, xb - xa)
+                L.house(W, 0.5 * (xa + xb), 0.5 * (ya + yb), lvl0, math.hypot(xb - xa, yb - ya) + 0.3, thick, T_STEP + 1.3, yaw, 0.3 + 0.01 * k,
+                        roof='flat', sink=2.0)
+                if not run:
+                    run.append((xa, ya, thick))
+                run.append((xb, yb, thick))
+            elif run:
+                break
+        if len(run) < 3:
+            continue
+        # the lanterns along its top (on the parapet's front edge)
+        top = []
+        for (x, y, thick) in run:
+            th_ = math.atan2(x, y)
+            r_ = math.hypot(x, y) - 0.5 * thick + 0.8
+            top.append(polar(th_, r_))
+        torches_along(top, lambda x, y, z=lvl0 + T_STEP + 1.3: z, 26.0, lift=1.2, jitter=0.35)
+        # buttresses here and there, and a stair or two up its face
+        Wk = W.cur['open']
+        W.cur['open'] = None
+        for i in range(1, len(run) - 1, 3):
+            if rnd.random() < 0.55:
+                x, y, thick = run[i]
+                th_ = math.atan2(x, y)
+                bx, by = polar(th_, math.hypot(x, y) - 0.5 * thick - 0.7)
+                L.house(W, bx, by, lvl0, 2.4, 1.4, T_STEP - 0.4, -th_, 0.0, roof='flat', sink=2.0, blank=True)
+        for _ in range(rnd.choice((1, 1, 2)) if len(run) >= 8 else 0):
+            i = rnd.randrange(2, len(run) - 4)
+            (xa, ya, thick), (xb, yb, _) = run[i], run[i + 3]
+            wd = math.atan2(yb - ya, xb - xa)
+            th_ = math.atan2(xa, ya)
+            sx, sy = polar(th_, math.hypot(xa, ya) - 0.5 * thick - 2.6)
+            stair(W, sx, sy, lvl0 - 0.3, 4.2, T_STEP * 1.5, T_STEP, wd - math.pi / 2 if rnd.random() < 0.5 else wd + math.pi / 2, rise=0.55)
+        W.cur['open'] = Wk
+    report('terraces top', *polar(-0.32, float(shore_r(np.array(-0.32))) + UL), 3.0 + 240.0)
+
+    # the houses on the terraces, in rows along each; gardens with cypresses and trees along the back of each
+    garden = []
+    for k in range(0, KT + 1):
+        lvl = 3.0 + T_STEP * k
+
+        def rows_of(j, k=k):
+            def r_of(th):
+                hm = float(hmax(np.array(th)))
+                if k > 0 and hm < T_STEP * (k - 0.03) + 0.5:
+                    return None
+                front = 8.0 if k == 0 else float(u_at(k - 0.03, hm)) + 1.3
+                back = float(u_at(k + 0.8, hm)) - 1.3 if hm >= T_STEP * (k + 0.97) + 0.5 else UL + 40.0
+                u = front + 9.0 + 19.0 * j
+                if j == -1:
+                    u = back - 5.0
+                    return float(shore_r(np.array(th))) + u if back - front > 26.0 else None
+                if u + 7.0 > back - 6.0:
+                    return None
+                return float(shore_r(np.array(th))) + u
+            return r_of
+
+        def on_terrace(x, y, yaw, w, lvl=lvl):
+            if abs(gz(x, y) - lvl) > 0.8 or not res.free(np.array([x]), np.array([y]))[0] or rnd.random() < 0.10:
+                return
+            home(H, x, y, lvl, w, rnd.uniform(8.0, 12.5), rnd.choice((2, 2, 3, 3, 3, 4)), yaw + 0.15 + rnd.uniform(-0.04, 0.04), sink=2.0)
+
+        def tree_row(x, y, yaw, w, lvl=lvl):
+            if abs(gz(x, y) - lvl) < 0.8 and rnd.random() < 0.7:
+                garden.append((x, y, lvl))
+        for j in range(6):
+            walk_row(TH0 + 0.012, -0.092, rows_of(j), on_terrace)
+        walk_row(TH0 + 0.012, -0.092, rows_of(-1), tree_row, gap=(2.0, 9.0), size=(4.0, 7.0))
+    n_ter = len(houses)
+
+    # ----------------------------------------------------------------------------------------------------------------
+    # the lower city round the harbour, in rows following the shore (a street every fourth row), thinning inland, and
+    # villas among gardens on the right
+    def lower(j):
+        u = 40.0 + 20.5 * j
+
+        def r_of(th):
+            return float(shore_r(np.array(th))) + u
+        return r_of, u
+    dc_ok = lambda x, y: math.hypot(x - CX, y - CY) > C_RAD + 150.0
+    for j in range(46):
+        if j % 4 == 3:
+            continue
+        r_of, u = lower(j)
+
+        def in_town(x, y, yaw, w, u=u):
+            th_ = math.atan2(x, y)
+            if (abs(x) < 13.0 and y < hy - 40.0) or not dc_ok(x, y) or not res.free(np.array([x]), np.array([y]))[0]:
+                return
+            if seg_dist(np.array(x), np.array(y), *MO_L) < 30.0 or seg_dist(np.array(x), np.array(y), *MO_R) < 30.0 or not slope_ok(x, y):
+                return
+            keep = 0.92 * math.exp(-max(u - 420.0, 0.0) / 520.0) * (0.55 if th_ > 0.20 else 1.0)
+            if rnd.random() > keep * (0.55 + 0.9 * float(clumpy(np.array(x), np.array(y), 220.0, 0.40, 0.62))):
+                return
+            home(H, x, y, gz(x, y), w, rnd.uniform(8.0, 13.0), rnd.choice((2, 2, 3, 3, 4)), yaw + 0.15 + rnd.uniform(-0.05, 0.05))
+        walk_row(-0.088, 0.40, r_of, in_town)
+    n_low = len(houses) - n_ter
+    villas = []
+    for j in range(24):
+        u = 30.0 + 46.0 * j + rnd.uniform(-8.0, 8.0)
+
+        def villa(x, y, yaw, w, u=u):
+            if not dc_ok(x, y) or not slope_ok(x, y, 0.16) or rnd.random() > 0.42 * math.exp(-u / 900.0):
+                return
+            z = gz(x, y)
+            home(H, x, y, z, w, rnd.uniform(10.0, 15.0), rnd.choice((2, 2, 3)), yaw + 0.2 + rnd.uniform(-0.2, 0.2))
+            if rnd.random() < 0.5:
+                at = frame(x, y, yaw)
+                wx, wy = at(-0.5 * w - 4.0, 6.0)
+                home(H, wx, wy, gz(wx, wy), rnd.uniform(8.0, 11.0), rnd.uniform(14.0, 20.0), 2, yaw + 0.2)
+            villas.append((x, y, z))
+        walk_row(0.40, 0.84, lambda th, u=u: float(shore_r(np.array(th))) + u, villa, gap=(26.0, 70.0), size=(14.0, 22.0))
+    n_vil = len(villas)
+
+    # ----------------------------------------------------------------------------------------------------------------
+    # the citadel on its rock: walls and towers round the rim, the king's house, a hall, the great white tower
+    cyaw = -CTH + 0.30
+    ca = frame(CX, CY, cyaw)
+    ring = [(CX + (C_RAD - 14.0) * math.cos(a), CY + (C_RAD - 14.0) * math.sin(a)) for a in np.linspace(2 * math.pi, 0.0, 49)]
+    Wk = W.cur['open']
+    W.cur['open'] = None
+    K.wall_line(W, ring, None, 9.0, 3.0, tower_every=46.0, tower=(8.5, 8.5, 1.45), crenel=True, piece=12.0, level=C_TOP)
+    W.cur['open'] = Wk
+    torches_along(ring, lambda x, y: C_TOP + 10.1, 24.0, lift=1.2, jitter=0.2)
+    # the king's house: a middle block under the dome, two wings under hipped roofs, pavilions at the ends, a portico
+    for (dx, w, d, h, roof) in ((-35.0, 40.0, 28.0, 18.0, 'hip'), (35.0, 40.0, 28.0, 18.0, 'hip'), (0.0, 30.0, 34.0, 22.0, 'flat'),
+                                (-63.0, 18.0, 38.0, 23.0, 'pav'), (63.0, 18.0, 38.0, 23.0, 'pav')):
+        x, y = ca(dx, -20.0)
+        mark(x, y, 0.5 * max(w, d))
+        if roof == 'pav':
+            L.house(Gd, x, y, C_TOP, w, d, h, cyaw, 0.21, roof='hip', roof_h=8.0)
+        else:
+            L.house(Gd, x, y, C_TOP, w, d, h, cyaw, 0.21, roof='flat')
+            if roof == 'hip':
+                hip_roof(Gd, x, y, C_TOP + h, w, d, 7.0, cyaw)
+    K.colonnade(Gd, *ca(0.0, -20.0), C_TOP, 30.0, 8, 0.85, 14.0, cyaw, depth=17.0 + 5.0)
+    L.house(Gd, *ca(0.0, -39.5), C_TOP + 14.0, 32.0, 6.0, 1.3, cyaw, 0.0, roof='flat', sink=0.0, blank=True)
+    dx_, dy_ = ca(0.0, -20.0)
+    K.lathe(Gd, dx_, dy_, [(10.5, C_TOP + 21.5), (10.5, C_TOP + 29.0)], seg=20, cap=True)
+    K.lathe(Gd, dx_, dy_, [(10.5, C_TOP + 29.0), (11.4, C_TOP + 29.7), (11.4, C_TOP + 30.4)], seg=20, cap=True)
+    L.dome(Au, dx_, dy_, C_TOP + 30.4, 10.9, 0.21, seg=24, rings=9, stretch=1.12)
+    lantern(Gd, dx_, dy_, C_TOP + 30.4 + 10.9 * 1.12 - 0.3, 1.9, 3.6, light=('glim', K.LAMPLIGHT))
+    report('king\'s house', dx_, dy_, C_TOP + 30.4 + 10.9 * 1.12 + 3.6 + 0.7 + 2.1 + 1.7)
+    for dx in (-14.0, -5.0, 5.0, 14.0):
+        qx, qy = ca(dx, -44.0)
+        K.fire(LA, qx, qy, C_TOP + 2.2, 'brazier')
+    # a hall and other buildings round the court, gardens and cypresses
+    for (dx, dy, w, d, h) in ((40.0, 46.0, 44.0, 22.0, 15.0), (-12.0, 62.0, 28.0, 14.0, 11.0), (18.0, 84.0, 30.0, 12.0, 10.0),
+                              (72.0, 8.0, 16.0, 16.0, 12.0), (-84.0, -2.0, 20.0, 14.0, 11.0)):
+        x, y = ca(dx, dy)
+        mark(x, y, 0.5 * max(w, d))
+        L.house(Gd, x, y, C_TOP, w, d, h, cyaw, rnd.random(), roof='flat')
+        hip_roof(Gd, x, y, C_TOP + h, w, d, min(w, d) * 0.36, cyaw)
+    for _ in range(26):
+        a, rr = rnd.uniform(0, 2 * math.pi), rnd.uniform(20.0, C_RAD - 24.0)
+        x, y = CX + rr * math.cos(a), CY + rr * math.sin(a)
+        fx, fy = L.rot(x - CX, y - CY, math.cos(-cyaw), math.sin(-cyaw))
+        if (-46.0 < fy < 4.0 and abs(fx) < 74.0) or not free_at(x, y, 3.0) or math.hypot(x - ca(-58.0, 34.0)[0], y - ca(-58.0, 34.0)[1]) < 16.0:
+            continue
+        TR.place('fir', x, y, C_TOP - 0.3, rnd.uniform(11.0, 16.0), rnd.uniform(0, 2 * math.pi), 0.0, squash=rnd.uniform(0.26, 0.33))
+    # the great white tower, its lantern with a silver light
+    tx, ty = ca(-58.0, 34.0)
+    zt = round_tower(Tw, tx, ty, C_TOP, 11.0, 9.6, 96.0, top='flat', seg=24, rows=14, lit=0.25)
+    zl = lantern(Tw, tx, ty, zt, 4.4, 6.2, light=('bonfire', SILVER))
+    report('white tower', tx, ty, zt + 6.2 + 0.7 + 4.4 * 1.1 + 4.0)
+    res.add(CX, CY, C_RAD + 60.0)
+
+    # the lighthouse on the headland, in two stages, with its fire; the keeper's house
+    lz = gz(*LH)
+    z1 = round_tower(Tw, LH[0], LH[1], lz - 1.0, 10.5, 9.0, 30.0, top='flat', seg=20, rows=6, lit=0.2)
+    z2 = round_tower(Tw, LH[0], LH[1], z1, 7.0, 6.2, 15.0, top='flat', seg=16, rows=3, lit=0.2)
+    lantern(Tw, LH[0], LH[1], z2, 4.6, 6.0, light=('beacon', K.FIRE))
+    report('lighthouse', LH[0], LH[1], z2 + 6.0 + 0.7 + 4.6 * 1.1 + 4.1)
+    kx, ky = frame(LH[0], LH[1], 0.53 + 0.3)(22.0, 6.0)
+    home(H, kx, ky, gz(kx, ky), 14.0, 9.0, 2, 0.53 + 0.3)
+    res.add(LH[0], LH[1], 30.0)
+
+    # ----------------------------------------------------------------------------------------------------------------
+    # the ships: at anchor in the harbour and in the roads outside it, under sail beyond, and small boats with lanterns
+    BANDS = ((0.52, 0.50, 0.44), (0.07, 0.11, 0.22), (0.26, 0.07, 0.05), (0.40, 0.31, 0.12), (0.52, 0.50, 0.44))
+    fleet = [(-0.115, 790.0, 50.0, 0.78), (-0.075, 700.0, 44.0, 0.70), (-0.040, 835.0, 56.0, 0.82), (0.000, 745.0, 40.0, 0.74),
+             (0.040, 820.0, 52.0, 0.80), (0.085, 715.0, 46.0, 0.72), (0.115, 805.0, 38.0, 0.84), (-0.135, 868.0, 30.0, 0.05),
+             (0.070, 880.0, 34.0, -0.02), (-0.100, 548.0, 48.0, 0.76), (0.115, 560.0, 54.0, 0.70)]
+    for (th_, r_, ln, yaw) in fleet:
+        x, y = polar(th_, r_)
+        lx, ly, lz_ = tall_ship(x, y, ln, yaw - th_ + rnd.uniform(-0.06, 0.06), masts=3 if ln > 42.0 else 2, band=rnd.choice(BANDS))
+        K.fire(LA, lx, ly, lz_, 'torch', K.LAMPLIGHT)
+    report('ship (masthead)', *polar(-0.100, 548.0), 48.0 * 0.085 + 48.0 * 0.86)
+    for (th_, r_, ln, yaw) in ((-0.20, 470.0, 46.0, 0.90), (0.36, 545.0, 40.0, 2.25), (0.60, 420.0, 30.0, 0.95)):
+        x, y = polar(th_, r_)
+        # the yards braced round, so the sails turn towards the eye (the sail's face is at yaw - brace)
+        dl = (yaw - th_ - (math.pi / 2 - th_) + math.pi) % (2 * math.pi) - math.pi
+        if abs(dl) > math.pi / 2:
+            dl -= math.copysign(math.pi, dl)
+        lx, ly, lz_ = tall_ship(x, y, ln, yaw - th_, under_way=True, masts=3 if ln > 42.0 else 2, band=rnd.choice(BANDS),
+                                brace=math.copysign(0.35, dl))
+        K.fire(LA, lx, ly, lz_, 'torch', K.LAMPLIGHT)
+    for k in range(9):
+        th_ = rnd.uniform(-0.30, 0.30)
+        r_ = float(shore_r(np.array(th_))) * rnd.uniform(0.70, 0.92)
+        if abs(th_) < 0.15 and r_ < 640.0:
+            r_ = 640.0 + rnd.uniform(0, 80.0)
+        x, y = polar(th_, r_)
+        lx, ly, lz_ = K.ship(Sh, x, y, rnd.uniform(9.0, 14.0), rnd.uniform(0, math.pi), mast=False)
+        K.fire(LA, lx, ly, lz_, 'torch', K.LAMPLIGHT)
+
+    # ----------------------------------------------------------------------------------------------------------------
+    # trees: cypresses and broad trees in the terraces' gardens, gardens in the town, groves round the villas, pines and
+    # scrub on the headland and the rock's skirt, woods on the hill behind the terraces and inland
+    from scipy.spatial import cKDTree
+    hk = cKDTree(np.array([(x, y) for (x, y, _) in houses]))
+
+    def clear(x, y, d=8.0):
+        return hk.query((x, y))[0] > d
+    n_t = 0
+    for (x, y, z) in garden:
+        if clear(x, y, 7.0):
+            if rnd.random() < 0.55:
+                TR.place('fir', x, y, z - 0.3, rnd.uniform(11.0, 17.0), rnd.uniform(0, 2 * math.pi), 0.0, squash=rnd.uniform(0.26, 0.33))
+            else:
+                TR.place(rnd.choice(('tree1', 'tree2', 'tree3')), x, y, z - 0.3, rnd.uniform(9.0, 14.0), rnd.uniform(0, 2 * math.pi),
+                         rnd.uniform(0.0, 0.05), squash=rnd.uniform(0.9, 1.2))
+            n_t += 1
+
+    def town_d(X, Y, Z):
+        th, r = L.bearing_dist(X, Y)
+        u = r - shore_r(th)
+        return (u > 30.0) * (r < 2600.0) * 0.10 * clumpy(X, Y, 160.0, 0.48, 0.66)
+    for (x, y, z) in scatter(land_h, town_d, (-1200.0, 1700.0, 600.0, 2700.0), 60000, seed=31, reserve=res):
+        if clear(x, y, 9.0) and abs(x) > 14.0:
+            if rnd.random() < 0.4:
+                TR.place('fir', x, y, z - 0.3, rnd.uniform(10.0, 16.0), rnd.uniform(0, 2 * math.pi), 0.0, squash=rnd.uniform(0.26, 0.33))
+            else:
+                TR.place(rnd.choice(('tree1', 'tree2', 'tree3', 'bush1', 'bush2')), x, y, z - 0.3, rnd.uniform(7.0, 13.0), rnd.uniform(0, 2 * math.pi),
+                         rnd.uniform(0.0, 0.05), squash=rnd.uniform(0.9, 1.3))
+            n_t += 1
+    for (x, y, z) in villas:
+        for _ in range(rnd.randint(4, 8)):
+            a, rr = rnd.uniform(0, 2 * math.pi), rnd.uniform(14.0, 34.0)
+            tx_, ty_ = x + rr * math.cos(a), y + rr * math.sin(a)
+            if clear(tx_, ty_, 8.0):
+                k = rnd.random()
+                if k < 0.35:
+                    TR.place('fir', tx_, ty_, gz(tx_, ty_) - 0.3, rnd.uniform(11.0, 17.0), rnd.uniform(0, 2 * math.pi), 0.0, squash=rnd.uniform(0.26, 0.33))
+                else:
+                    TR.place(rnd.choice(('tree1', 'tree2', 'tree3')), tx_, ty_, gz(tx_, ty_) - 0.3, rnd.uniform(9.0, 16.0), rnd.uniform(0, 2 * math.pi),
+                             rnd.uniform(0.0, 0.06), squash=rnd.uniform(1.0, 1.45 if k > 0.7 else 1.15))
+                n_t += 1
+
+    def wood_d(X, Y, Z):
+        th, r = L.bearing_dist(X, Y)
+        u = r - shore_r(th)
+        back = (u > UL + 70.0) * L.smooth(-0.09, -0.16, th) * 0.55 * clumpy(X, Y, 300.0, 0.38, 0.55)
+        inland = (r > 2300.0) * (th > -0.10) * 0.22 * clumpy(X, Y, 400.0, 0.45, 0.62)
+        head = (np.abs(th + 0.53) < 0.16) * (u > 30.0) * (u < 900.0) * 0.30 * clumpy(X, Y, 140.0, 0.40, 0.58)
+        skirt = (np.hypot(X - CX, Y - CY) > C_RAD + 30.0) * (np.hypot(X - CX, Y - CY) < C_RAD + 230.0) * 0.20
+        return back + inland + head + skirt
+    woods = scatter(land_h, wood_d, (-3400.0, 3400.0, 400.0, 5200.0), 260000, seed=37, reserve=res)
+    for (x, y, z) in woods:
+        if not clear(x, y, 8.0):
+            continue
+        d = math.hypot(x, y)
+        k = rnd.random()
+        if k < 0.22:
+            TR.place('fir', x, y, z - 0.3, rnd.uniform(12.0, 19.0), rnd.uniform(0, 2 * math.pi), 0.0, squash=rnd.uniform(0.28, 0.36))
+        elif k < 0.80 or d > 2500.0:
+            TR.place(rnd.choice(('tree1', 'tree2', 'tree3')), x, y, z - 0.3, rnd.uniform(12.0, 22.0), rnd.uniform(0, 2 * math.pi),
+                     rnd.uniform(0.0, 0.05), squash=rnd.uniform(1.0, 1.4))
+        else:
+            TR.place(rnd.choice(('bush1', 'bush2', 'bush3', 'shrub1', 'shrub2')), x, y, z - 0.3, rnd.uniform(2.5, 5.0), rnd.uniform(0, 2 * math.pi),
+                     0.0, squash=rnd.uniform(1.0, 1.4))
+        n_t += 1
+
+    H.obj('houses', MATS)
+    Gd.obj('halls', MATS)
+    W.obj('walls', MATS_W)
+    Tw.obj('towers', MATS_W)
+    Au.obj('gilt', MATS)
+    Sh.obj('ships', MATS)
+    print('  houses: on the terraces %d, in the lower city %d, villas %d; trees %d; door torches %d' % (n_ter, n_low, n_vil, n_t,
+          H.counts.get('torches', 0)), flush=True)
+    return dict(moon=(104.0, 30.0), world=(0.010, 0.013, 0.030), world_strength=0.6, haze=22.0, real=True)
+
+
+# =====================================================================================================================
+SCENES = dict(alexandria=alexandria, thebes=thebes, babylon=babylon, tenochtitlan=tenochtitlan, angkor=angkor, minoan=minoan,
+              isle=isle)
 TITLES = dict(alexandria='Alexandria', thebes='Thebes', babylon='Babylon', tenochtitlan='Tenochtitlan', angkor='Angkor',
-              minoan='A Minoan town')
+              minoan='A Minoan town', isle='The island kingdom')
 print(SCENE, flush=True)
 if MODE == 'export':
     import land_explore as X
