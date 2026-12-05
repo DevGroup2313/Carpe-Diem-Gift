@@ -15,7 +15,7 @@ python land_export.py OUT_DIR/channels.npz DEST_PREFIX [az=40] [el_top=14] [km=0
 
 day=1: the same city rendered by day (land_real, LAND_DAY=1): writes only DEST_PREFIX_day_land.jpg (the land in the
 sun and the sky's light, through the same curve; the same size and place as the night's land, whose mask serves for both)
-and DEST_PREFIX_day.json (where it lies, and where the sun stood); km is then 1.1 unless given.
+and DEST_PREFIX_day.json (where it lies, and where the sun stood); km is then 1.5 unless given.
 
 az: the half width kept (degrees either side of the middle; the band is 45). The Quiet Screen lays these over its own
 sky: sky x (1 - red) + (the land, mixed towards its own haze colour as far as green says) + the lights (each flickering
@@ -43,11 +43,13 @@ for mp in glob.glob(os.path.join(here, '*_meta.json')) + glob.glob(os.path.join(
 haze_km = float(opts.get('haze_km', haze_km))
 
 DAY = opts.get('day', '0') not in ('', '0')
-if DAY and 'km' not in opts:
-    opts['km'] = '1.1'
+if DAY:
+    # by day, brighter, and a little richer in colour than the render's own
+    opts.setdefault('km', '1.5')
+    opts.setdefault('sat', '1.10')
 d = {k: v.astype(np.float32) for k, v in np.load(src).items()}
 H, W = d['A'].shape
-if W != 4096 or H != 1024:
+if W != 4 * H or (W != 4096 and not DAY):
     sys.exit('the band must be whole (4096 x 1024), not %d x %d: render it without LAND_CROP' % (W, H))
 P = T.parts(d, opts, haze_km, render_moon=render_moon)              # the land, the lights, the haze, the cover, all as land_look.py sums them
 A, f = P['A'], P['f']
@@ -62,7 +64,7 @@ row = lambda el: int(round((21.75 - el) / 22.5 * H))
 cover = A[:, c0:c1] > 0.004
 rows = np.nonzero(cover.any(1))[0]
 r_land = max(0, int(rows[0]) - 6) if len(rows) else max(0, row(el_top))
-if DAY and os.path.exists(dest + '.json'):
+if DAY and os.path.exists(dest + '.json') and json.load(open(dest + '.json'))['size'][0] == c1 - c0:
     # by day, the very rows the night's pictures keep, so that the day's land lies exactly on the night's mask
     r_land = H - int(json.load(open(dest + '.json'))['size'][1])
 r_top = max(0, min(row(el_top), r_land))            # the glow reaches at least as high as the land
@@ -70,8 +72,25 @@ el_of = lambda r: 21.75 - r / H * 22.5
 to8 = lambda a: (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)
 sl = (slice(r_land, H), slice(c0, c1))
 if DAY:
-    # by day: the land alone, and its note (the night's mask, lights and glow serve, or are not shown)
-    Image.fromarray(to8(P_land[sl])).save(dest + '_day_land.jpg', quality=quality, optimize=True, subsampling=0)
+    # by day: the land alone, and its note (the night's mask, lights and glow serve, or are not shown). The curve is taken
+    # on the land's own colour, then laid on by its share of each point (so there is no pale rim round the land). Then it
+    # is sharpened, for definition (fine detail, sharp=0.45 over a pixel or so), and given clarity, for depth (the contrast
+    # between neighbouring parts, clarity=0.16 over clarity_px), both on the land's own colour: the sky is left out of
+    # every average (normalised by the land's share of each point), so that the skyline gets no halo
+    w = A[sl]
+    keep = T.tone(P['land'][sl] / np.maximum(w[..., None], 1e-3), P['expo'])
+    P_land = P_land.copy()
+    P_land[sl] = keep * w[..., None]
+    def mean(px):
+        m = gaussian_filter(w, px, mode='nearest')
+        return np.stack([gaussian_filter(P_land[sl][..., i], px, mode='nearest') for i in range(3)], -1) / np.maximum(m[..., None], 1e-3)
+    sharp, clar, cpx = float(opts.get('sharp', 0.45)), float(opts.get('clarity', 0.16)), float(opts.get('clarity_px', 22.0))
+    out = keep + sharp * (keep - mean(1.0)) + clar * (keep - mean(cpx))
+    out = np.clip(out, 0.0, 1.0) * w[..., None]
+    out = np.where(w[..., None] > 0.002, out, 0.0)
+    quality = int(opts.get('q', 90))
+    Image.fromarray(to8(out)).save(dest + '_day_land.jpg', quality=quality, optimize=True, subsampling=0)
+    P_land[sl] = out
     dj = os.path.join(here, 'day.json')
     sun = json.load(open(dj)) if os.path.exists(dj) else {}
     meta = dict(az=[-az_half, az_half], el=[round(el_of(r_land), 4), -0.75], size=[c1 - c0, H - r_land], sun=sun.get('sun'),

@@ -1078,10 +1078,14 @@ class Palms:
 
 # ---------------------------------------------------------------------------------------------------------------------
 # rendering
-# by day (LAND_DAY=1): the sun shines from where the moon was, SUN_UP degrees higher, warm white; the sky's light blue
+# by day (LAND_DAY=1): the sun shines from the moon's bearing (behind the eye and to one side, so that each house shows a
+# face in the sun and a face in shade), SUN_EL degrees up, as in the late afternoon: low enough to cast long shadows, and
+# warm (golden white). The sky's light is a pale blue, weak enough that the shade stays several times darker than the sun,
+# so that the warm lit faces stand out against cooler shade. The pixel filter is narrower than at night, for crisp detail
 DAY = os.environ.get('LAND_DAY', '') not in ('', '0')
-SUN_UP, SUN_E, SUN_COL = 16.0, 3.0, (1.0, 0.95, 0.87)
-SKY_DAY = (0.12, 0.20, 0.36, 1.0)
+SUN_EL, SUN_E, SUN_COL = 27.0, 3.4, (1.0, 0.89, 0.75)
+SKY_DAY, SKY_E = (0.14, 0.19, 0.29, 1.0), 0.55
+DAY_FILTER = 1.15
 
 
 def render_day(sc, out, sun_light, world_bg, lamps, spp):
@@ -1096,12 +1100,13 @@ def render_day(sc, out, sun_light, world_bg, lamps, spp):
     c.glossy_bounces = 2
     c.transparent_max_bounces = 12
     c.sample_clamp_indirect = 6.0
+    c.filter_width = DAY_FILTER
     vl = sc.view_layers[0]
     L.set_switches(0.0, 0.0)
     set_spill(False)
     lamps.set(False)
     az = float(sun_light.get('az', 130.0))
-    el = min(float(sun_light.get('el', 30.0)) + SUN_UP, 58.0)
+    el = SUN_EL
     ob = [o for o in bpy.data.objects if o.data == sun_light][0]
     a, e = math.radians(az), math.radians(el)
     ob.rotation_euler = Vector((math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), math.sin(e))).to_track_quat('Z', 'Y').to_euler()
@@ -1109,8 +1114,8 @@ def render_day(sc, out, sun_light, world_bg, lamps, spp):
     sun_light.color = SUN_COL
     sun_light.angle = math.radians(0.53)
     world_bg.inputs['Color'].default_value = SKY_DAY
-    world_bg.inputs['Strength'].default_value = 1.0
-    L.render_to(sc, os.path.join(out, 'sun.exr'), spp['moon'], True)
+    world_bg.inputs['Strength'].default_value = SKY_E
+    L.render_to(sc, os.path.join(out, 'sun.exr'), int(spp['moon'] * 1.5), True)      # more samples: finer detail by day
     vl.material_override = L.depth_material()
     L.render_to(sc, os.path.join(out, 'depth.exr'), spp['depth'], False)
     vl.material_override = None
@@ -1123,7 +1128,7 @@ def render_day(sc, out, sun_light, world_bg, lamps, spp):
     ch = dict(S=np.maximum(lum(mo), 0.0), A=A, D=D, Mr=np.maximum(mo[..., 0], 0), Mg=np.maximum(mo[..., 1], 0), Mb=np.maximum(mo[..., 2], 0),
               Gr=z, Gg=z, Gb=z, Er=z, Eg=z, Eb=z)
     np.savez_compressed(os.path.join(out, 'channels.npz'), **{k: v.astype(np.float16) if k not in ('D',) else v for k, v in ch.items()})
-    json.dump(dict(sun=[az, el], sun_colour=SUN_COL, sky=SKY_DAY[:3], sun_energy=SUN_E), open(os.path.join(out, 'day.json'), 'w'))
+    json.dump(dict(sun=[az, el], sun_colour=SUN_COL, sky=SKY_DAY[:3], sky_strength=SKY_E, sun_energy=SUN_E), open(os.path.join(out, 'day.json'), 'w'))
     return ch
 
 
