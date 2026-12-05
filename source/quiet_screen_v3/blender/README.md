@@ -5,7 +5,8 @@ Each landscape is a band 90 degrees wide (azimuth -45 to 45) and 22.5 degrees hi
 from a boat on the water.
 
 The historical cities are imagined reconstructions. They follow the broad outline of what is known of each place, but
-much of the detail is invented.
+much of the detail is invented. The elven valley and the starlit city are imagined places; they copy no film, drawing
+or book.
 
 ## Files
 
@@ -15,6 +16,7 @@ much of the detail is invented.
 | `land_kit.py` | shapes for the ancient cities: temples, colonnades, walls, ships, palms |
 | `land_real.py` | the realism kit (version 5): photo-scan surfaces, houses with real openings, scanned plants, the moon in colour |
 | `land_city.py` | the starlit world's city (Ingenium and Clavis) |
+| `land_vale.py` | the elven valley: halls on terraces, a great bridge, waterfalls (every app, as a choice); `skyline` prints its outline |
 | `land_ancient.py` | the ancient cities: alexandria, thebes, babylon, tenochtitlan, angkor, minoan |
 | `land_elven.py` | the older elven landscape |
 | `land_look.py` | composites the channels into a picture, as the Quiet Screen will show it |
@@ -48,6 +50,8 @@ python land_look.py out/alex/channels.npz out/alex.png world=elven cut=0
 ```
 
 The mode is `draft`, `test` or `final` (more samples each step); `check` builds the scene and stops before rendering.
+`land_vale.py` also has `skyline`, which prints how high the land rises at each bearing, so that it stays clear of the
+words.
 To render part of the band only, set `LAND_CROP=x0,x1,y0,y1` (fractions of the band; y is measured from the top).
 
 The render has four passes:
@@ -59,3 +63,21 @@ The render has four passes:
 
 `land_look.py` adds them: the sky, the land in the moon's light, the lamplight, the haze with distance, the glow of the
 city's lights in the air, a small halo round each bright light, a film curve and a faint grain.
+
+## By day
+
+Set `LAND_DAY=1` to render the same city by day. The sun then shines from the moon's bearing, 16 degrees higher, in a
+warm white, and a light blue sky fills the shadows. The lamps and windows stay dark. There are two renders only: the land
+in the sun, and the distance to each point.
+
+```bash
+LAND_DAY=1 LAND_ASSETS=./assets python land_ancient.py thebes out/thebes_day final
+```
+
+```bash
+python land_export.py out/thebes_day/channels.npz final/thebes day=1
+```
+
+With `day=1`, `land_export.py` writes `final/thebes_day_land.jpg` and `final/thebes_day.json` only. It keeps the same
+rows as the night's pictures, so that the night's mask serves for both. Export the night first. `places.py` then gives
+the Quiet Screen the day picture beside the night's, and the Quiet Screen shows it by day, under a day sky.

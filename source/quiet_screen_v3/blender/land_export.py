@@ -13,6 +13,10 @@ python land_export.py OUT_DIR/channels.npz DEST_PREFIX [az=40] [el_top=14] [km=0
   DEST_PREFIX.json        where each picture lies (azimuth and elevation at its edges), the skyline, the brightest lights
                           near the water (each: azimuth, elevation, brightness, colour) and how it was made
 
+day=1: the same city rendered by day (land_real, LAND_DAY=1): writes only DEST_PREFIX_day_land.jpg (the land in the
+sun and the sky's light, through the same curve; the same size and place as the night's land, whose mask serves for both)
+and DEST_PREFIX_day.json (where it lies, and where the sun stood); km is then 1.1 unless given.
+
 az: the half width kept (degrees either side of the middle; the band is 45). The Quiet Screen lays these over its own
 sky: sky x (1 - red) + (the land, mixed towards its own haze colour as far as green says) + the lights (each flickering
 a little). preview=WORLD also writes DEST_PREFIX_preview.png: the pictures laid over land_look's sky in that way.
@@ -38,6 +42,9 @@ for mp in glob.glob(os.path.join(here, '*_meta.json')) + glob.glob(os.path.join(
     render_moon = tuple(info.get('moon_colour', render_moon))[:3]
 haze_km = float(opts.get('haze_km', haze_km))
 
+DAY = opts.get('day', '0') not in ('', '0')
+if DAY and 'km' not in opts:
+    opts['km'] = '1.1'
 d = {k: v.astype(np.float32) for k, v in np.load(src).items()}
 H, W = d['A'].shape
 if W != 4096 or H != 1024:
@@ -55,10 +62,33 @@ row = lambda el: int(round((21.75 - el) / 22.5 * H))
 cover = A[:, c0:c1] > 0.004
 rows = np.nonzero(cover.any(1))[0]
 r_land = max(0, int(rows[0]) - 6) if len(rows) else max(0, row(el_top))
+if DAY and os.path.exists(dest + '.json'):
+    # by day, the very rows the night's pictures keep, so that the day's land lies exactly on the night's mask
+    r_land = H - int(json.load(open(dest + '.json'))['size'][1])
 r_top = max(0, min(row(el_top), r_land))            # the glow reaches at least as high as the land
 el_of = lambda r: 21.75 - r / H * 22.5
 to8 = lambda a: (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)
 sl = (slice(r_land, H), slice(c0, c1))
+if DAY:
+    # by day: the land alone, and its note (the night's mask, lights and glow serve, or are not shown)
+    Image.fromarray(to8(P_land[sl])).save(dest + '_day_land.jpg', quality=quality, optimize=True, subsampling=0)
+    dj = os.path.join(here, 'day.json')
+    sun = json.load(open(dj)) if os.path.exists(dj) else {}
+    meta = dict(az=[-az_half, az_half], el=[round(el_of(r_land), 4), -0.75], size=[c1 - c0, H - r_land], sun=sun.get('sun'),
+                made=dict((k, opts[k]) for k in sorted(opts) if k != 'preview'), curve='hable(x * 2.6 * expo) / hable(11.2), then ** (1 / 2.2)')
+    json.dump(meta, open(dest + '_day.json', 'w'), separators=(',', ':'))
+    print('wrote', dest + '_day_land.jpg', os.path.getsize(dest + '_day_land.jpg'), 'land', meta['size'], 'el %.2f to -0.75' % meta['el'][0])
+    if 'preview' in opts:
+        # over a plain day sky (pale at the horizon, blue above), the far land into a pale blue haze
+        el = el_of(np.arange(r_land, H) + 0.5)
+        t = np.clip(el / 20.0, 0, 1)[:, None, None] ** 0.7
+        hz = np.array([0.74, 0.80, 0.86])
+        sky = (hz * (1 - t) + np.array([0.36, 0.53, 0.76]) * t) * np.ones((1, c1 - c0, 1))
+        Am, fm = A[sl][..., None], f[sl][..., None]
+        out = sky * (1 - Am) + P_land[sl] * (1 - fm) + hz * Am * fm
+        Image.fromarray(to8(out)).save(dest + '_day_preview.png')
+        print('wrote', dest + '_day_preview.png')
+    sys.exit(0)
 Image.fromarray(to8(P_land[sl])).save(dest + '_land.jpg', quality=quality, optimize=True, subsampling=0)
 Image.fromarray(to8(P_lights[sl] * (A[sl][..., None] > 0.004))).save(dest + '_lights.jpg', quality=quality, optimize=True, subsampling=0)
 mask = np.stack([to8(A[sl]), to8(f[sl]), np.zeros(A[sl].shape, np.uint8)], -1)

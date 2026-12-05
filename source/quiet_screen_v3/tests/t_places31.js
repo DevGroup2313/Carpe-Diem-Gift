@@ -1,8 +1,8 @@
 // The Quiet Screen 3.1: every city for the far shore, chosen from a raised key. On the preview page with every city
 // (python3 make_preview.py PREVIEW.html places=DIR): each app shows its own first city and its own words; the key names
-// the city and opens a list of all seven, the chosen one lit and focused; the arrows go up and down the list, Enter chooses,
+// the city and opens a list of all eight, the chosen one lit and focused; the arrows go up and down the list, Enter chooses,
 // Esc puts the list away and leaves the screen open, a press elsewhere puts it away too; a new city brings its pictures, its
-// night (the starlit city its starlit sky) and its line of words, and the choice is kept when the page is opened again;
+// night (the starlit city its starlit sky) and its line of words (the elven valley among them), and the choice is kept when the page is opened again;
 // held still, the city changes at once; without cities, no key; and no page errors.
 //   node tests/t_places31.js PREVIEW.html [--shots DIR]
 const { chromium } = require('playwright');
@@ -54,7 +54,7 @@ async function landIn(p, id, ms) { const t0 = Date.now(); let s; do { await wait
   await p.click('#qp-place'); await wait(300);
   let s = await st(p);
   const keys = await p.evaluate(() => [...document.querySelectorAll('#qp-places .qsc-key')].map(k => [k.getAttribute('data-qsc-place'), k.getAttribute('aria-pressed'), k.textContent]));
-  ok(s.list && s.expanded === 'true' && keys.length === 7, 'the key opens a list of all seven cities', keys.map(k => k[2]));
+  ok(s.list && s.expanded === 'true' && keys.length === 8, 'the key opens a list of all eight cities', keys.map(k => k[2]));
   ok(keys.filter(k => k[1] === 'true').length === 1 && keys.find(k => k[1] === 'true')[0] === 'alexandria' && s.focus === 'alexandria', 'the city shown is the one lit, and focus is on it', { keys, focus: s.focus });
   const raised = await p.evaluate(() => { const k = document.querySelector('#qp-places .qsc-key'), cs = getComputedStyle(k); return { sh: cs.boxShadow, bg: cs.backgroundImage }; });
   ok(/inset/.test(raised.sh) && /rgba?\(/.test(raised.sh) && /gradient/.test(raised.bg), 'the list\'s keys are raised, like the others', raised);
@@ -81,6 +81,13 @@ async function landIn(p, id, ms) { const t0 = Date.now(); let s; do { await wait
   await p.mouse.click(640, 400); await wait(250);
   s = await st(p);
   ok(!s.list && s.open, 'a press elsewhere puts the list away (the screen stays)', s);
+  // the elven valley: under the elven night, with its own line
+  await p.click('#qp-place'); await wait(250);
+  await p.click('#qp-places [data-qsc-place="vale"]');
+  s = await landIn(p, 'vale');
+  ok(s.place === 'vale' && s.world === 'elven' && s.land.ready && !s.land.failed && s.key.indexOf('The elven valley') >= 0, 'the elven valley comes in, under the elven night', { place: s.place, world: s.world, key: s.key, land: s.land });
+  ok(s.small.indexOf('Across the lake, the elven halls glow among the falls.') === 0, 'and its own line of words', s.small);
+  if (SHOTS) await p.screenshot({ path: SHOTS + '/vale.png' });
   // the starlit city: its own night
   await p.click('#qp-place'); await wait(250);
   await p.click('#qp-places [data-qsc-place="city"]');

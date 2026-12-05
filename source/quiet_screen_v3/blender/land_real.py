@@ -1078,11 +1078,62 @@ class Palms:
 
 # ---------------------------------------------------------------------------------------------------------------------
 # rendering
+# by day (LAND_DAY=1): the sun shines from where the moon was, SUN_UP degrees higher, warm white; the sky's light blue
+DAY = os.environ.get('LAND_DAY', '') not in ('', '0')
+SUN_UP, SUN_E, SUN_COL = 16.0, 3.0, (1.0, 0.95, 0.87)
+SKY_DAY = (0.12, 0.20, 0.36, 1.0)
+
+
+def render_day(sc, out, sun_light, world_bg, lamps, spp):
+    """the city by day: the sun and the sky's light, no lamp and no lit window; two renders (the land in the sun, and how
+    far), the lamps' channels left dark. Writes out/day.json (where the sun stood, its colour)"""
+    import json
+    from mathutils import Vector
+    L.render_settings(sc)
+    c = sc.cycles
+    c.max_bounces = 6
+    c.diffuse_bounces = 3
+    c.glossy_bounces = 2
+    c.transparent_max_bounces = 12
+    c.sample_clamp_indirect = 6.0
+    vl = sc.view_layers[0]
+    L.set_switches(0.0, 0.0)
+    set_spill(False)
+    lamps.set(False)
+    az = float(sun_light.get('az', 130.0))
+    el = min(float(sun_light.get('el', 30.0)) + SUN_UP, 58.0)
+    ob = [o for o in bpy.data.objects if o.data == sun_light][0]
+    a, e = math.radians(az), math.radians(el)
+    ob.rotation_euler = Vector((math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), math.sin(e))).to_track_quat('Z', 'Y').to_euler()
+    sun_light.energy = SUN_E
+    sun_light.color = SUN_COL
+    sun_light.angle = math.radians(0.53)
+    world_bg.inputs['Color'].default_value = SKY_DAY
+    world_bg.inputs['Strength'].default_value = 1.0
+    L.render_to(sc, os.path.join(out, 'sun.exr'), spp['moon'], True)
+    vl.material_override = L.depth_material()
+    L.render_to(sc, os.path.join(out, 'depth.exr'), spp['depth'], False)
+    vl.material_override = None
+    mo = L.read_exr(os.path.join(out, 'sun.exr'))
+    de = L.read_exr(os.path.join(out, 'depth.exr'))
+    lum = lambda a: 0.2126 * a[..., 0] + 0.7152 * a[..., 1] + 0.0722 * a[..., 2]
+    A = np.clip(mo[..., 3], 0.0, 1.0)
+    D = np.where(de[..., 3] > 0.02, de[..., 0] / np.maximum(de[..., 3], 1e-4), 60.0)
+    z = np.zeros(A.shape, np.float32)
+    ch = dict(S=np.maximum(lum(mo), 0.0), A=A, D=D, Mr=np.maximum(mo[..., 0], 0), Mg=np.maximum(mo[..., 1], 0), Mb=np.maximum(mo[..., 2], 0),
+              Gr=z, Gg=z, Gb=z, Er=z, Eg=z, Eb=z)
+    np.savez_compressed(os.path.join(out, 'channels.npz'), **{k: v.astype(np.float16) if k not in ('D',) else v for k, v in ch.items()})
+    json.dump(dict(sun=[az, el], sun_colour=SUN_COL, sky=SKY_DAY[:3], sun_energy=SUN_E), open(os.path.join(out, 'day.json'), 'w'))
+    return ch
+
+
 def render_all(sc, out, moon_light, world_bg, world_strength, lamps, spp=None):
     """the four renders, as land_lib.render_all, but the moon's light kept in colour (Mr, Mg, Mb; S its brightness) and
     the openings' lamplight falling on what is round them in the render of the lamps' light"""
     spp = dict(dict(moon=96, glow=128, emit=32, depth=6), **(spp or {}))
     os.makedirs(out, exist_ok=True)
+    if DAY:
+        return render_day(sc, out, moon_light, world_bg, lamps, spp)
     L.render_settings(sc)
     c = sc.cycles
     c.max_bounces = 6

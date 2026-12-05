@@ -315,6 +315,7 @@ def sun(sc, az_deg, el_deg, strength, colour=(0.75, 0.82, 1.0, 1.0), angle_deg=0
     ld.energy = strength
     ld.color = colour[:3]
     ld.angle = math.radians(angle_deg)
+    ld['az'], ld['el'] = float(az_deg), float(el_deg)        # kept, for the sun by day (land_real: LAND_DAY)
     ob = bpy.data.objects.new('moon', ld)
     sc.collection.objects.link(ob)
     az = math.radians(az_deg)
