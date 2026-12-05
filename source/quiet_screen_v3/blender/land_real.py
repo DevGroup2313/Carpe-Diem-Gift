@@ -935,6 +935,51 @@ class Plants:
             coll.objects.unlink(ob)
         print('  %s: one mesh of %d faces, %.1f m tall' % (key, len(me.polygons), self.h[key]), flush=True)
 
+    def variant(self, key, name, hue, spread=0.06, sat=1.15, val=1.05):
+        """a copy of plant `key` whose leaves are turned in colour: hue is the turn (0.5 none; about 0.36 turns green leaves
+        gold, about 0.30 amber), each plant a little different by its own random number (spread). Returns the copy's key,
+        to place like any other"""
+        vk = key + '@' + name
+        if vk in self.mesh:
+            return vk
+        self.load(key)
+        me = self.mesh[key].copy()
+        for i, m in enumerate(me.materials):
+            if m is None or m.node_tree is None or not any(w in m.name for w in ('leaves', 'leaf', 'twig')):
+                continue
+            m2 = m.copy()
+            m2.name = m.name + '_' + name
+            nt = m2.node_tree
+            target = None
+            for n in nt.nodes:
+                for inp in n.inputs:
+                    if inp.name in ('Diffuse', 'Base Color') and inp.is_linked:
+                        target = inp
+                        break
+                if target is not None:
+                    break
+            if target is None:
+                continue
+            lk = target.links[0]
+            src = lk.from_socket
+            nt.links.remove(lk)
+            hs = nt.nodes.new('ShaderNodeHueSaturation')
+            oi = nt.nodes.new('ShaderNodeObjectInfo')
+            ma = nt.nodes.new('ShaderNodeMath')
+            ma.operation = 'MULTIPLY_ADD'
+            nt.links.new(oi.outputs['Random'], ma.inputs[0])
+            ma.inputs[1].default_value = spread
+            ma.inputs[2].default_value = hue - 0.5 * spread
+            nt.links.new(ma.outputs[0], hs.inputs['Hue'])
+            hs.inputs['Saturation'].default_value = sat
+            hs.inputs['Value'].default_value = val
+            nt.links.new(src, hs.inputs['Color'])
+            nt.links.new(hs.outputs['Color'], target)
+            me.materials[i] = m2
+        self.mesh[vk] = me
+        self.h[vk] = self.h[key]
+        return vk
+
     def place(self, key, x, y, z, height, yaw=0.0, lean=0.0, squash=1.0):
         if key in self.GN and key not in self.mesh:
             self.load_gn(key)

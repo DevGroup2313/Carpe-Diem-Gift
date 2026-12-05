@@ -30,6 +30,8 @@ import land_real as LR
 from scipy.spatial import cKDTree
 
 LR.install()
+# by day, the valley in the late sun: lower and more golden than over the other cities
+LR.SUN_EL, LR.SUN_COL = 17.0, (1.0, 0.83, 0.62)
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'out_vale'
 MODE = sys.argv[2] if len(sys.argv) > 2 else 'final'
@@ -75,7 +77,7 @@ def river_w(Y):
 
 # ---------- the cliffs behind the city, on both sides of the valley ----------
 # the falls: (bearing, width at the top, width at the foot (m)); the rock stands sheer at each
-FALLS = ((-0.56, 22.0, 46.0), (-0.44, 14.0, 30.0), (-0.31, 11.0, 22.0), (0.29, 11.0, 22.0), (0.41, 15.0, 32.0), (0.54, 20.0, 42.0))
+FALLS = ((-0.56, 30.0, 64.0), (-0.44, 20.0, 42.0), (-0.31, 15.0, 31.0), (0.29, 15.0, 31.0), (0.41, 21.0, 45.0), (0.54, 28.0, 59.0))
 CLIFF_L = (-0.86, -0.17)       # by bearing (out past the band's edges)
 CLIFF_R = (0.15, 0.86)
 # the rock walls (built below, rock_walls) stand on the cliffs' line; the land's own sheer rise stands LAND_BACK metres
@@ -99,9 +101,9 @@ def cliff_line(th):
 
 def cliff_top(th):
     """how high the cliffs stand (m), by bearing: lower towards the middle, where the words are; rising and falling along
-    their length"""
+    their length (wooded slopes rise on above them)"""
     a = np.abs(th)
-    return (120.0 + 230.0 * L.smooth(0.17, 0.46, a) + 130.0 * L.smooth(0.45, 0.62, a)) * (0.78 + 0.44 * nz.fbm(th * 6.0 + 2.3, 0.9, 3))
+    return (90.0 + 140.0 * L.smooth(0.17, 0.46, a) + 80.0 * L.smooth(0.45, 0.62, a)) * (0.80 + 0.40 * nz.fbm(th * 6.0 + 2.3, 0.9, 3))
 
 
 def bluff(th):
@@ -130,7 +132,7 @@ def land_h(X, Y):
     cm = cliff_mask(th)
     fr = cliff_line(th)
     top = cliff_top(th)
-    above = (0.25 * top + 260.0 * L.smooth(0.30, 0.62, np.abs(th))) * L.smooth(fr + 20.0, fr + 1100.0, r)
+    above = (0.30 * top + 230.0 * L.smooth(0.25, 0.62, np.abs(th))) * L.smooth(fr + 20.0, fr + 1300.0, r)
     h = plain + skirts + cm * (cliff_face(th, r, fr, top) + above)
     # in the middle, the valley's sides: lower, wooded, closing in towards its head; and the land far behind
     ax = np.abs(X - axis_x(Y))
@@ -332,9 +334,9 @@ ELF = LR.style(storey=4.4, win=(0.80, 1.05), ratio=(2.4, 3.0), space=(2.1, 2.7),
 HALL = dict(ELF, storey=5.2, win=(0.95, 1.25), ratio=(2.6, 3.2), space=(2.4, 3.0), lit=0.42)
 TOWER = dict(ELF, storey=5.6, space=(2.4, 3.2), lit=0.42)
 # the stone: pale, a little warm or a little cool; the roofs: slate, verdigris, dark slate, a few of old copper and shingle
-STONES = [(0.70, 0.68, 0.62), (0.66, 0.65, 0.62), (0.72, 0.69, 0.60), (0.62, 0.62, 0.60), (0.74, 0.71, 0.64)]
+STONES = [(0.76, 0.70, 0.58), (0.72, 0.68, 0.60), (0.78, 0.72, 0.60), (0.70, 0.67, 0.62), (0.80, 0.74, 0.64)]
 ROOFS = [(0.10, 0.13, 0.14), (0.12, 0.17, 0.16), (0.09, 0.11, 0.13), (0.14, 0.24, 0.21), (0.20, 0.15, 0.11), (0.11, 0.12, 0.16)]
-ROOF_W = [4, 3, 3, 2, 1, 2]
+ROOF_W = [3, 4, 2, 3, 1, 2]
 
 # ---------- the land ----------
 print('land', flush=True)
@@ -1022,7 +1024,7 @@ e = 1.6
 slope = np.hypot((land_h(GX + e, GY) - land_h(GX - e, GY)) / (2 * e), (land_h(GX, GY + e) - land_h(GX, GY - e)) / (2 * e))
 band = np.mod(Z, 12.0) / 12.0
 ok = (U > 14.0) & (dxr > 9.0) & (slope < 0.80) & (Z > 2.0) & (Z < 202.0) & ((band > 0.17) | (Z < 14.0))
-pick = ok & (np.random.RandomState(6).rand(*GX.shape) < np.clip(dens * 0.52, 0.0, 0.60))
+pick = ok & (np.random.RandomState(6).rand(*GX.shape) < np.clip(dens * 0.30, 0.0, 0.36))
 n_h = n_t = n_skip = 0
 HOUSE_XY = []
 for cx, cy, z0, th in zip(GX[pick], GY[pick], Z[pick], TH[pick]):
@@ -1033,9 +1035,9 @@ for cx, cy, z0, th in zip(GX[pick], GY[pick], Z[pick], TH[pick]):
         n_skip += 1
         continue
     kind = rnd.random()
-    if kind < 0.08:
+    if kind < 0.04:
         w = d = rnd.uniform(6.0, 8.0)
-    elif kind < 0.32:
+    elif kind < 0.30:
         w, d = rnd.uniform(16.0, 24.0), rnd.uniform(10.0, 13.0)
     else:
         w, d = rnd.uniform(8.0, 13.0), rnd.uniform(7.5, 10.0)
@@ -1043,10 +1045,10 @@ for cx, cy, z0, th in zip(GX[pick], GY[pick], Z[pick], TH[pick]):
         n_skip += 1
         continue
     yaw = faces_downhill(cx, cy, th) + rnd.uniform(-0.10, 0.10)
-    if kind < 0.08:
+    if kind < 0.04:
         tower(cx, cy, z0, w, rnd.uniform(18.0, 32.0) * (1.0 - 0.3 * L.smooth(100.0, 190.0, z0)), yaw)
         n_t += 1
-    elif kind < 0.32:
+    elif kind < 0.30:
         hall(cx, cy, z0, w, d, rnd.choice((2, 2, 3)), yaw, sty=HALL)
         n_h += 1
     else:
@@ -1080,6 +1082,13 @@ for k in range(26):
 print('trees', flush=True)
 lamp_xy = cKDTree(np.array([(it[0], it[1]) for it in LA.items]))
 TP = LR.Plants(sc)
+# the broad trees: most green, some turned gold and some amber, as in early autumn
+AUTUMN = [TP.variant(k, 'gold', 0.38, spread=0.05) for k in ('tree1', 'tree2', 'tree3')] + \
+         [TP.variant(k, 'amber', 0.33, spread=0.05, sat=1.25) for k in ('tree1', 'tree2', 'tree3')]
+
+
+def broad(share=0.32):
+    return rnd.choice(AUTUMN) if rnd.random() < share else rnd.choice(('tree1', 'tree2', 'tree3'))
 NT = 150000
 tx = np.random.RandomState(8).uniform(-2700.0, 2700.0, NT)
 ty = np.random.RandomState(9).uniform(880.0, 4600.0, NT)
@@ -1099,7 +1108,7 @@ ok = (tu > 9.0) & (tsl < np.where(in_ravine, 1.7, 0.9)) & (tdx > river_w(ty) + 5
 wood = (0.50 + 0.50 * L.smooth(0.30, 0.60, nz.fbm(tx / 380.0, ty / 380.0, 4))) * L.smooth(60.0, 150.0, tz) * (1.0 - L.smooth(560.0, 680.0, tz))
 wood = wood * (1.0 - L.smooth(0.0, 0.05, tcity))
 keep = ok & (np.random.RandomState(10).rand(NT) < wood * 0.85)
-gard = ok & (~keep) & (np.random.RandomState(12).rand(NT) < 0.62 * (tcity > 0.004) * (1.0 - np.clip(tcity * 1.4, 0.0, 0.8)))
+gard = ok & (~keep) & (np.random.RandomState(12).rand(NT) < 0.80 * (tcity > 0.004) * (1.0 - np.clip(tcity * 1.0, 0.0, 0.6)))
 n_b = n_f = n_g = 0
 for x, y, z in zip(tx[keep], ty[keep], tz[keep]):
     if fall_xy is not None and fall_xy.query_ball_point((x, y), 10.0):
@@ -1108,7 +1117,7 @@ for x, y, z in zip(tx[keep], ty[keep], tz[keep]):
         TP.place('fir', x, y, z - 0.5, rnd.uniform(12.0, 22.0), rnd.uniform(0, 2 * math.pi), rnd.uniform(0.0, 0.04), squash=rnd.uniform(0.8, 1.1))
         n_f += 1
     else:
-        TP.place(rnd.choice(('tree1', 'tree2', 'tree3')), x, y, z - 0.3, rnd.uniform(12.0, 20.0), rnd.uniform(0, 2 * math.pi), rnd.uniform(0.0, 0.05))
+        TP.place(broad(0.26), x, y, z - 0.3, rnd.uniform(12.0, 20.0), rnd.uniform(0, 2 * math.pi), rnd.uniform(0.0, 0.05))
         n_b += 1
 for x, y, z in zip(tx[gard], ty[gard], tz[gard]):
     if house_xy.query_ball_point((x, y), 8.0) or lamp_xy.query_ball_point((x, y), 3.0):
@@ -1116,13 +1125,13 @@ for x, y, z in zip(tx[gard], ty[gard], tz[gard]):
     if fall_xy is not None and fall_xy.query_ball_point((x, y), 10.0):
         continue
     if rnd.random() < 0.62:
-        TP.place(rnd.choice(('tree1', 'tree2', 'tree3')), x, y, z - 0.3, rnd.uniform(8.0, 16.0), rnd.uniform(0, 2 * math.pi), rnd.uniform(0.0, 0.05))
+        TP.place(broad(0.40), x, y, z - 0.3, rnd.uniform(8.0, 16.0), rnd.uniform(0, 2 * math.pi), rnd.uniform(0.0, 0.05))
     else:
         # a slender fir, drawn in to a column
         TP.place('fir', x, y, z - 0.5, rnd.uniform(10.0, 18.0), rnd.uniform(0, 2 * math.pi), 0.0, squash=rnd.uniform(0.30, 0.42))
     n_g += 1
 for (x, y) in QUAY_TREES:
-    TP.place(rnd.choice(('tree1', 'tree2', 'tree3')), x, y, gz(x, y) - 0.3, rnd.uniform(8.0, 12.0), rnd.uniform(0, 2 * math.pi), rnd.uniform(0.0, 0.04))
+    TP.place(broad(0.45), x, y, gz(x, y) - 0.3, rnd.uniform(8.0, 12.0), rnd.uniform(0, 2 * math.pi), rnd.uniform(0.0, 0.04))
 # shrubs and small pines on the walls' ledges, in lines along them (as on any great cliff), never in the falls
 li = np.random.RandomState(15).permutation(len(LEDGES))[:3400]
 n_l = 0

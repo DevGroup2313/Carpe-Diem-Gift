@@ -146,6 +146,7 @@ def install(L, K, R, mod):
     R.Builder.obj = builder_obj
     L.Builder.obj = lambda self, name, mat: None
     R.Plants.place = place
+    R.Plants.variant = lambda self, key, name, *a, **kw: key      # a plant turned in colour: the explorer draws its kind
     R.Palms.palm = palm
     R.Palms.__init__ = palms_init
     R.ground = ground
