@@ -1602,7 +1602,7 @@ def isle():
     city round the harbour, and behind it the great hall with its gilded dome. On the left the city climbs the hill in
     terraces, each held up by a wall of white stone with doorways along its foot and lanterns along its top, houses of
     stone and plaster under red tiles and blue slate, gardens and cypresses; behind the hill, far off, the lone mountain,
-    wooded below and rock above. On the far left a lighthouse on a headland of cliffs. On the right the citadel on its
+    wooded below and rock above. On the far left a lighthouse on a headland of cliffs, a stack of rock off it. On the right the citadel on its
     rock: walls and towers round its rim, the king's house with its portico and gilded dome, and the great white tower
     with a silver light at its top; beyond, villas among gardens along the coast. All the measures are invented."""
     T_STEP, KT = 16.0, 12                           # the terraces: the rise of each, and how many over the lowest
@@ -1624,7 +1624,7 @@ def isle():
     def shore_r(th):
         th = np.asarray(th, dtype=np.float64)
         return (720.0 + 30.0 * np.sin(th * 2.4 + 0.6) + 12.0 * np.sin(th * 7.1 + 1.3) + 150.0 * L.smooth(0.17, 0.085, np.abs(th))
-                - 190.0 * g(th, -0.56, 0.075) - 90.0 * g(th, 0.76, 0.09))
+                - 90.0 * g(th, 0.76, 0.09))
 
     def crest(th):
         """the height of the hill on the left at its crest (over the lowest terrace), at each bearing"""
@@ -1642,6 +1642,21 @@ def isle():
         """where the hill is terraced (1), and where it is left wild (0)"""
         return L.smooth(-0.10, -0.15, th) * (1.0 - L.smooth(-0.40, -0.46, th))
 
+    def ktop(th):
+        """how many terraces the town climbs at each bearing: most in the middle of its hill, fewer towards its sides, an
+        uneven skyline (a whole number, so the top terrace is always whole)"""
+        sh = 0.04 + 0.96 * np.exp(-((th + 0.28) / 0.11) ** 2) + 0.16 * (nz.fbm(th * 40.0 + 3.0, 1.7, 3) - 0.5)
+        return np.clip(np.floor(KT * sh + 0.5), 1.0, KT)
+
+    def crag_off(D):
+        """how far the citadel's cliff stands out from the plateau's edge, D metres under its top (a steep face that
+        flares towards its foot, and two ledges)"""
+        return 0.18 * D + 0.0035 * D * D + 4.0 * L.smooth(0.0, 1.5, D - 18.0) + 5.0 * L.smooth(0.0, 1.5, D - 36.0)
+
+    def c_scree(a):
+        """the height the scree reaches up the cliffs, at angle a round the plateau (the cliffs from 30 to 70 m high)"""
+        return C_TOP - 50.0 + 34.0 * (nz2.fbm(1.8 * np.cos(a) + 11.0, 1.8 * np.sin(a) + 4.0, 3) - 0.5) * 2.0
+
     def c_local(X, Y):
         """a place in the citadel's own frame: along its long side, and back from its middle"""
         c, s = math.cos(-CYAW), math.sin(-CYAW)
@@ -1651,7 +1666,41 @@ def isle():
     def c_outline(a):
         """the plateau's edge: how far from its middle, at angle a in its own frame (an ellipse, unevenly worn)"""
         e = CA * CB / np.sqrt((CB * np.cos(a)) ** 2 + (CA * np.sin(a)) ** 2)
-        return e * (1.0 + 0.16 * (nz2.fbm(2.2 * np.cos(a) + 7.0, 2.2 * np.sin(a) + 3.0, 4) - 0.5))
+        return e * (1.0 + 0.22 * (nz2.fbm(2.2 * np.cos(a) + 7.0, 2.2 * np.sin(a) + 3.0, 4) - 0.5)
+                    + 0.07 * (nz.ridged(5.0 * np.cos(a) + 2.0, 5.0 * np.sin(a) + 9.0, 3) - 0.5))
+
+    def knoll(cx, cy, yaw, A, B, seed, z_rim, z_var, z_mid):
+        """a knoll of rock with cliffs all round (the headland, a stack off it). Its edge: an ellipse A across the view by
+        B back from the eye, unevenly worn; its cliffs' top uneven round it (z_rim, give or take z_var); the land on it
+        rounded, rising from the cliffs' top to z_mid in its middle"""
+        c, s = math.cos(-yaw), math.sin(-yaw)
+        W = 0.6 * min(A, B)
+
+        def outline(a):
+            e = A * B / np.sqrt((B * np.cos(a)) ** 2 + (A * np.sin(a)) ** 2)
+            return e * (1.0 + 0.26 * (nz2.fbm(2.0 * np.cos(a) + seed, 2.0 * np.sin(a) + 3.0, 4) - 0.5)
+                        + 0.09 * (nz.ridged(5.0 * np.cos(a) + seed, 5.0 * np.sin(a) + 9.0, 3) - 0.5))
+
+        def rim(a):
+            return np.clip(z_rim + 3.0 * z_var * (nz.fbm(1.7 * np.cos(a) + seed + 5.0, 1.7 * np.sin(a) + 1.0, 3) - 0.5),
+                           z_rim - z_var, z_rim + z_var)
+
+        def at(X, Y):
+            dx, dy = X - cx, Y - cy
+            lx, ly = dx * c - dy * s, dx * s + dy * c
+            a = np.arctan2(ly, lx)
+            return np.hypot(lx, ly) - outline(a), a
+
+        def height(X, Y):
+            """the land on it, and falling steeply outside its edge (where its cliffs' mesh covers it)"""
+            d, a = at(X, Y)
+            zr = rim(a)
+            t = L.smooth(0.0, W, -d)
+            return np.where(d < 0.0, zr + (z_mid - zr) * t + 2.5 * (nz2.fbm(X / 30.0, Y / 30.0, 3) - 0.5) * t, zr - 8.0 * d)
+        return dict(outline=outline, rim=rim, at=at, height=height, cx=cx, cy=cy, yaw=yaw)
+    # the headland (its cliffs standing in the sea, from 8 to 22 m high, its top rising to 27 m), and a stack of rock off it
+    HD = knoll(*polar(-0.565, 612.0), 0.565, 40.0, 112.0, 21.0, 15.0, 7.0, 27.0)
+    STK = knoll(*polar(-0.470, 512.0), 0.470, 10.0, 8.0, 33.0, 13.0, 3.0, 16.0)
 
     def mountain(X, Y):
         """the hills inland and the lone mountain (lowered by the earth's curve)"""
@@ -1665,7 +1714,7 @@ def isle():
         u = r - shore_r(th)
         n1 = nz.fbm(X / 420.0, Y / 420.0, 4) - 0.5
         # the lower city and the right: a gentle rise from the quays, low hills on the right
-        low = (3.0 + 24.0 * L.smooth(0.0, 1100.0, u) + 8.0 * n1 * L.smooth(60.0, 400.0, u)
+        low = (3.0 + 45.0 * L.smooth(0.0, 1100.0, u) + 8.0 * n1 * L.smooth(60.0, 400.0, u)
                + 60.0 * L.smooth(0.10, 0.32, th) * L.smooth(150.0, 1700.0, u) * (1.0 - L.smooth(3500.0, 4800.0, r))
                * (0.6 + 0.8 * nz2.fbm(X / 700.0, Y / 700.0, 4)))
         # the hill on the left: its face terraced (level terraces a wall's height apart) up to the top terrace, wild and
@@ -1676,23 +1725,27 @@ def isle():
         ter = T_STEP * (k + L.smooth(0.80, 0.97, q - k))
         rough = (22.0 * (nz.ridged(X / 260.0 + 3.0, Y / 260.0, 5) - 0.45) + 14.0 * (nz2.fbm(X / 500.0, Y / 500.0, 4) - 0.5)) * L.smooth(20.0, 300.0, u)
         wt = wterr(th)
-        terr = np.where(hs < H_TOP, ter, hs + rough * L.smooth(H_TOP, H_TOP + 40.0, hs))
+        htop = T_STEP * ktop(th)
+        terr = np.where(hs < htop, ter, hs + rough * L.smooth(htop, htop + 40.0, hs))
         left = (wt * terr + (1.0 - wt) * (hs + rough)) * (1.0 - L.smooth(UC + 200.0, UC + 1800.0, u))
         wl = L.smooth(-0.06, -0.12, th)
         h = wl * (3.0 + left) + (1.0 - wl) * low
-        # the headland on the far left: low, rocky, wooded
-        hd = 24.0 * g(th, -0.57, 0.07) * (0.8 + 0.4 * nz.fbm(X / 90.0, Y / 90.0, 3)) * L.smooth(0.0, 45.0, u) * (1.0 - L.smooth(300.0, 800.0, u))
-        h = np.maximum(h, 3.0 + hd)
         # the citadel's plateau (its cliffs are a mesh of their own, which covers this), and the scree at their foot
         lx, ly = c_local(X, Y)
-        dd = np.hypot(lx, ly) - c_outline(np.arctan2(ly, lx))
-        h = h + np.maximum(C_TOP - 50.0 - h, 0.0) * (1.0 - L.smooth(4.0, 48.0, dd))
+        aa = np.arctan2(ly, lx)
+        dd = np.hypot(lx, ly) - c_outline(aa)
+        sk = c_scree(aa)
+        h = np.maximum(h, sk - 0.7 * np.maximum(dd - crag_off(C_TOP - sk) - 2.0, 0.0))
         h = np.maximum(h, (C_TOP - 1.5) * (1.0 - L.smooth(-8.0, 2.0, dd)))
         h = np.where(u < 0.0, -4.0, -4.0 + (h + 4.0) * L.smooth(0.0, 3.0, u))
         # the moles, with a round end for each tower
         dm = np.minimum(seg_dist(X, Y, *MO_L), seg_dist(X, Y, *MO_R))
         de = np.minimum(np.hypot(X - MO_L[1][0], Y - MO_L[1][1]), np.hypot(X - MO_R[1][0], Y - MO_R[1][1]))
         h = np.maximum(h, -4.0 + 7.6 * np.maximum(L.smooth(12.0, 7.0, dm), L.smooth(15.0, 11.0, de)))
+        # the headland on the far left and the stack off it: knolls with cliffs all round (meshes of their own cover their
+        # edges), the land on them just under their rims
+        for kn in (HD, STK):
+            h = np.maximum(h, kn['height'](X, Y))
         return np.maximum(h, mountain(X, Y))
 
     G_LAND = R.ground('land', (0.060, 0.054, 0.040), soil=('dry_ground_01',), grass=('aerial_grass_rock',), grass_col=(0.036, 0.056, 0.022),
@@ -1717,14 +1770,15 @@ def isle():
     report('land in middle', XX[i], YY[i], ZZ[i])
 
     # the citadel's cliffs: a mesh round the plateau, its rock jointed into blocks, two ledges where grass grows, gullies
-    NA, NZ = 960, 90
-    A_, Z_ = np.meshgrid(np.linspace(0.0, 2 * math.pi, NA, endpoint=False), np.linspace(C_TOP - 56.0, C_TOP, NZ))
+    NA, NZ = 960, 116
+    A_, Z_ = np.meshgrid(np.linspace(0.0, 2 * math.pi, NA, endpoint=False), np.linspace(C_TOP - 80.0, C_TOP, NZ))
     dz = C_TOP - Z_
     ca_, sa_ = np.cos(A_), np.sin(A_)
-    led = (4.0 * L.smooth(0.0, 1.5, dz - (18.0 + 4.0 * nz.fbm(ca_ * 3.0 + 1.0, sa_ * 3.0, 3)))
-           + 5.0 * L.smooth(0.0, 1.5, dz - (36.0 + 5.0 * nz2.fbm(ca_ * 3.0 + 5.0, sa_ * 3.0, 3))))
+    led = (4.0 * L.smooth(0.0, 1.5, dz - (18.0 + 4.0 * (nz.fbm(ca_ * 3.0 + 1.0, sa_ * 3.0, 3) - 0.5)))
+           + 5.0 * L.smooth(0.0, 1.5, dz - (36.0 + 5.0 * (nz2.fbm(ca_ * 3.0 + 5.0, sa_ * 3.0, 3) - 0.5))))
     gul = -3.0 * L.smooth(0.55, 0.85, nz.ridged(ca_ * 9.0 + 2.0 + Z_ / 150.0, sa_ * 9.0, 4))
-    RR = c_outline(A_) + 0.18 * dz + led + gul + rock_blocks(A_ * 115.0, Z_, 5.5, 3.4, 7.0, 0.9, 0.10) - 0.8 * np.maximum(1.5 - dz, 0.0)
+    RR = (c_outline(A_) + 0.18 * dz + 0.0035 * dz * dz + led + gul + rock_blocks(A_ * 115.0, Z_, 5.5, 3.4, 7.0, 0.9, 0.10)
+          - 0.8 * np.maximum(1.5 - dz, 0.0))
     cxl, cyl = RR * ca_, RR * sa_
     cc, ss = math.cos(CYAW), math.sin(CYAW)
     V_ = np.stack([CX + cxl * cc - cyl * ss, CY + cxl * ss + cyl * cc, Z_], -1).reshape(-1, 3)
@@ -1734,6 +1788,28 @@ def isle():
                       grass_share=0.7, rock=('rock_face',), rock_col=(0.40, 0.38, 0.34), rock_scale=8.0, rock_var=(22.0, 0.35, 0.50),
                       relief=(2.0, 0.35))
     L.mesh_object('crag', V_, F_, G_CRAG, smooth_shade=True)
+
+    def knoll_mesh(name, kn, z0, na, nzs, per, lean=(0.22, 0.004), led_a=2.5, gul_a=2.0, blk=(6.0, 3.2, 1.4, 0.18)):
+        """the cliffs round a knoll, from its foot z0 to their uneven top: leaning back from a broader foot, jointed into
+        blocks, a ledge, gullies (the land on the knoll, rising from their top, closes it)"""
+        cx, cy, yaw, outline = kn['cx'], kn['cy'], kn['yaw'], kn['outline']
+        A_, T_ = np.meshgrid(np.linspace(0.0, 2 * math.pi, na, endpoint=False), np.linspace(0.0, 1.0, nzs))
+        zr = kn['rim'](A_)
+        Z_ = z0 + (zr - z0) * T_
+        dz = zr - Z_
+        ca_, sa_ = np.cos(A_), np.sin(A_)
+        sd = cx * 0.013
+        led = led_a * L.smooth(0.0, 1.2, dz - (0.45 * (zr - z0) + 3.0 * (nz.fbm(ca_ * 3.0 + sd, sa_ * 3.0, 3) - 0.5)))
+        gul = -gul_a * L.smooth(0.55, 0.85, nz.ridged(ca_ * 8.0 + sd + Z_ / 120.0, sa_ * 8.0, 4))
+        RR = (outline(A_) + lean[0] * dz + lean[1] * dz * dz + led + gul
+              + rock_blocks(A_ * per, Z_, blk[0], blk[1], 11.0 + sd, blk[2], blk[3]) - 0.6 * np.maximum(1.2 - dz, 0.0))
+        cxl, cyl = RR * ca_, RR * sa_
+        cc, ss = math.cos(yaw), math.sin(yaw)
+        V = np.stack([cx + cxl * cc - cyl * ss, cy + cxl * ss + cyl * cc, Z_], -1).reshape(-1, 3)
+        F = [[i * na + j, i * na + (j + 1) % na, (i + 1) * na + (j + 1) % na, (i + 1) * na + j] for i in range(nzs - 1) for j in range(na)]
+        L.mesh_object(name, V, F, G_CRAG, smooth_shade=True)
+    knoll_mesh('headland', HD, -4.0, 720, 44, 75.0)
+    knoll_mesh('stack', STK, -4.0, 200, 30, 9.0, lean=(0.10, 0.002), led_a=1.2, gul_a=1.0, blk=(3.5, 2.4, 0.8, 0.15))
 
     MATS = R.materials('isle_', stone=('white_sandstone_blocks_02', 'large_sandstone_blocks_01'), macro=0.12)
     MATS_W = R.materials('islew_', stone=('large_sandstone_blocks_01', 'white_sandstone_blocks_02'), stone_detail=1.0, stone_patch=0.14,
@@ -1872,6 +1948,7 @@ def isle():
         wind; returns where its stern lantern hangs"""
         c, s = math.cos(yaw), math.sin(yaw)
         bw, D = ln * 0.22, ln * 0.085                 # the beam, and the rail's height over the water amidships
+        scol = tuple(v * rnd.uniform(0.84, 0.97) for v in SAIL) if under_way else SAIL
 
         def P(px, py, pz):
             return (x + px * c - py * s, y + px * s + py * c, pz)
@@ -1943,8 +2020,8 @@ def isle():
                     lo_z = prev[0] if prev else z0 + mh * 0.12
                     lo_half = prev[1] if prev else half * 1.05
                     fx, fy = math.cos(yaw - brace), math.sin(yaw - brace)
-                    belly = 0.16 * (zy - lo_z)
-                    NU, NV = 6, 4
+                    belly = 0.11 * (half + lo_half)
+                    NU, NV = 8, 5
                     SV, SF = [], []
                     for vi in range(NV + 1):
                         tv = vi / NV
@@ -1960,7 +2037,7 @@ def isle():
                         for ui in range(NU):
                             a = vi * (NU + 1) + ui
                             SF.append([a, a + 1, a + NU + 2, a + NU + 1])
-                    Sh.add(SV, SF, None, 0.0, kind=R.CLOTH, col=SAIL, lit=0.0, top=0.0)
+                    Sh.add(SV, SF, None, 0.0, kind=R.CLOTH, col=scol, lit=0.0, top=0.0)
                 else:
                     # the sail furled on the yard
                     spar(Sh, (pa[0] * 0.92 + mx * 0.08, pa[1] * 0.92 + my * 0.08, zy + 0.45), (pb[0] * 0.92 + mx * 0.08, pb[1] * 0.92 + my * 0.08, zy + 0.45),
@@ -2094,7 +2171,7 @@ def isle():
     for k in range(1, KT + 1):
         lvl0 = 3.0 + T_STEP * (k - 1)
         ths = np.arange(TH0, TH1, 0.0050)
-        ok = (wterr(ths) > 0.97) & (crest(ths) >= T_STEP * (k - 0.03) + 0.5)
+        ok = (wterr(ths) > 0.97) & (crest(ths) >= T_STEP * (k - 0.03) + 0.5) & (ktop(ths) >= k)
         uf, ut = u_at(k - 0.2, ths), u_at(k - 0.03, ths)
         rc = shore_r(ths) + 0.5 * (uf + ut)
         Px, Py = rc * np.sin(ths), rc * np.cos(ths)
@@ -2148,12 +2225,12 @@ def isle():
 
     def back_of(k, th_):
         cr = float(crest(th_))
-        return float(u_at(k + 0.8, th_)) - 1.3 if (k < KT and cr >= T_STEP * (k + 0.97) + 0.5) else front_of(k, th_) + 60.0
-    for k in (3, 6, 9):
+        return float(u_at(k + 0.8, th_)) - 1.3 if (k < float(ktop(th_)) and cr >= T_STEP * (k + 0.97) + 0.5) else front_of(k, th_) + 50.0
+    for k in (2, 5, 8, 10):
         lvl = 3.0 + T_STEP * k
         for _ in range(12):
             th_ = rnd.uniform(-0.38, -0.17)
-            if float(wterr(np.array(th_))) < 0.99 or float(crest(np.array(th_))) < T_STEP * (k + 0.97) + 0.5:
+            if float(wterr(np.array(th_))) < 0.99 or float(ktop(np.array(th_))) < k + 1:
                 continue
             u = front_of(k, np.array(th_)) + 15.0
             x, y = polar(th_, float(shore_r(np.array(th_))) + u)
@@ -2172,6 +2249,20 @@ def isle():
                 houses.append(at(t * w, 0.0) + (lvl + h,))
             break
     Gd.cur['pcol'] = SLATE
+    for k in (6, 9, 11):
+        lvl = 3.0 + T_STEP * k
+        for _ in range(12):
+            th_ = rnd.uniform(-0.36, -0.20)
+            if float(wterr(np.array(th_))) < 0.99 or float(ktop(np.array(th_))) < k + 1:
+                continue
+            x, y = polar(th_, float(shore_r(np.array(th_))) + front_of(k, np.array(th_)) + 12.0)
+            if abs(gz(x, y) - lvl) > 0.8 or not free_at(x, y, 8.0):
+                continue
+            mark(x, y, 8.0)
+            zt_ = round_tower(Tw, x, y, lvl, 5.6, 4.9, rnd.uniform(26.0, 34.0), top='cone', seg=16, rows=6, lit=0.3)
+            houses.append((x, y, zt_))
+            K.fire(LA, x, y, zt_ + 0.6, 'torch')
+            break
     for k in range(0, KT + 1):
         lvl = 3.0 + T_STEP * k
 
@@ -2180,7 +2271,7 @@ def isle():
                 th_ = np.array(th)
                 if float(wterr(th_)) < 0.97:
                     return None
-                if k > 0 and float(crest(th_)) < T_STEP * (k - 0.03) + 0.5:
+                if k > 0 and (float(crest(th_)) < T_STEP * (k - 0.03) + 0.5 or float(ktop(th_)) < k):
                     return None
                 front, back = front_of(k, th_), back_of(k, th_)
                 if j == -1:                   # the gardens, in the middle of the terrace
@@ -2192,7 +2283,13 @@ def isle():
             return r_of
         for j in range(2):
             def on_terrace(x, y, yaw, w, lvl=lvl, j=j):
-                if abs(gz(x, y) - lvl) > 0.8 or not res.free(np.array([x]), np.array([y]))[0] or rnd.random() < (0.20 if j == 0 else 0.62):
+                if abs(gz(x, y) - lvl) > 0.8 or not res.free(np.array([x]), np.array([y]))[0]:
+                    return
+                th_e = math.atan2(x, y)
+                edge = 0.55 * (1.0 - float(L.smooth(0.0, 0.05, np.array(min(th_e + 0.405, -0.145 - th_e)))))
+                if rnd.random() < (0.20 if j == 0 else 0.62) + edge:
+                    if j == 0 and rnd.random() < 0.6:
+                        garden.append((x, y, lvl))          # a garden between the houses: a cypress or a broad tree
                     return
                 home(H, x, y, lvl, w, rnd.uniform(9.0, 13.0) if j == 0 else rnd.uniform(8.0, 12.0), rnd.choice((3, 3, 4, 4) if j == 0 else (2, 3, 3)),
                      yaw + 0.15 + rnd.uniform(-0.04, 0.04), sink=2.0)
@@ -2203,6 +2300,25 @@ def isle():
                 garden.append((x, y, lvl))
         walk_row(TH0 + 0.012, TH1 - 0.004, rows_of(-1), tree_row, gap=(3.0, 12.0), size=(4.0, 7.0))
     n_ter = len(houses)
+    # the town's edges: houses scattered on the wild slopes round it, thinning out
+    for j in range(60):
+        u = 40.0 + 28.0 * j + rnd.uniform(-6.0, 6.0)
+
+        def outskirt(x, y, yaw, w, u=u):
+            th_ = math.atan2(x, y)
+            hs_ = float(hill_s(np.array(th_), np.array(u)))
+            wild = float(wterr(np.array(th_))) < 0.5 or hs_ > T_STEP * float(ktop(np.array(th_))) + 6.0
+            if not wild or not slope_ok(x, y, 0.45) or not res.free(np.array([x]), np.array([y]))[0]:
+                return
+            near = max(0.0, 1.0 - abs(th_ + 0.28) / 0.30)
+            if rnd.random() > 0.05 + 0.20 * near * math.exp(-max(hs_ - 150.0, 0.0) / 120.0):
+                return
+            z = gz(x, y)
+            d = rnd.uniform(8.0, 11.0)
+            sl = abs(gz(x, y + 3.0) - gz(x, y - 3.0)) / 6.0 + abs(gz(x + 3.0, y) - gz(x - 3.0, y)) / 6.0
+            home(H, x, y, z, w, d, rnd.choice((2, 2, 3)), yaw + 0.2 + rnd.uniform(-0.3, 0.3), sink=2.0 + sl * max(w, d))
+        walk_row(-0.56, -0.08, lambda th, u=u: float(shore_r(np.array(th))) + u, outskirt, gap=(10.0, 40.0), size=(9.0, 14.0))
+    n_out = len(houses) - n_ter
 
     # ----------------------------------------------------------------------------------------------------------------
     # the lower city round the harbour, in rows following the shore (a street every fourth row), thinning inland, and
@@ -2232,7 +2348,7 @@ def isle():
                 return
             home(H, x, y, gz(x, y), w, rnd.uniform(8.0, 13.0), rnd.choice((2, 2, 3, 3, 4)), yaw + 0.15 + rnd.uniform(-0.05, 0.05))
         walk_row(-0.088, 0.40, r_of, in_town)
-    n_low = len(houses) - n_ter
+    n_low = len(houses) - n_ter - n_out
     villas = []
     for j in range(24):
         u = 30.0 + 46.0 * j + rnd.uniform(-8.0, 8.0)
@@ -2294,10 +2410,18 @@ def isle():
         mark(x, y, 0.5 * max(w, d))
         L.house(Gd, x, y, C_TOP, w, d, h, byaw, rnd.random(), roof='flat')
         hip_roof(Gd, x, y, C_TOP + h, w, d, min(w, d) * 0.36, byaw)
-    # the great white tower, its lantern with a silver light
+    # the great white tower in three stages: a plinth under a cornice, the shaft (string courses round it, a gallery on
+    # corbels at its top), a narrower upper stage with its own gallery; its lantern with a silver light
     tx, ty = cb(-98.0, 4.0)
     mark(tx, ty, 14.0)
-    zt = round_tower(Tw, tx, ty, C_TOP, 11.0, 9.6, 96.0, top='flat', seg=24, rows=14, lit=0.25)
+    zt = round_tower(Tw, tx, ty, C_TOP, 12.2, 11.6, 8.0, top='flat', seg=28, rows=0, crown=False)
+    K.lathe(Tw, tx, ty, [(11.6, zt), (12.4, zt + 0.7), (12.4, zt + 1.5), (10.6, zt + 1.5)], seg=28, cap=True)
+    z_sh = zt + 1.5
+    zt = round_tower(Tw, tx, ty, z_sh, 10.2, 9.2, 64.0, top='flat', seg=24, rows=10, lit=0.25)
+    for f in (0.34, 0.67):
+        zz, rr = z_sh + 64.0 * f, 10.2 - 1.0 * f
+        K.lathe(Tw, tx, ty, [(rr - 0.3, zz), (rr + 0.45, zz + 0.35), (rr + 0.45, zz + 0.95), (rr - 0.3, zz + 1.25)], seg=24, cap=False)
+    zt = round_tower(Tw, tx, ty, zt, 7.0, 6.4, 20.0, top='flat', seg=20, rows=3, lit=0.3)
     lantern(Tw, tx, ty, zt, 4.4, 6.2, light=('bonfire', SILVER))
     report('white tower', tx, ty, zt + 6.2 + 0.7 + 4.4 * 1.1 + 4.0)
     # gardens: cypresses and broad trees round the court
@@ -2325,9 +2449,9 @@ def isle():
     z2 = round_tower(Tw, LH[0], LH[1], z1, 5.8, 5.1, 12.0, top='flat', seg=16, rows=2, lit=0.2)
     lantern(Tw, LH[0], LH[1], z2, 3.8, 5.2, light=('beacon', K.FIRE))
     report('lighthouse', LH[0], LH[1], z2 + 5.2 + 0.7 + 3.8 * 1.1 + 3.4)
-    kx, ky = frame(LH[0], LH[1], 0.55 + 0.3)(20.0, 6.0)
-    home(H, kx, ky, gz(kx, ky), 14.0, 9.0, 2, 0.55 + 0.3)
-    res.add(LH[0], LH[1], 30.0)
+    kx, ky = frame(LH[0], LH[1], 0.55 + 0.3)(14.0, 4.0)
+    home(H, kx, ky, gz(kx, ky), 14.0, 9.0, 2, 0.55 + 0.3, sink=3.0)
+    res.add(LH[0], LH[1], 14.0)
 
     # ----------------------------------------------------------------------------------------------------------------
     # the ships: at anchor in the harbour and in the roads outside it, under sail beyond, and small boats with lanterns
@@ -2340,14 +2464,15 @@ def isle():
         lx, ly, lz_ = tall_ship(x, y, ln, yaw - th_ + rnd.uniform(-0.06, 0.06), masts=3 if ln > 42.0 else 2, band=rnd.choice(BANDS))
         K.fire(LA, lx, ly, lz_, 'torch', K.LAMPLIGHT)
     report('ship (masthead)', *polar(-0.100, 548.0), 48.0 * 0.085 + 48.0 * 0.86)
-    for (th_, r_, ln, phi, toward) in ((-0.20, 470.0, 46.0, 0.70, True), (0.36, 545.0, 40.0, 0.70, False), (0.60, 420.0, 30.0, 0.60, True)):
+    for (th_, r_, ln, phi, toward) in ((-0.42, 600.0, 46.0, 0.85, True), (0.47, 600.0, 40.0, 0.85, False), (0.60, 420.0, 30.0, 0.80, True)):
         x, y = polar(th_, r_)
-        # the sails' faces turned phi to the right of the line to the eye, into the light; the ship sailing towards the eye
-        # (or away from it), its yards braced round from square (the sails' faces are at yaw - brace)
+        # the sails' faces (or their backs) turned phi to the right of the line to the eye, into the light; the yards braced
+        # round from square (the sails' faces are at yaw - brace), so the ship sails across the view, to the right (or the
+        # left), its masts and their sails apart
         n0, rt = (-math.sin(th_), -math.cos(th_)), (math.cos(th_), -math.sin(th_))
         nx_, ny_ = math.cos(phi) * n0[0] + math.sin(phi) * rt[0], math.cos(phi) * n0[1] + math.sin(phi) * rt[1]
         na = math.atan2(ny_, nx_) if toward else math.atan2(-ny_, -nx_)
-        lx, ly, lz_ = tall_ship(x, y, ln, na + 0.30, under_way=True, masts=3 if ln > 42.0 else 2, band=rnd.choice(BANDS), brace=0.30)
+        lx, ly, lz_ = tall_ship(x, y, ln, na + 0.60, under_way=True, masts=3 if ln > 42.0 else 2, band=rnd.choice(BANDS), brace=0.60)
         K.fire(LA, lx, ly, lz_, 'torch', K.LAMPLIGHT)
     for k in range(9):
         th_ = rnd.uniform(-0.30, 0.30)
@@ -2404,14 +2529,16 @@ def isle():
     def wood_d(X, Y, Z):
         th, r = L.bearing_dist(X, Y)
         u = r - shore_r(th)
-        back = (hill_s(th, u) > H_TOP + 6.0) * L.smooth(-0.09, -0.16, th) * 0.55 * clumpy(X, Y, 300.0, 0.36, 0.55)
+        back = (hill_s(th, u) > T_STEP * ktop(th) + 12.0) * L.smooth(-0.09, -0.16, th) * 0.55 * clumpy(X, Y, 300.0, 0.36, 0.55)
         inland = (r > 2300.0) * (th > -0.10) * 0.22 * clumpy(X, Y, 400.0, 0.45, 0.62)
-        head = (np.abs(th + 0.57) < 0.14) * (u > 25.0) * (u < 900.0) * 0.30 * clumpy(X, Y, 140.0, 0.40, 0.58)
+        head = ((np.abs(th + 0.57) < 0.14) * (u > 25.0) * (u < 900.0) * 0.30 * clumpy(X, Y, 140.0, 0.40, 0.58)
+                + (HD['at'](X, Y)[0] < -5.0) * 0.55 * clumpy(X, Y, 70.0, 0.30, 0.52))
         lx, ly = c_local(X, Y)
         dd = np.hypot(lx, ly) - c_outline(np.arctan2(ly, lx))
         skirt = (dd > 14.0) * (dd < 160.0) * 0.20
         wild = (u > 120.0) * (u < UC + 300.0) * (1.0 - wterr(th)) * L.smooth(-0.12, -0.20, th) * 0.45 * clumpy(X, Y, 220.0, 0.36, 0.54)
-        return back + inland + head + skirt + wild
+        coast = (th > 0.33) * (u > 25.0) * (r < 2600.0) * 0.30 * clumpy(X, Y, 200.0, 0.38, 0.58)     # groves on the hills on the right
+        return back + inland + head + skirt + wild + coast
     woods = scatter(land_h, wood_d, (-3400.0, 3400.0, 400.0, 5200.0), 260000, seed=37, reserve=res)
     for (x, y, z) in woods:
         if not clear(x, y, 8.0):
@@ -2427,6 +2554,24 @@ def isle():
             TR.place(rnd.choice(('bush1', 'bush2', 'bush3', 'shrub1', 'shrub2')), x, y, z - 0.3, rnd.uniform(2.5, 5.0), rnd.uniform(0, 2 * math.pi),
                      0.0, squash=rnd.uniform(1.0, 1.4))
         n_t += 1
+    # the headland's top and the stack's: thick scrub, wind-bent pines among it, thinning at the cliffs' edge
+
+    def scrub_d(X, Y, Z):
+        d1, d2 = HD['at'](X, Y)[0], STK['at'](X, Y)[0]
+        return np.maximum((d1 < -1.5) * (0.35 + 0.55 * L.smooth(-1.5, -9.0, d1)), (d2 < -1.0) * 0.5) * clumpy(X, Y, 25.0, 0.25, 0.45)
+    for (x, y, z) in scatter(land_h, scrub_d, (-390.0, -220.0, 400.0, 660.0), 5200, seed=41):
+        if math.hypot(x - LH[0], y - LH[1]) < 11.0 or not clear(x, y, 6.0):
+            continue
+        k = rnd.random()
+        if k < 0.16:
+            TR.place('fir', x, y, z - 0.3, rnd.uniform(7.0, 12.0), rnd.uniform(0, 2 * math.pi), rnd.uniform(0.0, 0.08), squash=rnd.uniform(0.45, 0.6))
+        elif k < 0.34:
+            TR.place(rnd.choice(('tree1', 'tree2', 'tree3')), x, y, z - 0.3, rnd.uniform(6.0, 10.0), rnd.uniform(0, 2 * math.pi),
+                     rnd.uniform(0.0, 0.08), squash=rnd.uniform(1.2, 1.6))
+        else:
+            TR.place(rnd.choice(('bush1', 'bush2', 'bush3', 'shrub1', 'shrub2')), x, y, z - 0.3, rnd.uniform(2.0, 4.5), rnd.uniform(0, 2 * math.pi),
+                     0.0, squash=rnd.uniform(1.0, 1.5))
+        n_t += 1
 
     H.obj('houses', MATS)
     Gd.obj('halls', MATS)
@@ -2434,8 +2579,8 @@ def isle():
     Tw.obj('towers', MATS_W)
     Au.obj('gilt', MATS)
     Sh.obj('ships', MATS)
-    print('  houses: on the terraces %d, in the lower city %d, villas %d; trees %d; door torches %d' % (n_ter, n_low, n_vil, n_t,
-          H.counts.get('torches', 0)), flush=True)
+    print('  houses: on the terraces %d, round the town %d, in the lower city %d, villas %d; trees %d; door torches %d' % (n_ter, n_out, n_low,
+          n_vil, n_t, H.counts.get('torches', 0)), flush=True)
     return dict(moon=(128.0, 30.0), world=(0.010, 0.013, 0.030), world_strength=0.6, haze=22.0, real=True)
 
 
