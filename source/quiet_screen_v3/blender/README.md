@@ -66,7 +66,7 @@ city's lights in the air, a small halo round each bright light, a film curve and
 
 ## By day
 
-Set `LAND_DAY=1` to render the same city by day. The sun then shines from the moon's bearing, 32 degrees up, in a warm
+Set `LAND_DAY=1` to render the same city by day. The sun then shines from the moon's bearing, 27 degrees up, in a warm
 white, and a pale blue sky fills the shadows. The moon stands behind the eye and to one side in every city, so each
 house shows a face in the sun and a face in shade. The lamps and windows stay dark. There are two renders only: the land
 in the sun, and the distance to each point.

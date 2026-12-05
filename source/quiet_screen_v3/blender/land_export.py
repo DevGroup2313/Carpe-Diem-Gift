@@ -11,7 +11,10 @@ python land_export.py OUT_DIR/channels.npz DEST_PREFIX [az=40] [el_top=14] [km=0
   DEST_PREFIX_glow.jpg    the lights again, over the whole height (up to el_top), small (1024 x 256): their glow over the
                           sky, and the lights for the water to mirror
   DEST_PREFIX.json        where each picture lies (azimuth and elevation at its edges), the skyline, the brightest lights
-                          near the water (each: azimuth, elevation, brightness, colour) and how it was made
+                          near the water (each: azimuth, elevation, brightness, colour) and how it was made; and the
+                          waterfalls, where the render wrote falls.json beside its channels (the elven valley)
+
+draft=1: a half-size render may be exported too (for a quick look in the Quiet Screen; never for the apps).
 
 day=1: the same city rendered by day (land_real, LAND_DAY=1): writes only DEST_PREFIX_day_land.jpg (the land in the
 sun and the sky's light, through the same curve; the same size and place as the night's land, whose mask serves for both)
@@ -49,7 +52,7 @@ if DAY:
     opts.setdefault('sat', '1.10')
 d = {k: v.astype(np.float32) for k, v in np.load(src).items()}
 H, W = d['A'].shape
-if W != 4 * H or (W != 4096 and not DAY):
+if W != 4 * H or (W != 4096 and not DAY and opts.get('draft', '0') in ('', '0')):
     sys.exit('the band must be whole (4096 x 1024), not %d x %d: render it without LAND_CROP' % (W, H))
 P = T.parts(d, opts, haze_km, render_moon=render_moon)              # the land, the lights, the haze, the cover, all as land_look.py sums them
 A, f = P['A'], P['f']
@@ -150,6 +153,10 @@ meta = dict(az=[-az_half, az_half], el=[round(el_of(r_land), 4), -0.75], size=[c
             made=dict((k, opts[k]) for k in sorted(opts) if k != 'preview'),
             curve='hable(x * 2.6 * expo) / hable(11.2), then ** (1 / 2.2)',
             lay='sky * (1 - mask.r) + mix(land, haze_colour * mask.r, mask.g) + lights')
+if os.path.exists(os.path.join(here, 'falls.json')):
+    # the waterfalls (the elven valley): where each is seen (azimuth, the top and foot of its fall, its width at each,
+    # in degrees), for the Quiet Screen to set their water moving
+    meta['falls'] = json.load(open(os.path.join(here, 'falls.json')))['falls']
 json.dump(meta, open(dest + '.json', 'w'), separators=(',', ':'))
 sizes = {k: os.path.getsize(dest + k) for k in ('_land.jpg', '_lights.jpg', '_mask.png', '_glow.jpg', '.json')}
 print('wrote', dest + '_*', sizes, 'land', meta['size'], 'el %.2f to -0.75' % meta['el'][0], 'glints', len(glints))

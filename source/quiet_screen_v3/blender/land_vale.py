@@ -78,8 +78,11 @@ def river_w(Y):
 FALLS = ((-0.56, 22.0, 46.0), (-0.44, 14.0, 30.0), (-0.31, 11.0, 22.0), (0.29, 11.0, 22.0), (0.41, 15.0, 32.0), (0.54, 20.0, 42.0))
 CLIFF_L = (-0.86, -0.17)       # by bearing (out past the band's edges)
 CLIFF_R = (0.15, 0.86)
-# each cliff rises in tiers: (its share of the face's height, how far its foot is from the cliff's line (m))
-CLIFF_TIERS = ((0.30, -14.0), (0.22, -7.0), (0.26, 0.0), (0.22, 7.0))
+# the rock walls (built below, rock_walls) stand on the cliffs' line; the land's own sheer rise stands LAND_BACK metres
+# behind it, hidden, so that the wall's ledges, buttresses and blocks are its own; the wall never stands back further
+# than WALL_MAX from the line
+LAND_BACK = 78.0
+WALL_MAX = 66.0
 
 
 def cliff_mask(th):
@@ -102,35 +105,19 @@ def cliff_top(th):
 
 
 def bluff(th):
-    """where the cliffs stand sheer (1) and where a steep wooded ravine breaks them (0): sheer at each fall, and in
-    stretches between"""
-    b = L.smooth(0.44, 0.60, nz2.fbm(th * 9.0 + 4.1, 1.7, 3))
-    for (tf, w0, w1) in FALLS:
-        b = np.maximum(b, np.exp(-((th - tf) / 0.040) ** 2))
-    return b
+    """where the cliffs stand sheer (1) and where a steep slope takes their place (0): sheer all along (the rock walls run
+    on, as the walls of a great glacial valley do, in buttresses and recesses), giving way to the slope only where the
+    cliffs end"""
+    return np.ones_like(np.asarray(th, dtype=float))
 
 
 def cliff_face(th, r, fr, top):
-    """the cliffs' sheer part: tier over tier, each a sheer rise and then a narrow ledge, the foot of each ribbed along
-    the face (buttresses, gullies), and chimneys cleft through them all, so that no part of it is one plane"""
-    shp = np.shape(r)
-    th, r, fr, top = (np.broadcast_to(np.asarray(a, np.float64), shp).ravel() for a in (th, r, fr, top))
-    out = np.zeros(r.shape)
-    sel = np.nonzero(cliff_mask(th) > 0.0)[0]
-    if len(sel):
-        t, rr, f, tp = th[sel], r[sel], fr[sel], top[sel]
-        cleft = 16.0 * L.smooth(0.62, 0.90, nz2.ridged(t * 33.0 + 9.1, 2.0, 3))
-        face = np.zeros(len(sel))
-        for k, (sk, ok) in enumerate(CLIFF_TIERS):
-            rib = 12.0 * (nz.ridged(t * 52.0 + 4.7 * k, 0.37 * k + 0.2, 4) - 0.3) + 4.0 * (nz2.fbm(t * 190.0 + 1.9 * k, 1.3, 3) - 0.5)
-            hj = sk * tp * (0.45 + 1.10 * nz2.fbm(t * 11.0 + 2.3 * k, 0.8, 3))
-            e = f + ok + rib + cleft + 9.0 * k * (nz.fbm(t * 17.0 + k, 0.2, 2) - 0.5)
-            face += hj * L.smooth(e - 1.6, e + 1.6, rr)
-        face = face / np.maximum(sum(sk for sk, ok in CLIFF_TIERS) * (0.45 + 1.10 * 0.5), 1e-6)
-        b = bluff(t)
-        ramp = tp * L.smooth(f - 140.0, f + 120.0, rr) ** 1.2
-        out[sel] = b * face + (1.0 - b) * ramp
-    return out.reshape(shp)
+    """the cliffs' rise in the land itself: sheer, LAND_BACK metres behind the cliffs' line, where the rock wall stands in
+    front of it and hides it; where a ravine breaks the cliffs (bluff), a steep wooded slope"""
+    b = bluff(th)
+    sheer = top * L.smooth(fr + LAND_BACK - 4.0, fr + LAND_BACK + 4.0, r)
+    ramp = top * L.smooth(fr - 140.0, fr + 120.0, r) ** 1.2
+    return b * sheer + (1.0 - b) * ramp
 
 
 def land_h(X, Y):
@@ -150,7 +137,7 @@ def land_h(X, Y):
     h = h + (1.0 - cm) * (90.0 + 70.0 * nz.fbm(X / 600.0, Y / 600.0, 3)) * L.smooth(1500.0, 3200.0, r) * L.smooth(60.0, 300.0, ax)
     h = h + 150.0 * L.smooth(2600.0, 5200.0, r) * (0.6 + 0.4 * nz.fbm(X / 900.0, Y / 900.0, 3))
     # spurs and gullies down the slopes and the mountains (not on the cliffs' faces), and the ground's small roughness
-    face_zone = cm * L.smooth(fr - 60.0, fr - 30.0, r) * (1.0 - L.smooth(fr + 30.0, fr + 80.0, r))
+    face_zone = cm * bluff(th) * L.smooth(fr - 60.0, fr - 30.0, r) * (1.0 - L.smooth(fr + LAND_BACK + 10.0, fr + LAND_BACK + 40.0, r))
     steep = L.smooth(40.0, 160.0, h) * (1.0 - face_zone)
     rav = nz2.ridged(th * 26.0, r / 520.0, 5) - 0.45
     h = h + (60.0 * rav * steep + 14.0 * (nz.fbm(X / 220.0, Y / 220.0, 4) - 0.5)) * L.smooth(0.0, 300.0, u)
@@ -200,33 +187,59 @@ L.setup_camera(sc)
 
 # ---------- materials ----------
 def falls_mat():
-    """the falls: pale water in streaks down the sheet (the dark rock showing between them), catching the moon, with a
-    faint silver sheen of their own (seen in the lamps' own render)"""
+    """the falls: a sheet of pale water at the lip, breaking into streaks as it falls (the rock showing between them) and,
+    towards the foot, into spray: softer, in clumps, more see-through. It catches the moon (by day the sun), with a
+    faint silver sheen of its own at night (seen in the lamps' own render). 'drop': 0 at the lip, 1 at the foot and on
+    the cascades below; 'edge': 1 at the sheet's edges"""
     m = L.new_mat('falls')
     N = L.Nodes(m)
     fw, fc = L.switches(N)
     geo = N.n('ShaderNodeNewGeometry')
     mp = N.n('ShaderNodeMapping', geo.outputs['Position'])
-    mp.inputs['Scale'].default_value = (1.4, 1.4, 0.10)
+    mp.inputs['Scale'].default_value = (0.34, 0.34, 0.022)
     streak = N.n('ShaderNodeTexNoise', mp.outputs[0], None, 1.6, 6.0, 0.62)
     fine = N.n('ShaderNodeTexNoise', geo.outputs['Position'], None, 0.9, 4.0, 0.55)
+    puff = N.n('ShaderNodeTexNoise', geo.outputs['Position'], None, 0.16, 5.0, 0.62)
     b = N.n('ShaderNodeBsdfPrincipled')
-    b.inputs['Base Color'].default_value = (0.80, 0.84, 0.90, 1.0)
-    b.inputs['Roughness'].default_value = 0.45
+    b.inputs['Base Color'].default_value = (0.86, 0.89, 0.93, 1.0)
+    b.inputs['Roughness'].default_value = 0.42
     e = N.n('ShaderNodeEmission')
     e.inputs['Color'].default_value = (0.80, 0.88, 1.0, 1.0)
     N.link(L.eye_only(N, N.math('MULTIPLY', N.math('MULTIPLY', fine.outputs['Factor'], 0.30), fc)), e.inputs['Strength'])
     a = N.n('ShaderNodeAddShader', b.outputs[0], e.outputs[0])
-    # the sheet breaks into streaks, more so at its edges (the attribute 'edge': 0 in the middle, 1 at the edges): the
-    # water where the streak is over the cut, a thin veil between
     ed = N.n('ShaderNodeAttribute', attribute_name='edge').outputs['Factor']
-    cut = N.math('ADD', 0.47, N.math('MULTIPLY', ed, 0.10))
-    w = N.math('MULTIPLY', N.math('SUBTRACT', streak.outputs['Factor'], cut), 7.0)
-    w = N.math('MINIMUM', N.math('MAXIMUM', w, 0.0), 1.0)
-    alpha = N.math('ADD', N.math('MULTIPLY', w, 0.92), N.math('MULTIPLY', N.math('SUBTRACT', 1.0, ed), 0.10))
+    dr = N.n('ShaderNodeAttribute', attribute_name='drop').outputs['Factor']
+    # the sheet: a whole white core, ragged in streaks at its edges, more broken lower down
+    core = N.math('SUBTRACT', 1.0, ed)
+    w = N.math('MULTIPLY', N.math('SUBTRACT', streak.outputs['Factor'], 0.42), 5.0)
+    w = N.math('ADD', w, N.math('SUBTRACT', N.math('MULTIPLY', core, 0.78), N.math('MULTIPLY', LR.smoothstep(N, dr, 0.0, 0.5), 0.22)))
+    sheet = N.math('MINIMUM', N.math('MAXIMUM', w, 0.0), 1.0)
+    # the spray: soft clumps, half seen through
+    sp = N.math('MULTIPLY', N.math('MINIMUM', N.math('MAXIMUM', N.math('MULTIPLY', N.math('SUBTRACT', puff.outputs['Factor'], 0.40), 3.0), 0.0), 1.0),
+                N.math('SUBTRACT', 0.62, N.math('MULTIPLY', ed, 0.40)))
+    alpha = LR.fmix(N, LR.smoothstep(N, dr, 0.55, 1.0), sheet, sp)
+    vl = N.n('ShaderNodeAttribute', attribute_name='veil').outputs['Factor']
+    alpha = LR.fmix(N, vl, alpha, N.math('MULTIPLY', sp, N.math('MULTIPLY', LR.smoothstep(N, dr, 0.0, 0.6), 0.45)))
     tr = N.n('ShaderNodeBsdfTransparent')
     mix = N.n('ShaderNodeMixShader', alpha, tr.outputs[0], a.outputs[0])
     N.link(mix.outputs[0], N.out.inputs['Surface'])
+    return m
+
+
+def mist_mat():
+    """the mist where a fall lands: thickest in the middle of its cloud, thinning to nothing at its edge, in soft clumps;
+    white, lit by the moon (by day the sun) and by the city's lamps"""
+    m = L.new_mat('mist')
+    N = L.Nodes(m)
+    tc = N.n('ShaderNodeTexCoord')
+    gr = N.n('ShaderNodeTexGradient', tc.outputs['Object'], gradient_type='SPHERICAL')
+    nzn = N.n('ShaderNodeTexNoise', tc.outputs['Object'], None, 2.2, 4.0, 0.6)
+    den = N.math('MULTIPLY', N.math('POWER', gr.outputs['Factor'], 1.6), N.math('MULTIPLY', LR.smoothstep(N, nzn.outputs['Factor'], 0.30, 0.70), 0.12))
+    v = N.n('ShaderNodeVolumePrincipled')
+    v.inputs['Color'].default_value = (0.90, 0.93, 0.97, 1.0)
+    v.inputs['Anisotropy'].default_value = 0.15
+    N.link(den, v.inputs['Density'])
+    N.link(v.outputs[0], N.out.inputs['Volume'])
     return m
 
 
@@ -291,12 +304,22 @@ def urban(X, Y):
 
 
 # the ground: soil and grass, rock on the steep faces and the cliffs, paving on the quays and in the city, snow up high
+# the cliffs' rock is pale limestone in beds: layers a few metres thick, lighter and darker, with a few dark streaks where
+# water runs down (so that the great faces read as layered rock, not as a curtain)
 M_LAND = LR.ground('land', (0.056, 0.055, 0.048), soil=('dry_ground_01',), grass=('aerial_grass_rock',), grass_col=(0.032, 0.044, 0.028),
-                   grass_share=0.72, rock=('rock_face',), rock_col=(0.22, 0.215, 0.20), rock_scale=24.0, rock_var=(24.0, 0.55, 0.45),
-                   snow_from=640.0, blend=('urb', (0.24, 0.23, 0.21), ('large_sandstone_blocks_01',)), relief=(5.0, 0.30))
+                   grass_share=0.72, rock=('rock_face',), rock_col=(0.25, 0.245, 0.23), rock_scale=24.0, rock_var=(60.0, 0.45, 0.16),
+                   strata=(16.0, 0.30), snow_from=640.0, blend=('urb', (0.24, 0.23, 0.21), ('large_sandstone_blocks_01',)),
+                   relief=(5.0, 0.30))
 M_MOUNT = LR.ground('mount', (0.052, 0.053, 0.058), soil=('dry_ground_01',), grass=('aerial_grass_rock',), grass_col=(0.030, 0.040, 0.030),
                     grass_share=0.45, rock=('rock_face', 'cliff_side'), rock_col=(0.12, 0.12, 0.125), rock_scale=30.0,
                     rock_var=(300.0, 0.35, 0.25), snow_from=1050.0, macro=0.35, relief=(60.0, 0.35))
+# the walls' rock: pale granite, a little warm, from a scan of solid weathered rock (no beds: granite has none) at a smaller
+# scale than the land's (the faces are in real relief now), in broad patches lighter and darker, long dark streaks where
+# water runs down, and grass and moss on every ledge
+M_WALL = LR.ground('wall', (0.060, 0.058, 0.050), soil=('dry_ground_01',), grass=('aerial_grass_rock',), grass_col=(0.034, 0.048, 0.026),
+                   grass_share=0.85, rock=('rock_face',), rock_col=(0.31, 0.295, 0.27), rock_scale=6.0,
+                   rock_var=(90.0, 0.50, 0.55), slope=(0.55, 0.80), relief=(2.5, 0.35), macro=0.30)
+M_MIST = mist_mat()
 M_FALLS = falls_mat()
 M_RIVER = river_mat()
 M_LOGGIA = loggia_mat('elf_loggia', (0.52, 0.50, 0.46, 1.0))
@@ -315,16 +338,124 @@ ROOF_W = [4, 3, 3, 2, 1, 2]
 
 # ---------- the land ----------
 print('land', flush=True)
-# the land's points: closer together near the eye and where the city stands; much closer through the cliffs (every
-# 1.2 m in distance, every 2 m along them), so that their rises are sheer and their ledges narrow
+# the land's points: closer together near the eye and where the city stands, and through the cliffs (where the land's
+# own rise, hidden behind the rock walls, and the ravines are)
 ths = np.linspace(-0.90, 0.90, 1500)
-ths = np.unique(np.concatenate([ths, np.arange(CLIFF_L[0] - 0.04, CLIFF_L[1] + 0.04, 0.001),
-                                np.arange(CLIFF_R[0] - 0.04, CLIFF_R[1] + 0.04, 0.001)]))
+ths = np.unique(np.concatenate([ths, np.arange(CLIFF_L[0] - 0.04, CLIFF_L[1] + 0.04, 0.002),
+                                np.arange(CLIFF_R[0] - 0.04, CLIFF_R[1] + 0.04, 0.002)]))
 rs = 650.0 + (6000.0 - 650.0) * np.linspace(0.0, 1.0, 520) ** 1.6
-rs = np.unique(np.round(np.concatenate([rs, np.arange(1935.0, 2255.0, 1.2), np.arange(860.0, 1935.0, 4.0)]), 2))
+rs = np.unique(np.round(np.concatenate([rs, np.arange(1935.0, 2420.0, 3.0), np.arange(860.0, 1935.0, 4.0)]), 2))
 print('  land points %d x %d' % (len(ths), len(rs)), flush=True)
 L.polar_terrain('land', 0, 0, 0, 0, 0, 0, land_h, M_LAND, attrs={'urb': urban}, ths=ths, rs=rs)
 L.polar_terrain('mountains', -0.92, 0.92, 1600, 4300.0, 24000.0, 360, mount_h, M_MOUNT, rpow=1.25)
+
+# ---------- the rock walls: the cliffs' faces in real relief ----------
+print('walls', flush=True)
+WALLS = []          # each: its bearings, heights, the face's distance at each, and its foot and top
+LEDGES = []         # places on the walls' ledges where a plant can stand: (x, y, z)
+
+
+def hash2(a, b, seed):
+    x = np.sin(a * 127.1 + b * 311.7 + seed * 74.7) * 43758.5453
+    return x - np.floor(x)
+
+
+def blocks(S, Z, sx, sz, seed, depth, tilt):
+    """jointed rock: the face broken into blocks about sx by sz metres (taller than wide, as granite splits), their joints
+    irregular; each block's face stands back by its own amount (up to depth metres) and leans its own way (up to tilt
+    metres in a metre, either way), so that each catches the light differently and steps at its joints"""
+    u, v = S / sx, Z / sz
+    iu, iv = np.floor(u), np.floor(v)
+    best = np.full(u.shape, 1e9)
+    out = np.zeros(u.shape)
+    for du in (-1.0, 0.0, 1.0):
+        for dv in (-1.0, 0.0, 1.0):
+            cu, cv = iu + du, iv + dv
+            px = cu + 0.15 + 0.70 * hash2(cu, cv, seed)
+            py = cv + 0.15 + 0.70 * hash2(cu, cv, seed + 1.0)
+            dd = (u - px) ** 2 + (v - py) ** 2
+            val = depth * hash2(cu, cv, seed + 2.0) + tilt * (2.0 * hash2(cu, cv, seed + 3.0) - 1.0) * (S - px * sx) \
+                + tilt * (2.0 * hash2(cu, cv, seed + 4.0) - 1.0) * (Z - py * sz)
+            m = dd < best
+            best = np.where(m, dd, best)
+            out = np.where(m, val, out)
+    return out
+
+
+def wall_relief(S, Z, zf, zt, bl):
+    """how far back the rock face stands (m) behind the cliffs' line, at S metres along the cliff and height Z (zf, zt:
+    the wall's foot and top there; bl: 1 where the cliff is sheer, 0 where a ravine breaks it). The face leans back a
+    little; great buttresses and recesses run up it, and narrow chimneys in parts of its height; it is jointed into
+    blocks, large and small, each with its own face at its own lean; broken ledges run across it here and there, a little
+    askew; here and there it overhangs a recess (a roof, with its shadow under it); it is rough at the size of a man, and
+    its top rounds over. Where a ravine breaks the cliffs it goes back, out of sight, into the slope"""
+    h = np.maximum(zt - zf, 30.0)
+    d = 0.02 * (Z - zf)
+    # great buttresses and recesses, wandering a little as they rise
+    Sk = S + 30.0 * (nz.fbm(Z / 280.0 + 1.1, S / 600.0 + 0.4, 2) - 0.5)
+    d = d + 15.0 * L.smooth(0.28, 0.72, nz2.fbm(Sk / 150.0 + 9.1, Z / 1400.0, 3))
+    # chimneys and deep joints: narrow slots up parts of the face
+    jm = L.smooth(0.42, 0.62, nz.fbm(S / 55.0 + 1.3, Z / 150.0 + 2.0, 3))
+    d = d + 7.0 * L.smooth(0.82, 0.96, nz2.ridged(Sk / 24.0 + 4.0, Z / 450.0, 2)) * jm
+    # the joints: great blocks and small ones in them
+    d = d + blocks(Sk, Z, 34.0, 85.0, 3.0, 5.0, 0.07) + blocks(Sk, Z, 11.0, 26.0, 11.0, 2.0, 0.10)
+    # broken ledges, here and there, a little askew
+    for k in range(5):
+        zk = zf + h * (0.12 + 0.18 * k) + 0.12 * h * (nz.fbm(S / 420.0 + 3.1 * k, 0.5 + k, 3) - 0.5)
+        mk = L.smooth(0.50, 0.60, nz2.fbm(S / 120.0 + 5.3 * k, 3.7 + k, 3))
+        dk = (1.5 + 3.0 * nz2.fbm(S / 75.0 + 1.7 * k, 2.0 + k, 3)) * mk
+        d = d + dk * L.smooth(zk - 0.7, zk + 0.7, Z)
+    # roofs: the face overhangs a recess below it, here and there
+    for k in range(4):
+        zr = zf + h * (0.22 + 0.19 * k) + 0.08 * h * (nz2.fbm(S / 260.0 + 2.3 * k, 1.5 + k, 3) - 0.5)
+        hr = 9.0 + 14.0 * nz.fbm(S / 90.0 + k, 4.0 + k, 2)
+        mr = L.smooth(0.56, 0.66, nz.fbm(S / 70.0 + 9.7 * k, 2.2 + k, 3))
+        dr = 3.0 + 6.0 * nz2.fbm(S / 40.0 + k, 6.0 + k, 2)
+        d = d + mr * dr * L.smooth(zr - hr, zr - 0.35 * hr, Z) * (1.0 - L.smooth(zr - 1.0, zr + 0.2, Z))
+    # rough at the size of a man, and rounding over at the top
+    d = d + 1.2 * (nz.fbm(S / 5.0, Z / 5.0, 3) - 0.5)
+    d = d + 9.0 * L.smooth(zt - 16.0, zt + 2.0, Z) ** 2
+    return np.clip(d, -4.0, WALL_MAX) + (1.0 - bl) * 230.0
+
+
+def rock_wall(a, b_, name):
+    R0 = 2100.0
+    ths_w = np.arange(a - 0.03, b_ + 0.03, 1.15 / R0)
+    fr = cliff_line(ths_w)
+    bl = np.clip(bluff(ths_w) * L.smooth(0.0, 0.6, cliff_mask(ths_w)), 0.0, 1.0)
+    rf = fr - 22.0
+    zf = land_h(rf * np.sin(ths_w), rf * np.cos(ths_w))
+    rb = fr + LAND_BACK + 30.0
+    zt = land_h(rb * np.sin(ths_w), rb * np.cos(ths_w))
+    NU = 330
+    u = np.linspace(0.0, 1.0, NU)
+    TH = np.repeat(ths_w[:, None], NU, 1)
+    Z = (zf - 12.0)[:, None] + (zt + 2.0 - (zf - 12.0))[:, None] * u[None, :]
+    S = TH * R0
+    D = wall_relief(S, Z, zf[:, None], zt[:, None], bl[:, None])
+    Rr = fr[:, None] + D
+    V = np.stack([Rr * np.sin(TH), Rr * np.cos(TH), Z], -1).reshape(-1, 3)
+    nt = len(ths_w)
+    idx = np.arange(nt * NU).reshape(nt, NU)
+    F = np.stack([idx[:-1, :-1], idx[1:, :-1], idx[1:, 1:], idx[:-1, 1:]], -1).reshape(-1, 4)
+    L.mesh_object('wall_' + name, V, F, M_WALL, smooth_shade=True)
+    WALLS.append((ths_w, Z, Rr, zf, zt))
+    # the ledges: where the face steps back steeply as it rises (its top nearly level), on the sheer stretches, between
+    # the foot and the top, in clusters
+    G = (D[:, 1:] - D[:, :-1]) / np.maximum(Z[:, 1:] - Z[:, :-1], 1e-3)
+    Zm = 0.5 * (Z[:, 1:] + Z[:, :-1])
+    clus = L.smooth(0.30, 0.62, nz2.fbm(S[:, 1:] / 60.0 + 4.4, 1.9, 3))
+    ok = (G > 1.3) & (bl[:, None] > 0.85) & (Zm > zf[:, None] + 14.0) & (Zm < zt[:, None] - 5.0)
+    ok &= np.random.RandomState(31).rand(*G.shape) < 0.55 * clus
+    ii, jj = np.nonzero(ok)
+    rr = fr[ii] + 0.5 * (D[ii, jj] + D[ii, jj + 1])
+    for t, r, z in zip(ths_w[ii], rr, Zm[ii, jj]):
+        LEDGES.append((r * math.sin(t), r * math.cos(t), z - 0.4))
+    return len(F)
+
+
+nw = rock_wall(CLIFF_L[0], CLIFF_L[1], 'left') + rock_wall(CLIFF_R[0], CLIFF_R[1], 'right')
+print('  rock walls: %d faces; ledge places %d' % (nw, len(LEDGES)), flush=True)
 
 LA = L.Lamps()
 
@@ -632,82 +763,166 @@ FV, FF, FE = [], [], []
 FALL_XY = []
 
 
+def wall_at(th0):
+    """the rock wall's column nearest bearing th0: its heights, the face's distance at each, its foot and its top"""
+    for (ths_w, Z, Rr, zf, zt) in WALLS:
+        if ths_w[0] <= th0 <= ths_w[-1]:
+            i = int(np.argmin(np.abs(ths_w - th0)))
+            return Z[i], Rr[i], float(zf[i]), float(zt[i])
+    return None
+
+
+MISTS = []
+FALL_INFO = []      # each fall: its bearing, the top and foot of its free fall, its widths, and its distance at each
+
+
 def falls(th0, w0, w1, run=120.0):
-    """a fall from the top of the cliff at bearing th0: over the edge, straight towards the eye, down the face to its
-    foot, then down the steepest way as a cascade (until the slope eases): a sheet of water three strips wide, wider as
-    it falls, its edges ragged, narrower in the cascade"""
-    fr = float(cliff_line(np.array(th0)))
-    # the edge: coming in towards the eye over the top, the first place where the ground falls away sharply; the water
-    # starts 3 m behind it
-    rr = np.arange(fr + 80.0, fr - 40.0, -0.5)
-    zz = land_h(rr * math.sin(th0), rr * math.cos(th0))
-    sharp = (zz[:-4] - zz[4:]) > 3.0
-    r0 = float(rr[max(int(np.argmax(sharp)) - 6, 0)]) if sharp.any() else fr + 40.0
-    x, y = polar(th0, r0)
-    pts = []
-    foot = fr - 26.0
+    """a fall from the top of the rock wall at bearing th0. The water leaves the lip and falls free in front of the
+    face, a little further out from it the further it falls (never touching the rock), widening, and breaking into spray
+    towards the foot; from the foot it goes on down the steepest way as a cascade, until the slope eases. A cloud of
+    mist rises where it lands. Returns the height it falls free"""
+    col = wall_at(th0)
+    if col is None:
+        return 0
+    Zc, Rc, zf, zt = col
+    n = 150
+    zz = np.linspace(zt - 1.0, zf + 3.0, n)
+    face = np.interp(zz, Zc, Rc)
+    t = (zz[0] - zz) / max(zz[0] - zz[-1], 1.0)
+    want = float(np.interp(zt - 1.0, Zc, Rc)) - 1.5 - (1.5 + 20.0 * t ** 0.85)
+    rr = np.empty(n)
+    cur = 1e9
+    for k in range(n):
+        cur = min(cur, want[k], face[k] - 3.0)
+        rr[k] = cur
+    pts = [(r * math.sin(th0), r * math.cos(th0), z, tk) for r, z, tk in zip(rr, zz, t)]
+    # the cascade: from the foot down the steepest way over the land
+    x, y = pts[-1][0], pts[-1][1]
+    x -= 6.0 * math.sin(th0)
+    y -= 6.0 * math.cos(th0)
     walked, best, since = 0.0, 1e9, 0
-    for step in range(2500):
+    for step in range(1500):
         z = gz(x, y)
         e = 0.8
         gx = (gz(x + e, y) - gz(x - e, y)) / (2 * e)
         gy = (gz(x, y + e) - gz(x, y - e)) / (2 * e)
         th, r = math.atan2(x, y), math.hypot(x, y)
-        pts.append((x, y, z, gx, gy, walked))
+        pts.append((x, y, z + 1.0, 1.0))
         gl = math.hypot(gx, gy)
         if z < best - 0.3:
             best, since = z, 0
         else:
             since += 1
-        if z < QUAY + 1.5 or r < float(shore_r(np.array(th))) + 4.0 or since > 40 or (r <= foot and (walked > run or gl < 0.22)):
+        if z < QUAY + 1.5 or r < float(shore_r(np.array(th))) + 4.0 or since > 40 or walked > run or gl < 0.22:
             break
-        if r > foot:
-            x -= 0.6 * x / r
-            y -= 0.6 * y / r
-        else:
-            x -= 1.4 * gx / max(gl, 1e-6)
-            y -= 1.4 * gy / max(gl, 1e-6)
-            walked += 1.4
-    if len(pts) < 4:
-        return 0
+        x -= 1.4 * gx / max(gl, 1e-6)
+        y -= 1.4 * gy / max(gl, 1e-6)
+        walked += 1.4
     P = np.array([(p[0], p[1], p[2]) for p in pts])
-    z0 = pts[0][2]
-    drop = max(z0 - min(p[2] for p in pts if p[5] == 0.0), 1.0)
     n0 = len(FV)
     ph = rnd.uniform(0.0, 6.0)
-    for k, (x, y, z, gx, gy, wk) in enumerate(pts):
-        a = P[max(k - 1, 0)]
-        b = P[min(k + 1, len(P) - 1)]
-        t = b - a
-        t /= max(np.linalg.norm(t), 1e-6)
-        nrm = np.array((-gx, -gy, 1.0))
-        nrm /= np.linalg.norm(nrm)
-        sd = np.cross(t, nrm)
-        sl = np.linalg.norm(sd)
-        sd = sd / sl if sl > 1e-6 else np.array((1.0, 0.0, 0.0))
-        w = (w0 + (w1 - w0) * min(max(z0 - z, 0.0) / drop, 1.0) ** 0.7) * (1.0 - 0.45 * L.smooth(0.0, 80.0, wk))
-        w *= 1.0 + 0.16 * math.sin(0.55 * k + ph) + 0.08 * math.sin(1.7 * k + 2.0 * ph)
-        p = np.array((x, y, z)) + nrm * 1.1
+    along = np.array((math.cos(th0), -math.sin(th0), 0.0))
+    out_ = np.array((-math.sin(th0), -math.cos(th0), 0.0))      # out from the face, towards the eye
+
+    def width(tk, k):
+        # narrow where it leaves the lip, fanning out as it falls (a horsetail), its edges fluttering
+        return (w0 * (0.55 + 0.45 * L.smooth(0.0, 0.06, tk)) + (w1 - w0) * tk ** 0.7) \
+            * (1.0 + 0.10 * math.sin(0.21 * k + ph) + 0.05 * math.sin(0.67 * k + 2.0 * ph))
+
+    def sway(tk):
+        # the wind swings the falling water a little from side to side, more the further it has fallen
+        return (0.20 * math.sin(2 * math.pi * 1.1 * tk + ph) + 0.07 * math.sin(2 * math.pi * 3.3 * tk + 2.0 * ph)) * tk ** 0.5
+    for k, (x, y, z, tk) in enumerate(pts):
+        if k < n:
+            # falling free: the sheet across the face, wider as it falls, swinging a little
+            sd = along
+            w = width(tk, k)
+            x, y = x + along[0] * w * sway(tk), y + along[1] * w * sway(tk)
+            dr = tk
+        else:
+            a = P[max(k - 1, 0)]
+            b = P[min(k + 1, len(P) - 1)]
+            tt = b - a
+            tt /= max(np.linalg.norm(tt), 1e-6)
+            sd = np.cross(tt, (0.0, 0.0, 1.0))
+            sl = np.linalg.norm(sd)
+            sd = sd / sl if sl > 1e-6 else along
+            w = w1 * 0.55 * (1.0 - 0.45 * L.smooth(0.0, run, (k - n) * 1.4))
+            dr = 1.0
+        p = np.array((x, y, z))
         for j, f in enumerate((-0.5, -0.17, 0.17, 0.5)):
             FV.append(tuple(p + sd * w * f))
             FE.append(1.0 if j in (0, 3) else 0.0)
+            FD.append(dr)
+            FVL.append(0.0)
     for k in range(len(pts) - 1):
         a = n0 + 4 * k
         for j in range(3):
             FF.append([a + j, a + j + 1, a + 4 + j + 1, a + 4 + j])
-    # the pool at the foot: silver lanterns by it
+    # the veil: a wider, thin sheet of spray round the falling water, a little nearer the eye, growing as it falls
+    n1 = len(FV)
+    for k in range(n):
+        x, y, z, tk = pts[k]
+        w = width(tk, k) * (1.2 + 1.3 * tk ** 0.8)
+        p = np.array((x, y, z)) + along * width(tk, k) * sway(tk) * 0.8 + out_ * 2.5
+        for j, f in enumerate((-0.5, -0.25, 0.0, 0.25, 0.5)):
+            FV.append(tuple(p + along * w * f))
+            FE.append(1.0 if j in (0, 4) else (0.5 if j in (1, 3) else 0.0))
+            FD.append(tk)
+            FVL.append(1.0)
+    for k in range(n - 1):
+        a = n1 + 5 * k
+        for j in range(4):
+            FF.append([a + j, a + j + 1, a + 5 + j + 1, a + 5 + j])
+    # the mist where it lands, and silver lanterns by the pool below
+    fx, fy, fz_ = pts[n - 1][0], pts[n - 1][1], pts[n - 1][2]
+    MISTS.append((fx - 14.0 * math.sin(th0), fy - 14.0 * math.cos(th0), fz_ + 8.0 + 0.10 * (zt - zf), th0, w1, zt - zf))
+    FALL_INFO.append((th0, zt, zf, w0, w1, float(rr[0]), float(rr[n - 1])))
     x, y = pts[-1][0], pts[-1][1]
     for (ox, oy) in ((7.0, -9.0), (-8.0, -7.0)):
         lamp(x + ox, y + oy, gz(x + ox, y + oy) + 2.5, 'lantern', SILVER)
     FALL_XY.extend((p[0], p[1]) for p in pts[::3])
-    return round(z0 - pts[-1][2])
+    return round(zt - zf)
 
 
+FD = []
+FVL = []
 drops = [falls(t, a, b) for (t, a, b) in FALLS]
 if FF:
-    # the falls' faces with 'edge' (1 at the sheet's edges) on each corner, as a point value
-    L.mesh_object('falls', np.array(FV), np.array(FF), M_FALLS, point_attrs={'edge': ('FLOAT', np.array(FE))})
-print('  falls: drops (m)', drops, flush=True)
+    # the falls' faces with 'edge' (1 at the sheet's edges) and 'drop' (how far down it has fallen) at each point
+    L.mesh_object('falls', np.array(FV), np.array(FF), M_FALLS, point_attrs={'edge': ('FLOAT', np.array(FE)), 'drop': ('FLOAT', np.array(FD)),
+                                                                           'veil': ('FLOAT', np.array(FVL))})
+
+
+def ellipsoid(name, cx, cy, cz, rx, ry, rz, yaw, mat):
+    """a cloud's shape: a sphere (in its own space, radius 1), stretched, turned and set in place"""
+    la, lo = np.linspace(-math.pi / 2, math.pi / 2, 13)[1:-1], np.linspace(0.0, 2 * math.pi, 25)[:-1]
+    V = [(0.0, 0.0, -1.0)] + [(math.cos(a) * math.cos(o), math.cos(a) * math.sin(o), math.sin(a)) for a in la for o in lo] + [(0.0, 0.0, 1.0)]
+    nl, no = len(la), len(lo)
+    F = [[0, 1 + (j + 1) % no, 1 + j] for j in range(no)]
+    for i in range(nl - 1):
+        for j in range(no):
+            a0, a1 = 1 + i * no + j, 1 + i * no + (j + 1) % no
+            F.append([a0, a1, a1 + no, a0 + no])
+    top = len(V) - 1
+    F += [[1 + (nl - 1) * no + j, 1 + (nl - 1) * no + (j + 1) % no, top] for j in range(no)]
+    ob = L.mesh_object(name, np.array(V), F, mat, smooth_shade=True)
+    ob.location = (cx, cy, cz)
+    ob.scale = (rx, ry, rz)
+    ob.rotation_euler = (0.0, 0.0, -yaw)
+    return ob
+
+
+for k, (x, y, z, th0, w1, drop) in enumerate(MISTS):
+    # the cloud where it lands: wider than the fall, standing out from the face, taller the further the water fell
+    ellipsoid('mist%d' % k, x, y, z, w1 * 1.7 + 14.0, 38.0, 0.13 * drop + 14.0, th0, M_MIST)
+print('  falls: free (m)', drops, 'mists', len(MISTS), flush=True)
+# where each fall is seen from the eye (degrees), for the Quiet Screen, which sets its water moving
+os.makedirs(OUT, exist_ok=True)
+json.dump(dict(falls=[dict(az=round(math.degrees(t0), 3), top=round(math.degrees(math.atan2(zt_ - 1.0 - L.CAM_H, rt)), 3),
+                           foot=round(math.degrees(math.atan2(zf_ + 3.0 - L.CAM_H, rf)), 3),
+                           w=[round(math.degrees(w0_ / rt), 3), round(math.degrees(w1_ / rf), 3)])
+                      for (t0, zt_, zf_, w0_, w1_, rt, rf) in FALL_INFO]), open(os.path.join(OUT, 'falls.json'), 'w'))
 
 # the river: a dark ribbon of water in its channel, from far up the valley down to the lake (level with it there)
 RV, RF = [], []
@@ -807,7 +1022,7 @@ e = 1.6
 slope = np.hypot((land_h(GX + e, GY) - land_h(GX - e, GY)) / (2 * e), (land_h(GX, GY + e) - land_h(GX, GY - e)) / (2 * e))
 band = np.mod(Z, 12.0) / 12.0
 ok = (U > 14.0) & (dxr > 9.0) & (slope < 0.80) & (Z > 2.0) & (Z < 202.0) & ((band > 0.17) | (Z < 14.0))
-pick = ok & (np.random.RandomState(6).rand(*GX.shape) < np.clip(dens * 0.80, 0.0, 0.85))
+pick = ok & (np.random.RandomState(6).rand(*GX.shape) < np.clip(dens * 0.52, 0.0, 0.60))
 n_h = n_t = n_skip = 0
 HOUSE_XY = []
 for cx, cy, z0, th in zip(GX[pick], GY[pick], Z[pick], TH[pick]):
@@ -876,12 +1091,15 @@ tsl = np.hypot(land_h(tx + e, ty) - land_h(tx - e, ty), land_h(tx, ty + e) - lan
 tdx = np.abs(tx - axis_x(ty))
 tcity = city_field(tx, ty)[0]
 fr_t = cliff_line(tth)
-on_face = (cliff_mask(tth) > 0.2) & (trr > fr_t - 40.0) & (trr < fr_t + 45.0)
-ok = (tu > 9.0) & (tsl < 0.9) & (tdx > river_w(ty) + 5.0) & (np.abs(tth) < 0.86) & (tz > QUAY + 0.5) & (~on_face)
+in_cliffs = cliff_mask(tth) > 0.2
+blt = bluff(tth)
+on_face = in_cliffs & (blt > 0.25) & (trr > fr_t - 14.0) & (trr < fr_t + LAND_BACK + 14.0)
+in_ravine = in_cliffs & (blt < 0.5) & (trr > fr_t - 150.0) & (trr < fr_t + 140.0)
+ok = (tu > 9.0) & (tsl < np.where(in_ravine, 1.7, 0.9)) & (tdx > river_w(ty) + 5.0) & (np.abs(tth) < 0.86) & (tz > QUAY + 0.5) & (~on_face)
 wood = (0.50 + 0.50 * L.smooth(0.30, 0.60, nz.fbm(tx / 380.0, ty / 380.0, 4))) * L.smooth(60.0, 150.0, tz) * (1.0 - L.smooth(560.0, 680.0, tz))
 wood = wood * (1.0 - L.smooth(0.0, 0.05, tcity))
 keep = ok & (np.random.RandomState(10).rand(NT) < wood * 0.85)
-gard = ok & (~keep) & (np.random.RandomState(12).rand(NT) < 0.42 * (tcity > 0.004) * (1.0 - np.clip(tcity * 1.4, 0.0, 0.8)))
+gard = ok & (~keep) & (np.random.RandomState(12).rand(NT) < 0.62 * (tcity > 0.004) * (1.0 - np.clip(tcity * 1.4, 0.0, 0.8)))
 n_b = n_f = n_g = 0
 for x, y, z in zip(tx[keep], ty[keep], tz[keep]):
     if fall_xy is not None and fall_xy.query_ball_point((x, y), 10.0):
@@ -905,27 +1123,20 @@ for x, y, z in zip(tx[gard], ty[gard], tz[gard]):
     n_g += 1
 for (x, y) in QUAY_TREES:
     TP.place(rnd.choice(('tree1', 'tree2', 'tree3')), x, y, gz(x, y) - 0.3, rnd.uniform(8.0, 12.0), rnd.uniform(0, 2 * math.pi), rnd.uniform(0.0, 0.04))
-# shrubs and small pines on the cliffs' ledges, in lines along them (as on any great cliff)
-NS = 90000
-sth = np.concatenate([np.random.RandomState(13).uniform(-0.80, CLIFF_L[1], NS // 2),
-                      np.random.RandomState(16).uniform(CLIFF_R[0], 0.80, NS // 2)])
-srr = cliff_line(sth) + np.random.RandomState(14).uniform(-30.0, 45.0, len(sth))
-sx, sy = srr * np.sin(sth), srr * np.cos(sth)
-sz = land_h(sx, sy)
-e = 0.35
-sl = np.hypot(land_h(sx + e, sy) - land_h(sx - e, sy), land_h(sx, sy + e) - land_h(sx, sy - e)) / (2 * e)
-fz_ = land_h((cliff_line(sth) - 60.0) * np.sin(sth), (cliff_line(sth) - 60.0) * np.cos(sth))
-ledge = (sl < 0.55) & (sz > fz_ + 25.0) & (cliff_mask(sth) > 0.5)
-idx = np.nonzero(ledge)[0]
-idx = idx[np.random.RandomState(15).permutation(len(idx))[:1400]]
+# shrubs and small pines on the walls' ledges, in lines along them (as on any great cliff), never in the falls
+li = np.random.RandomState(15).permutation(len(LEDGES))[:3400]
 n_l = 0
-for x, y, z in zip(sx[idx], sy[idx], sz[idx]):
-    if fall_xy is not None and fall_xy.query_ball_point((x, y), 8.0):
+for k in li:
+    x, y, z = LEDGES[k]
+    if fall_xy is not None and fall_xy.query_ball_point((x, y), 9.0):
         continue
-    if rnd.random() < 0.6:
-        TP.place(rnd.choice(('tree1', 'tree2', 'tree3')), x, y, z - 0.3, rnd.uniform(2.5, 5.0), rnd.uniform(0, 2 * math.pi), rnd.uniform(0.0, 0.08))
+    q = rnd.random()
+    if q < 0.45:
+        TP.place(rnd.choice(('tree1', 'tree2', 'tree3')), x, y, z, rnd.uniform(2.5, 6.0), rnd.uniform(0, 2 * math.pi), rnd.uniform(0.0, 0.10))
+    elif q < 0.80:
+        TP.place('fir', x, y, z - 0.2, rnd.uniform(4.0, 9.0), rnd.uniform(0, 2 * math.pi), rnd.uniform(0.0, 0.08), squash=rnd.uniform(0.7, 1.0))
     else:
-        TP.place('fir', x, y, z - 0.4, rnd.uniform(4.0, 8.0), rnd.uniform(0, 2 * math.pi), rnd.uniform(0.0, 0.08), squash=rnd.uniform(0.7, 1.0))
+        TP.place(rnd.choice(('tree1', 'tree2', 'tree3')), x, y, z, rnd.uniform(1.2, 2.2), rnd.uniform(0, 2 * math.pi), rnd.uniform(0.0, 0.15), squash=rnd.uniform(1.4, 1.9))
     n_l += 1
 print('  trees: broad', n_b, 'firs', n_f, 'in gardens', n_g, 'by the water', len(QUAY_TREES), 'on the ledges', n_l, flush=True)
 

@@ -635,9 +635,24 @@ var SFS=[
    clear where there is no land (the sky and the water show through from the scene below) */
 var OFS=[
 "varying vec2 v;",
-"uniform vec4 uO,uA,uLd,uLs,uF,uOg,uOrb;uniform vec3 uCam;uniform mat3 uCM;",
+"uniform vec4 uO,uA,uLd,uLs,uF,uOg,uOrb,uFa[6],uFb[6],uFc;uniform vec3 uCam;uniform mat3 uCM;",
 "uniform vec3 cLo,cHz,cMs,cRm,cLt;uniform sampler2D tL,tG,tM,tN;",
 "float h21(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}",
+/* the waterfalls of a land that has them (the elven valley, 3.2; uFa, uFb: each fall's bearing, the top and the foot of
+   its fall, its half width at each; uFc.x: how many): their water moves down, in streaks lighter and darker sliding down
+   the fall (about half a degree a second), and where each lands a soft cloud of spray, of the water's own colour,
+   billows slowly up */
+"vec3 falls(vec3 ld,float az,float el,float T){",
+"  for(int i=0;i<6;i++){if(float(i)>=uFc.x)break;vec4 f=uFa[i],g=uFb[i];float fi=float(i);",
+"    float dn=(f.y-el)/(f.y-f.z),hw=mix(f.w,g.x,pow(clamp(dn,0.0,1.0),0.7)),ac=(az-f.x)/hw;",
+"    float m=smoothstep(1.15,0.55,abs(ac))*smoothstep(-0.01,0.03,dn)*smoothstep(1.03,0.94,dn);",
+"    if(m>0.0){float s=texture2D(tN,vec2(ac*0.60+fi*0.173,el*1.5+T*0.015)).g,s2=texture2D(tN,vec2(ac*1.30+fi*0.31,el*3.0+T*0.030)).b;",
+"      ld*=1.0+m*(0.40*(s-0.5)+0.25*(s2-0.5));}",
+"    float hy=0.008+0.07*(f.y-f.z);vec2 q=vec2((az-f.x)/(g.x*2.6),(el-f.z-0.30*hy)/hy);float c=exp(-dot(q,q)*1.6);",
+"    if(c>0.01){vec3 wc=texture2D(tL,vec2((f.x-uLd.x)/(uLd.y-uLd.x),(uLd.z-mix(f.y,f.z,0.45))/(uLd.z-uLd.w))).rgb;",
+"      float b=texture2D(tN,vec2(az*7.0+fi*0.29+T/600.0,el*7.0-T*0.005)).r,b2=texture2D(tN,vec2(az*13.0-T*0.005+fi*0.41,el*13.0-T*0.010)).g;",
+"      ld=mix(ld,wc*1.04,clamp(c*(0.20+1.10*b*b2)*g.y,0.0,0.85));}}",
+"  return ld;}",
 "void main(){vec2 sv=vec2(v.x,1.0-uO.x-(1.0-v.y)*uO.y);",
 "  vec2 sp=(sv*2.0-1.0)*vec2(uA.x,1.0)*uA.y;vec3 rd=normalize(uCM*vec3(sp,-1.0));",
 "  float az=atan(rd.x,-rd.z),el=asin(clamp(rd.y,-1.0,1.0));",
@@ -646,6 +661,7 @@ var OFS=[
 "  vec2 mk=texture2D(tM,t).rg;float A=mk.r*wB;",
 "  if(A<0.002){gl_FragColor=vec4(0.0);return;}",
 "  vec3 ld=texture2D(tL,t).rgb;",
+"  if(uFc.x>0.0)ld=falls(ld,az,el,uF.y);",
 "  if(uLs.z>0.5)ld*=1.0-smoothstep(0.48,0.70,texture2D(tN,vec2(az*0.9-uF.y/600.0,el*6.0+0.23)).g)*vec3(0.42,0.40,0.36);",
 "  vec3 col=mix(ld,mix(cLo,cHz,0.42)*0.95*mk.r,mk.g*(1.0-0.45*uLs.z))*wB;",
 "  float n=texture2D(tN,t*uLs.xy/300.0).b,m=texture2D(tN,t*uLs.xy/211.0+0.37).r,T=uF.y;",
@@ -653,6 +669,12 @@ var OFS=[
 "  col+=texture2D(tG,t).rgb*wB*fl*(1.0-uLs.z);",
 "  float up=max(el,0.0),E=uF.w,mz=texture2D(tN,vec2(az*1.4,0.31)+uOg.zw).g;",
 "  col=mix(col,cMs*A,exp(-up*mix(55.0,38.0,E))*(0.07+0.40*E)*(0.40+0.60*mz)*uF.z);",
+/* in a valley of falls (uFc.y): veils of mist lying along the foot of the cliffs and low over the quays, thin and
+   broken, drifting very slowly (less than a tenth of a degree a second); paler by day */
+"  if(uFc.y>0.0){float d1=(el-0.074)/0.020,d2=(el-0.016)/0.009,vb=exp(-d1*d1)+0.7*exp(-d2*d2);",
+"    float v1=texture2D(tN,vec2(az*1.3-T/600.0,el*8.0+0.61)).g,v2=texture2D(tN,vec2(az*2.9+T/300.0,el*14.0+0.27)).r;",
+"    float veil=vb*smoothstep(0.30,0.62,v1*0.65+v2*0.35);",
+"    col=mix(col,mix(cMs,vec3(0.93,0.95,0.97),0.35+0.45*uLs.z)*A*mix(0.62,1.0,uLs.z),veil*mix(0.30,0.20,uLs.z));}",
 "  col*=mix(0.66,1.0,max(uA.z,0.76*uLs.z));",
 "  vec3 oc=uOrb.xyz-uCam;float od=length(oc);float aR=asin(min(1.0,uOrb.w/od));",
 "  float ang=acos(clamp(dot(rd,oc/od),-1.0,1.0));float dg=max(ang-aR,0.0)/aR*(1.18-0.30*uA.w);",
@@ -675,6 +697,13 @@ function landWorld(W,M){var key=W.name+"|"+M.az.join(",")+"|"+M.skyline.length;i
   o.top=function(a){if(a<a0||a>a1)return W.top(a);var j=Math.floor((a-a0)/(a1-a0)*n),t=-90;
     for(var q=Math.max(0,j-1);q<=Math.min(n-1,j+1);q++)t=Math.max(t,sk[q]);return t*DEG;};
   LWORLDS[key]=o;return o;}
+
+/* the waterfalls of a land (the elven valley, 3.2; from its note: each fall's bearing, the top and the foot of its fall
+   and its width at each, in degrees): for the sharp drawing, in radians, the half widths, six at most */
+function fallsOf(M){if(M._fa)return M._fa;var a=new Float32Array(24),b=new Float32Array(24),n=0;
+  (M.falls||[]).slice(0,6).forEach(function(f){if(!f||!isFinite(f.az)||!isFinite(f.top)||!isFinite(f.foot)||!f.w||!(f.top>f.foot))return;
+    a.set([f.az*DEG,f.top*DEG,f.foot*DEG,Math.max(0.0005,f.w[0]*0.5*DEG)],n*4);b.set([Math.max(0.0005,f.w[1]*0.5*DEG),1,0,0],n*4);n++;});
+  M._fa={a:a,b:b,n:n};return M._fa;}
 
 /* the stars, the lights and the motes of a night, in the app's colours: each four corners of a small square */
 function sprites(W,pal){var out=[],R=rng(W.elven?101:202),E=W.elven;
@@ -854,7 +883,7 @@ function Scene(root,stage,H){
     if(!g)return;
     try{var hp=g.getShaderPrecisionFormat&&g.getShaderPrecisionFormat(g.FRAGMENT_SHADER,g.HIGH_FLOAT),pre="precision "+(hp&&hp.precision>0?"highp":"mediump")+" float;\n";
       P=prog(g,VS,pre+OFS,["p"]);
-      ["uO","uA","uCM","uLd","uLs","uF","uOg","uCam","uOrb","cLo","cHz","cMs","cRm","cLt","tL","tG","tM","tN"].forEach(function(k){U[k]=g.getUniformLocation(P,k);});
+      ["uO","uA","uCM","uLd","uLs","uF","uOg","uCam","uOrb","uFa","uFb","uFc","cLo","cHz","cMs","cRm","cLt","tL","tG","tM","tN"].forEach(function(k){U[k]=g.getUniformLocation(P,k);});
       qb=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,qb);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),g.STATIC_DRAW);
       T={l:texImg(g,dayOn()?LD.img.day:LD.img.land,false),g:texImg(g,LD.img.lights,false),m:texImg(g,LD.img.mask,false),n:texture(g,makeNoise(),256,256,g.REPEAT,true)};
       g.useProgram(P);g.uniform1i(U.tL,0);g.uniform1i(U.tG,1);g.uniform1i(U.tM,2);g.uniform1i(U.tN,3);}
@@ -886,6 +915,7 @@ function Scene(root,stage,H){
     g.activeTexture(g.TEXTURE2);g.bindTexture(g.TEXTURE_2D,o.T.m);g.activeTexture(g.TEXTURE3);g.bindTexture(g.TEXTURE_2D,o.T.n);
     g.uniform4f(U.uO,o.top/H0,o.h/H0,0,0);g.uniform4f(U.uA,ASP,TANY,N,k);g.uniformMatrix3fv(U.uCM,false,F32.cm);
     g.uniform4f(U.uLd,M.az[0]*DEG,M.az[1]*DEG,M.el[0]*DEG,M.el[1]*DEG);g.uniform4f(U.uLs,M.size[0],M.size[1],o.dy?1:0,0);
+    var FA=fallsOf(M);g.uniform4f(U.uFc,FA.n,FA.n?1:0,0,0);if(FA.n){g.uniform4fv(U.uFa,FA.a);g.uniform4fv(U.uFb,FA.b);}
     g.uniform4f(U.uF,lf,T%600,MIST_LAND,E?1:0);g.uniform4f(U.uOg,fr(0.0011*T),0,fr(0.0052*T),fr(0.0031*T));
     g.uniform3f(U.uCam,cp[0],cp[1],cp[2]);g.uniform4f(U.uOrb,orbX,ly,orbZ,R0);
     var cl=[["cLo","skyLo"],["cHz","haze"],["cMs","mist"],["cRm","lightRim"],["cLt","light"]];
