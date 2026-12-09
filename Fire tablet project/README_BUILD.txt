@@ -8,9 +8,9 @@ distributed copy carries a build marker.
 CARPE DIEM FOR THE FIRE TABLET
 ==============================
 
-Build 1096, 4 December 2026. The About panel inside the app ends with
-"Build 1096 · 528171096".
-The app's own version is 1096 too; Android usually shows it on the
+Build 1097, 9 December 2026. The About panel inside the app ends with
+"Build 1097 · 528171097".
+The app's own version is 1097 too; Android usually shows it on the
 app's information page (on a Fire tablet: Settings, then Apps &
 Notifications).
 
@@ -22,7 +22,18 @@ whenever something in it can make use of a connection. It needs no app
 store, no account and no browser.
 
 
-NEW IN BUILD 1096
+NEW IN BUILD 1097
+  The Quiet Screen has its own Day look. In the Day theme, the city across the water stands in the sun under a blue sky
+  with white clouds, and the keys and the list of cities are pale and lit, with dark words. At night it keeps its stars,
+  its lamps and its moon. The screen answers every press, even while motion is held still (Minimal motion, Calm mode or
+  your device's reduced motion): a press on the water spreads rings, a press on the lantern rocks it, and the scene
+  moves for a few seconds before it rests again. Moving the pointer leaves a wake on the water. By day, a press on the
+  sky sends a flight of birds across it; at night, a press there brings a falling star. The list now holds nine cities:
+  Alexandria (still the first), Thebes, Babylon, Tenochtitlan, a Minoan town, Angkor, the elven valley, Númenor and
+  Velaris, each by day and by night.
+
+
+EARLIER, IN BUILD 1096
   The Quiet Screen, new. It is now a scene drawn in 3D: a paper lantern afloat on dark water under an elven night, its
   light growing as you breathe in and fading as you breathe out. On the far shore stands a city by night, rendered in
   3D with its lamps lit and mirrored in the water. Alexandria comes first. A key with the city's name lists seven:

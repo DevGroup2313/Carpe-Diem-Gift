@@ -22,49 +22,72 @@ import base64, json, os
 PLACES = [
     dict(id="alexandria", world="elven", en="Alexandria", fr="Alexandrie",
          len="Across the harbour, the lighthouse of Alexandria keeps watch.",
-         lfr="De l’autre côté du port, le phare d’Alexandrie veille."),
+         lfr="De l’autre côté du port, le phare d’Alexandrie veille.",
+         ht="Aleksandri", lht="Lòt bò pò a, fa Aleksandri a ap veye."),
     dict(id="thebes", world="elven", en="Thebes", fr="Thèbes",
          len="Across the Nile, Thebes sleeps beneath its cliffs.",
          lfr="De l’autre côté du Nil, Thèbes dort au pied de ses falaises.",
          dlen="Across the Nile, Thebes rests beneath its cliffs.",
-         dlfr="De l’autre côté du Nil, Thèbes repose au pied de ses falaises."),
+         dlfr="De l’autre côté du Nil, Thèbes repose au pied de ses falaises.",
+         ht="Tèb", lht="Lòt bò Nil la, Tèb ap dòmi anba falèz li yo.",
+         dlht="Lòt bò Nil la, Tèb ap repoze anba falèz li yo."),
     dict(id="babylon", world="elven", en="Babylon", fr="Babylone",
          len="Across the river, the great tower of Babylon rises over its gardens.",
-         lfr="De l’autre côté du fleuve, la grande tour de Babylone domine ses jardins."),
+         lfr="De l’autre côté du fleuve, la grande tour de Babylone domine ses jardins.",
+         ht="Babilòn", lht="Lòt bò rivyè a, gwo tou Babilòn nan leve pi wo pase jaden li yo."),
     dict(id="tenochtitlan", world="elven", en="Tenochtitlan", fr="Tenochtitlan",
          len="Across the lake, Tenochtitlan rests between its volcanoes.",
-         lfr="De l’autre côté du lac, Tenochtitlan repose entre ses volcans."),
+         lfr="De l’autre côté du lac, Tenochtitlan repose entre ses volcans.",
+         ht="Tenochtitlan", lht="Lòt bò lak la, Tenochtitlan ap repoze ant vòlkan li yo."),
     dict(id="minoan", world="elven", en="A Minoan town", fr="Une ville minoenne",
          len="Across the bay, a Minoan town sleeps below the mountain.",
          lfr="De l’autre côté de la baie, une ville minoenne dort au pied de la montagne.",
          dlen="Across the bay, a Minoan town rests below the mountain.",
-         dlfr="De l’autre côté de la baie, une ville minoenne repose au pied de la montagne."),
+         dlfr="De l’autre côté de la baie, une ville minoenne repose au pied de la montagne.",
+         ht="Yon vil minoyen", lht="Lòt bò lanmè a, yon vil minoyen ap dòmi anba mòn nan.",
+         dlht="Lòt bò lanmè a, yon vil minoyen ap repoze anba mòn nan."),
     dict(id="angkor", world="elven", en="Angkor", fr="Angkor",
          len="Across the moat, the towers of Angkor stand in the night.",
          lfr="De l’autre côté des douves, les tours d’Angkor se dressent dans la nuit.",
          dlen="Across the moat, the towers of Angkor stand in the sun.",
-         dlfr="De l’autre côté des douves, les tours d’Angkor se dressent au soleil."),
+         dlfr="De l’autre côté des douves, les tours d’Angkor se dressent au soleil.",
+         ht="Angkor", lht="Lòt bò fose a, tou Angkor yo kanpe nan nwit lan.",
+         dlht="Lòt bò fose a, tou Angkor yo kanpe nan solèy la."),
     dict(id="vale", world="elven", en="The elven valley", fr="La vallée des elfes",
          len="Across the lake, the elven halls glow among the falls.",
          lfr="De l’autre côté du lac, les demeures des elfes brillent parmi les cascades.",
          dlen="Across the lake, the elven halls stand among the falls.",
-         dlfr="De l’autre côté du lac, les demeures des elfes se dressent parmi les cascades."),
-    dict(id="isle", world="elven", en="The island kingdom", fr="Le royaume de l’île",
-         len="Across the harbour, the white tower keeps its silver light.",
-         lfr="De l’autre côté du port, la tour blanche garde sa lumière d’argent.",
-         dlen="Across the harbour, the island kingdom shines in the sun.",
-         dlfr="De l’autre côté du port, le royaume de l’île brille au soleil."),
-    dict(id="city", world="starlit", en="The starlit city", fr="La cité étoilée",
-         len="Across the water, the starlit city keeps its lamps lit.",
-         lfr="De l’autre côté de l’eau, la cité étoilée garde ses lampes allumées.",
-         dlen="Across the water, the starlit city rests in the sun.",
-         dlfr="De l’autre côté de l’eau, la cité étoilée repose au soleil."),
+         dlfr="De l’autre côté du lac, les demeures des elfes se dressent parmi les cascades.",
+         ht="Vale elf yo", lht="Lòt bò lak la, kay elf yo ap klere nan mitan kaskad yo.",
+         dlht="Lòt bò lak la, kay elf yo kanpe nan mitan kaskad yo."),
+    dict(id="isle", world="elven", en="Númenor", fr="Númenor",
+         len="Across the harbour, the white tower of Númenor keeps its silver light.",
+         lfr="De l’autre côté du port, la tour blanche de Númenor garde sa lumière d’argent.",
+         dlen="Across the harbour, Númenor shines in the sun.",
+         dlfr="De l’autre côté du port, Númenor brille au soleil.",
+         ht="Númenor", lht="Lòt bò pò a, tou blan Númenor a kenbe limyè ajan li.",
+         dlht="Lòt bò pò a, Númenor ap klere nan solèy la."),
+    dict(id="shire", world="elven", en="The Shire", fr="La Comté",
+         len="Across the pool, the round windows of the Shire glow on the hill.",
+         lfr="De l’autre côté de l’étang, les fenêtres rondes de la Comté brillent sur la colline.",
+         dlen="Across the pool, the Shire rests in the sun among its gardens.",
+         dlfr="De l’autre côté de l’étang, la Comté repose au soleil parmi ses jardins.",
+         ht="Shire la", lht="Lòt bò letan an, fenèt won Shire la ap klere sou ti mòn nan.",
+         dlht="Lòt bò letan an, Shire la ap repoze nan solèy la, nan mitan jaden li yo."),
+    dict(id="city", world="starlit", en="Velaris", fr="Velaris",
+         len="Across the water, Velaris, the city of starlight, keeps its lamps lit.",
+         lfr="De l’autre côté de l’eau, Velaris, la cité de la lumière des étoiles, garde ses lampes allumées.",
+         dlen="Across the water, Velaris rests in the sun.",
+         dlfr="De l’autre côté de l’eau, Velaris repose au soleil.",
+         ht="Velaris", lht="Lòt bò dlo a, Velaris, vil limyè zetwal yo, kenbe lanp li yo limen.",
+         dlht="Lòt bò dlo a, Velaris ap repoze nan solèy la."),
 ]
 IDS = [p["id"] for p in PLACES]
 DEFAULT = dict(carpe="alexandria", forge="babylon", phaistos="minoan", ingenium="city", clavis="city")
 
 # the breathing words: the lantern brightens as she breathes in and dims as she breathes out; then each app's last words
 _IN_EN, _IN_FR = "Breathe in as the lantern brightens, and out as it dims.", "Inspirez quand la lanterne s’éclaire, expirez quand elle pâlit."
+_IN_HT = "Rale souf ou lè lantèn nan ap klere pi fò, epi lage l lè limyè a ap bese."
 _LAST = dict(
     carpe=("The day will wait for you.", "La journée vous attendra."),
     forge=("The fire is banked, and your work will keep.", "Le feu couve sous la cendre, et votre ouvrage vous attend."),
@@ -72,21 +95,44 @@ _LAST = dict(
     ingenium=("Stay as long as you like.", "Restez aussi longtemps que vous le souhaitez."),
     clavis=("Stay as long as you like.", "Restez aussi longtemps que vous le souhaitez."),
 )
+# 3.3: the same last words in Haitian Creole
+_LAST_HT = dict(carpe="Jounen an ap tann ou.", forge="Dife a kouvri anba sann, epi travay ou ap tann ou.",
+                phaistos="Rete otan ou vle.", ingenium="Rete otan ou vle.", clavis="Rete otan ou vle.")
 # the place key and its list
 _KEY = dict(en=dict(place="The city on the far shore", places="Choose the city on the far shore",
                     imagined="Each city is an imagined view, not an exact likeness."),
             fr=dict(place="La cité sur l’autre rive", places="Choisir la cité sur l’autre rive",
-                    imagined="Chaque cité est une vue imaginée, non une reproduction exacte."))
+                    imagined="Chaque cité est une vue imaginée, non une reproduction exacte."),
+            ht=dict(place="Vil ki lòt bò dlo a", places="Chwazi vil ki lòt bò dlo a",
+                    imagined="Chak vil se yon vizyon nou imajine, li pa yon kopi egzak."))
 
 
 def words(app):
-    """the app's breathing words and its place key's, in English and French: {'en': {...}, 'fr': {...}}"""
+    """the app's breathing words and its place key's, in English, French and Haitian Creole (3.3): {'en': {...}, 'fr': {...}, 'ht': {...}}"""
     en, fr = _LAST[app]
-    out = dict(en=dict(breathe=_IN_EN + " " + en, stay=en), fr=dict(breathe=_IN_FR + " " + fr, stay=fr))
-    for lang in ("en", "fr"):
+    ht = _LAST_HT[app]
+    out = dict(en=dict(breathe=_IN_EN + " " + en, stay=en), fr=dict(breathe=_IN_FR + " " + fr, stay=fr), ht=dict(breathe=_IN_HT + " " + ht, stay=ht))
+    for lang in ("en", "fr", "ht"):
         out[lang].update(_KEY[lang])
     return out
 
+
+# 3.3: the screen's own keys and lines for the apps that speak with Ingenium's words (Ingenium, Phaistos and Clavis), in the three
+# languages, as Ingenium's language files say them
+_OWN = dict(en=dict(name="Quiet screen", big="Nothing needs doing right now.", back="I am ready to come back",
+                    thought="💭 A thought came in", sound="♪ Soft sound"),
+            fr=dict(name="Écran calme", big="Rien n’est à faire pour l’instant.", back="Je reviens",
+                    thought="💭 Une pensée m’est venue", sound="♪ Son doux"),
+            ht=dict(name="Ekran kalm", big="Pa gen anyen pou fè kounye a.", back="Mwen pare pou m retounen",
+                    thought="💭 Yon lide vin nan tèt mwen", sound="♪ Son dous"))
+
+
+def screen_words(app):
+    """every word the screen says, in English, French and Haitian Creole, for an app that speaks with Ingenium's words"""
+    out = words(app)
+    for lang in ("en", "fr", "ht"):
+        out[lang].update(_OWN[lang])
+    return out
 
 def land(pre):
     """one city's land for the screen: its four pictures as data: addresses, and its measures"""
@@ -107,10 +153,15 @@ def land(pre):
     return out
 
 
+def ready(land_dir):
+    """the cities whose four night pictures and measures are in land_dir (Ingenium 8.35: a city still being rendered waits)"""
+    return [p for p in PLACES if all(os.path.exists(os.path.join(land_dir, p["id"] + s)) for s in ("_land.jpg", "_lights.jpg", "_mask.png", "_glow.jpg", ".json"))]
+
+
 def blocks(prefix, land_dir):
-    """every city's pictures as blocks of the page, one a city (read only when it is chosen)"""
+    """every ready city's pictures as blocks of the page, one a city (read only when it is chosen)"""
     out = []
-    for p in PLACES:
+    for p in ready(land_dir):
         js = json.dumps(land(os.path.join(land_dir, p["id"])), separators=(",", ":"))
         if "</" in js:
             raise SystemExit("places: the block of %s would close itself" % p["id"])
@@ -118,15 +169,28 @@ def blocks(prefix, land_dir):
     return "\n".join(out)
 
 
-def js(prefix, fr_test="fr()"):
+def js(prefix, fr_test="fr()", land_dir=None, lang=None):
     """the wiring's part (ES5): PLACES, the blocks read once each, and places() in the app's language. fr_test: the app's own
-    way of asking whether it is in French."""
-    rows = ",\n    ".join("{id:%s,world:%s,en:%s,fr:%s,len:%s,lfr:%s,dlen:%s,dlfr:%s}" % tuple(json.dumps(p.get(k, p.get(k[1:])), ensure_ascii=False) for k in
-                                                                        ("id", "world", "en", "fr", "len", "lfr", "dlen", "dlfr")) for p in PLACES)
-    return ("  /* the cities for the far shore (Quiet Screen 3.1; by day in the sun, 3.2), each read from its own block only when it is chosen */\n"
+    way of asking whether it is in French; lang (3.3): instead, the app's own way of asking for its language's code ("en", "fr"
+    or "ht"), each city then named and spoken of in that language (in English where a line is missing)."""
+    def row(p):
+        v = dict(id=p["id"], world=p["world"], en=p["en"], fr=p["fr"], ht=p.get("ht", p["en"]),
+                 len=p["len"], lfr=p["lfr"], lht=p.get("lht", p["len"]),
+                 dlen=p.get("dlen", p["len"]), dlfr=p.get("dlfr", p["lfr"]), dlht=p.get("dlht", p.get("lht", p.get("dlen", p["len"]))))
+        return "{" + ",".join("%s:%s" % (k, json.dumps(v[k], ensure_ascii=False)) for k in
+                              ("id", "world", "en", "fr", "ht", "len", "lfr", "lht", "dlen", "dlfr", "dlht")) + "}"
+    rows = ",\n    ".join(row(p) for p in (ready(land_dir) if land_dir else PLACES))
+    if lang:
+        pick = ("  function places() { var c = String(" + lang + " || 'en'); if (c !== 'fr' && c !== 'ht') c = 'en'; "
+                "return PLACES.map(function (p) { return { id: p.id, world: p.world, name: p[c] || p.en, "
+                "line: p['l' + c] || p.len, dayLine: p['dl' + c] || p.dlen, land: function () { return placeLand(p.id); } }; }); }\n")
+    else:
+        pick = ("  function places() { var f = " + fr_test + "; return PLACES.map(function (p) { return { id: p.id, world: p.world, name: f ? p.fr : p.en, "
+                "line: f ? p.lfr : p.len, dayLine: f ? p.dlfr : p.dlen, land: function () { return placeLand(p.id); } }; }); }\n")
+    return ("  /* the cities for the far shore (Quiet Screen 3.1; by day in the sun, 3.2; in Haitian Creole too, 3.3), each read from its own block\n"
+            "     only when it is chosen */\n"
             "  var PLACES = [\n    " + rows + "];\n"
             "  var PLACE_LANDS = {};\n"
             "  function placeLand(id) { if (!PLACE_LANDS.hasOwnProperty(id)) { PLACE_LANDS[id] = null; try { var n = document.getElementById('" + prefix +
             "-place-' + id); if (n) PLACE_LANDS[id] = JSON.parse(n.textContent); } catch (e) { PLACE_LANDS[id] = null; } } return PLACE_LANDS[id]; }\n"
-            "  function places() { var f = " + fr_test + "; return PLACES.map(function (p) { return { id: p.id, world: p.world, name: f ? p.fr : p.en, "
-            "line: f ? p.lfr : p.len, dayLine: f ? p.dlfr : p.dlen, land: function () { return placeLand(p.id); } }; }); }\n")
+            + pick)
