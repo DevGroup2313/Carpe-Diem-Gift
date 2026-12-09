@@ -105,6 +105,37 @@ _KEY = dict(en=dict(place="The city on the far shore", places="Choose the city o
                     imagined="Chaque cité est une vue imaginée, non une reproduction exacte."),
             ht=dict(place="Vil ki lòt bò dlo a", places="Chwazi vil ki lòt bò dlo a",
                     imagined="Chak vil se yon vizyon nou imajine, li pa yon kopi egzak."))
+# 4.0: the corner key and its panel (the view, its light, the sky and the screen), in every app
+_CTL = dict(
+    en=dict(ctl="The view and its light", whole="Back to the whole view", explore="Explore", close="Close",
+            lightDay="Light of the day", lightNight="Light of the night", lHour="By the hour", lDawn="Dawn", lMorning="Morning",
+            lNoon="Noon", lAfternoon="Afternoon", lGolden="Golden hour", lDusk="Dusk", lMoonrise="Moonrise", lMoonlight="Moonlight",
+            lDeep="Deep night", byHourNow="by the hour", view="View", zoom="Closeness", closer="Closer", further="Further",
+            lookLeft="Look left", lookRight="Look right", lookUp="Look up", lookDown="Look down", wholeL="Whole view", cityL="City",
+            sky="Sky", clouds="Clouds", calm="Calm", breezy="Breezy", windy="Windy", birds="Birds passing", stars="Falling stars",
+            screenL="Screen", wordsL="Words on the screen", motion="Motion", motionApp="As the app", motionOn="Always moving",
+            soundL="Soft sound", volume="Volume",
+            hint="Drag to look around. Scroll or pinch to come closer. Press the land, the water, the sky or the lantern."),
+    fr=dict(ctl="La vue et sa lumière", whole="Revenir à la vue entière", explore="Explorer", close="Fermer",
+            lightDay="Lumière du jour", lightNight="Lumière de la nuit", lHour="Selon l’heure", lDawn="Aube", lMorning="Matin",
+            lNoon="Midi", lAfternoon="Après-midi", lGolden="Heure dorée", lDusk="Crépuscule", lMoonrise="Lever de lune",
+            lMoonlight="Clair de lune", lDeep="Nuit profonde", byHourNow="selon l’heure", view="Vue", zoom="Proximité",
+            closer="Plus près", further="Plus loin", lookLeft="Regarder à gauche", lookRight="Regarder à droite",
+            lookUp="Regarder en haut", lookDown="Regarder en bas", wholeL="Vue entière", cityL="Cité", sky="Ciel", clouds="Nuages",
+            calm="Calme", breezy="Brise", windy="Vent", birds="Oiseaux de passage", stars="Étoiles filantes", screenL="Écran",
+            wordsL="Mots à l’écran", motion="Mouvement", motionApp="Comme l’application", motionOn="Toujours en mouvement",
+            soundL="Son doux", volume="Volume",
+            hint="Faites glisser pour regarder autour. Faites défiler ou pincez pour vous approcher. "
+                 "Touchez la terre, l’eau, le ciel ou la lanterne."),
+    ht=dict(ctl="Vi a ak limyè li", whole="Retounen nan tout vi a", explore="Eksplore", close="Fèmen",
+            lightDay="Limyè lajounen", lightNight="Limyè lannwit", lHour="Dapre lè a", lDawn="Douvanjou", lMorning="Maten",
+            lNoon="Midi", lAfternoon="Apremidi", lGolden="Lè dore", lDusk="Labrin", lMoonrise="Lalin k ap leve",
+            lMoonlight="Limyè lalin", lDeep="Gwo lannwit", byHourNow="dapre lè a", view="Vi", zoom="Distans", closer="Pi pre",
+            further="Pi lwen", lookLeft="Gade agoch", lookRight="Gade adwat", lookUp="Gade anwo", lookDown="Gade anba",
+            wholeL="Tout vi a", cityL="Vil", sky="Syèl", clouds="Nwaj", calm="Kalm", breezy="Ti van", windy="Gwo van",
+            birds="Zwazo k ap pase", stars="Zetwal file", screenL="Ekran", wordsL="Mo sou ekran an", motion="Mouvman",
+            motionApp="Menm jan ak app la", motionOn="Toujou ap bouje", soundL="Son dous", volume="Volim",
+            hint="Glise pou gade toupatou. Woule oswa pense pou pwoche. Peze tè a, dlo a, syèl la oswa lantèn nan."))
 
 
 def words(app):
@@ -114,6 +145,7 @@ def words(app):
     out = dict(en=dict(breathe=_IN_EN + " " + en, stay=en), fr=dict(breathe=_IN_FR + " " + fr, stay=fr), ht=dict(breathe=_IN_HT + " " + ht, stay=ht))
     for lang in ("en", "fr", "ht"):
         out[lang].update(_KEY[lang])
+        out[lang].update(_CTL[lang])
     return out
 
 

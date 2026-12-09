@@ -60,6 +60,32 @@
    Version 3.5 (9 December 2026): while motion is held still, a press's few seconds of motion go on even when the app writes
    its own page's attributes meanwhile (Carpe Diem writes its body's class at each press, and each write dressed the screen
    again, which stopped the motion after two or three frames, so the press seemed unanswered).
+   Version 3.6 (9 December 2026), at her words "I want the black birds that appear on the Velaris’ Day mode look needs to be
+   made white instead of black" and "The clouds are not moving on the Quiet Screen 3D cities": the birds are white, in every
+   city, with a soft grey-blue edge so that they read on the pale sky and on the white clouds, and their mirror image in the
+   water is pale too; the clouds drift about seven times faster than before, so that their motion is seen, and their
+   shadows drift over the land the same way as the clouds (before, they drifted the other way).
+   Version 4.0 (9 December 2026), at her words "they are STILL NOT INTERACTIVE, CLICKABLE AND NAGIVABLE. I want that sorted
+   finally please" and, of 8 December, "add the controls onto the top right area in a little button just like the little
+   diamond button from Adamas that will show me the little controls panel ... I want the controls added for me to be able to
+   zoom in and out and so much more to explore these gorgeous landscapes": the view is hers to move. A drag turns and tilts
+   it (and it drifts on a little when let go); the wheel, a pinch of the trackpad or of two fingers comes closer (up to 3.2
+   times) about the place under the pointer; a double press comes closer there, or back to the whole view; the arrow keys
+   turn and tilt it, + and - come closer and go back, 0 shows the whole view. It turns as far as the city goes, and tilts a
+   little up into the sky and down over the water. While she explores, the words step aside. A press answers where it
+   lands, now on the land too: by night the city's windows brighten in a ring spreading from where it was pressed; by day
+   the sun runs over it in a soft wave, catching its windows, and birds rise from there. In the top right corner, a little
+   key like Adamas' diamond key (the same diamond) opens a panel, in the screen's own Day and Night looks: the light of the
+   day (By the hour, Dawn, Morning, Noon, Afternoon, Golden hour, Dusk) or of the night (By the hour, Moonrise, Moonlight,
+   Deep night), each changing the sky, the land's light, its lamps and, by day, the glow of a low sun, chosen as the
+   diamond's colours are; By the hour (the first) follows the clock (by day 5 to 7 Dawn, 7 to 11 Morning, 11 to 14 Noon, 14
+   to 17 Afternoon, 17 to 19 Golden hour, then Dusk; by night 18 to 22 Moonrise, 22 to 2 Moonlight, 2 to 5 Deep night); the
+   view (closer and further, a slider, the four ways to look, the whole view); the city; the sky (the clouds calm, breezy or
+   windy; birds passing by day, falling stars by night); the screen (the words shown or not, motion as the app has it or
+   always moving, the soft sound and its volume). Her choices are kept for each screen. Beside the key, a second key brings
+   the whole view back while she is away from it. The land is drawn sharp over the whole screen now (only over the rows it
+   is in), so that it stays sharp wherever she looks; while she moves the view the scene is drawn up to 60 times a second
+   (40 on a phone or tablet, 30 on a slow device), and as before once she stops.
    Light on the device (it must never lag or slow any device): the scene is
    drawn small and spread to the screen (about 400,000 points on a computer, 240,000 on a phone or tablet, 160,000 on a slow
    one or a low battery), 20 times a second (15 on a phone or tablet, 12 on a slow device or a low battery, 10 while another
@@ -87,8 +113,9 @@
 .qsc-cv{position:absolute;top:0;left:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .9s ease}
 .qsc-screen[data-qsc-gl="1"] .qsc-cv{opacity:1}
 /* the rendered land (when the app has one), drawn sharp over the band of the screen it is in */
-.qsc-ov{position:absolute;left:0;top:0;width:100%;display:block;opacity:0;transition:opacity .9s ease}
-.qsc-birds{position:absolute;left:0;top:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:visible;fill:#12141c}
+.qsc-ov{position:absolute;left:0;top:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .9s ease}
+.qsc-birds{position:absolute;left:0;top:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:visible;fill:#fbfcfe;
+  stroke:rgba(58,72,98,.55);stroke-width:1.2px;stroke-linejoin:round;paint-order:stroke}
 .qsc-screen[data-qsc-gl="1"] .qsc-ov{opacity:1}
 .qsc-paint{position:absolute;top:0;right:0;bottom:0;left:0;
   background:linear-gradient(var(--qsc-dim,rgba(0,0,0,0)),var(--qsc-dim,rgba(0,0,0,0))),
@@ -222,6 +249,124 @@
 @media (max-width:480px){.qsc-big{font-size:24px}.qsc-small{font-size:14.5px}.qsc-inner{padding:max(34px,7vh) 18px max(22px,4vh)}.qsc-gap{min-height:min(36vh,300px)}
   .qsc-keys{gap:12px 12px}}
 @media (max-height:520px){.qsc-inner{padding-top:22px;padding-bottom:16px}.qsc-gap{min-height:120px}.qsc-words{gap:8px}.qsc-big{font-size:22px}}
+/* ---------- 4.0: the view she moves, the corner key and its panel ---------- */
+.qsc-inner{-webkit-user-select:none;user-select:none;cursor:grab}
+.qsc-screen[data-qsc-drag="1"] .qsc-inner{cursor:grabbing}
+.qsc-screen[data-qsc-fit="1"]{touch-action:none}
+.qsc-screen[data-qsc-fit="0"]{touch-action:pan-y}
+.qsc-ctl-in,.qsc-places{touch-action:pan-y}
+/* while she explores (or when she has put the words away), the words step aside */
+.qsc-screen[data-qsc-nav="1"] .qsc-words,.qsc-screen[data-qsc-words="0"] .qsc-words{opacity:0;transform:translateY(-8px);pointer-events:none}
+/* the corner key: Adamas' diamond key (modules/r314.js .dmc-corner, .dmc-pill, .dmc-ck), on the scene: a well, its keys the screen's
+   words' colour, a shade quieter; under the pointer and while the panel is open they deepen, with no tint */
+.qsc-corner{position:fixed;top:max(14px,calc(env(safe-area-inset-top,0px) + 10px));right:max(14px,calc(env(safe-area-inset-right,0px) + 10px));z-index:4;cursor:auto}
+.qsc-pill{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;border:1px solid var(--qsc-key-rim,rgba(240,234,249,.14));
+  background:rgba(8,6,18,.42);box-shadow:inset 0 1px 3px rgba(0,0,0,.45),0 1px 0 rgba(255,255,255,.04);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.qsc-ck{position:relative;display:flex;align-items:center;justify-content:center;width:34px;height:28px;margin:0;padding:0;border:0;border-radius:999px;background:transparent;
+  color:var(--qsc-ink,#ede7f7);opacity:.72;cursor:pointer;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent;transition:opacity .15s ease,transform .15s ease}
+.qsc-ck svg{width:16px;height:16px;display:block;pointer-events:none}
+.qsc-ck:hover,.qsc-ck[aria-expanded="true"]{opacity:1}
+.qsc-ck:active{transform:scale(.9)}
+.qsc-ck[hidden]{display:none !important}
+.qsc-ck:focus{outline:none}
+.qsc-screen.qsc-kbd .qsc-ck:focus{outline:2px solid var(--qsc-key-halo,rgba(240,234,249,.62));outline-offset:2px}
+.qsc-screen[data-qsc-day="1"] .qsc-pill{background:rgba(255,255,255,.62);border-color:rgba(255,255,255,.92);box-shadow:inset 0 1px 2.5px rgba(12,30,56,.16),0 2px 10px rgba(12,30,56,.16)}
+.qsc-screen[data-qsc-day="1"] .qsc-ck{color:var(--qsc-key-ink,#1d2b44);opacity:.78}
+.qsc-screen[data-qsc-day="1"] .qsc-ck:hover,.qsc-screen[data-qsc-day="1"] .qsc-ck[aria-expanded="true"]{opacity:1}
+/* the panel: a raised slab in the screen's own colours (its keys' face, its rim, its edge), its parts engraved, its keys raised,
+   the chosen one lit with the lantern's light (by day: pale and lit, its words dark, the chosen one's light the sun's amber) */
+.qsc-ctl{position:fixed;z-index:5;top:calc(max(14px,calc(env(safe-area-inset-top,0px) + 10px)) + 44px);right:max(14px,calc(env(safe-area-inset-right,0px) + 10px));
+  box-sizing:border-box;width:min(390px,calc(100vw - 28px));max-height:calc(100% - 76px - env(safe-area-inset-top,0px));display:flex;flex-direction:column;overflow:hidden;
+  border-radius:22px;border:1px solid var(--qsc-key-rim,rgba(240,234,249,.14));color:var(--qsc-key-ink,#f0eaf9);text-align:left;font-size:13px;line-height:1.4;cursor:auto;
+  background:linear-gradient(180deg,var(--qsc-key-a,#2b2340) 0%,var(--qsc-bg,#0b0916) 100%);
+  box-shadow:inset 0 1px 0 var(--qsc-key-lip,rgba(255,255,255,.13)),0 4px 0 var(--qsc-key-edge,rgba(3,2,8,.76)),0 18px 40px var(--qsc-key-shade,rgba(3,2,8,.48));
+  transform-origin:calc(100% - 20px) -20px;animation:qscUnfold .4s cubic-bezier(.2,.9,.25,1.04) backwards}
+@keyframes qscUnfold{from{opacity:0;transform:scale(.88) translateY(-8px)}to{opacity:1;transform:none}}
+.qsc-screen[data-qsc-still="1"] .qsc-ctl{animation:none}
+@media (prefers-reduced-motion:reduce){.qsc-ctl{animation:none}}
+.qsc-ctl[hidden]{display:none !important}
+.qsc-screen[data-qsc-day="1"] .qsc-ctl{border-color:rgba(255,255,255,.85);background:linear-gradient(180deg,rgba(248,251,255,.97) 0%,rgba(225,235,246,.96) 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 4px 0 var(--qsc-key-edge,rgba(30,50,80,.3)),0 18px 40px rgba(12,30,56,.30)}
+.qsc-ctl-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:14px 14px 11px 18px;border-bottom:1px solid var(--qsc-key-rim,rgba(240,234,249,.14))}
+.qsc-screen[data-qsc-day="1"] .qsc-ctl-top{border-bottom-color:rgba(28,40,64,.12)}
+.qsc-ctl-top b{display:block;font-family:var(--qsc-serif,Georgia,"Times New Roman",serif);font-weight:400;font-size:21px;line-height:1.15}
+.qsc-ctl-top small{display:block;margin-top:3px;font-size:12px;opacity:.8}
+.qsc-x,.qsc-mini{display:grid;place-items:center;flex:0 0 auto;width:34px;height:34px;margin:0;padding:0;border-radius:50%;cursor:pointer;color:inherit;-webkit-appearance:none;appearance:none;
+  border:1px solid var(--qsc-key-rim,rgba(240,234,249,.14));background:linear-gradient(180deg,var(--qsc-key-a,#2b2340),var(--qsc-key-b,#1c1729));
+  box-shadow:inset 0 1px 0 var(--qsc-key-lip,rgba(255,255,255,.13)),0 2px 0 var(--qsc-key-edge,rgba(3,2,8,.76)),0 4px 8px var(--qsc-key-shade,rgba(3,2,8,.48));
+  transition:transform .16s cubic-bezier(.34,1.35,.64,1);-webkit-tap-highlight-color:transparent}
+.qsc-x{width:32px;height:32px}
+.qsc-x svg,.qsc-mini svg{width:15px;height:15px;display:block;pointer-events:none}
+.qsc-x:hover,.qsc-mini:hover{transform:translateY(-2px)}
+.qsc-x:active,.qsc-mini:active{transform:translateY(1px)}
+.qsc-x:focus,.qsc-mini:focus,.qsc-chip:focus,.qsc-seg button:focus,.qsc-sw2:focus,.qsc-range:focus{outline:none}
+.qsc-screen.qsc-kbd .qsc-x:focus,.qsc-screen.qsc-kbd .qsc-mini:focus,.qsc-screen.qsc-kbd .qsc-chip:focus,.qsc-screen.qsc-kbd .qsc-seg button:focus,
+.qsc-screen.qsc-kbd .qsc-sw2:focus,.qsc-screen.qsc-kbd .qsc-range:focus{outline:2px solid var(--qsc-key-halo,rgba(240,234,249,.62));outline-offset:2px}
+.qsc-ctl-in{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 16px 14px;scrollbar-width:none;-ms-overflow-style:none}
+.qsc-ctl-in::-webkit-scrollbar{width:0;height:0;display:none}
+.qsc-sec{margin:0 0 14px}
+.qsc-l{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:10px;font-weight:600;line-height:1;letter-spacing:.22em;text-transform:uppercase;opacity:.78}
+.qsc-l::after{content:"";flex:1 1 auto;height:1px;background:linear-gradient(90deg,currentColor,rgba(0,0,0,0));opacity:.32}
+/* the lights: each a little sky of that light, standing alone, its name beneath; the chosen one floats a little higher in the lantern's
+   light, a dot beneath its name */
+.qsc-chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 4px}
+.qsc-chip{display:grid;justify-items:center;align-content:start;gap:6px;min-width:0;margin:0;padding:4px 2px;border:0;border-radius:14px;background:none;color:inherit;
+  font:inherit;font-size:11.5px;font-weight:600;line-height:1.2;text-align:center;cursor:pointer;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent}
+.qsc-chip::after{content:"";width:5px;height:5px;border-radius:50%;background:transparent}
+.qsc-chip[aria-pressed="true"]::after{background:var(--qsc-light,#ffe8c2);box-shadow:0 0 6px var(--qsc-light,#ffe8c2)}
+.qsc-screen[data-qsc-day="1"] .qsc-chip[aria-pressed="true"]::after{background:#de9234;box-shadow:0 0 6px rgba(222,146,52,.8)}
+.qsc-sw{display:block;width:44px;height:44px;border-radius:50%;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -3px 6px rgba(0,0,0,.28),0 2px 0 var(--qsc-key-edge,rgba(3,2,8,.76)),0 6px 12px var(--qsc-key-shade,rgba(3,2,8,.48));
+  transition:transform .3s cubic-bezier(.34,1.4,.64,1),box-shadow .3s ease}
+.qsc-chip:hover .qsc-sw{transform:translateY(-2px)}
+.qsc-chip[aria-pressed="true"] .qsc-sw{transform:translateY(-3px);
+  box-shadow:0 0 0 2px var(--qsc-bg,#0b0916),0 0 0 3.5px var(--qsc-light,#ffe8c2),0 0 16px var(--qsc-light,#ffe8c2),0 6px 12px var(--qsc-key-shade,rgba(3,2,8,.48))}
+.qsc-screen[data-qsc-day="1"] .qsc-chip[aria-pressed="true"] .qsc-sw{box-shadow:0 0 0 2px #ffffff,0 0 0 3.5px #de9234,0 0 14px rgba(222,146,52,.7),0 6px 12px rgba(12,30,56,.24)}
+.qsc-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px;min-height:34px}
+.qsc-rl{flex:1 1 auto;min-width:0;font-size:13px;font-weight:500}
+.qsc-seg{flex:0 0 auto;display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:rgba(0,0,0,.26);box-shadow:inset 0 1px 3px rgba(0,0,0,.45),inset 0 -1px 0 rgba(255,255,255,.05)}
+.qsc-screen[data-qsc-day="1"] .qsc-seg{background:rgba(28,40,64,.08);box-shadow:inset 0 1px 2.5px rgba(12,30,56,.16),inset 0 -1px 0 rgba(255,255,255,.7)}
+.qsc-seg button{margin:0;padding:6px 11px;border:0;border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:600;line-height:1.2;cursor:pointer;opacity:.8;
+  -webkit-appearance:none;appearance:none;transition:opacity .15s ease}
+.qsc-seg button:hover{opacity:1}
+.qsc-seg button[aria-pressed="true"]{opacity:1;background:linear-gradient(180deg,var(--qsc-key-on-a,#3e3045),var(--qsc-key-on-b,#2a2032));
+  box-shadow:inset 0 1px 0 var(--qsc-key-lip,rgba(255,255,255,.13)),0 1px 0 var(--qsc-key-edge,rgba(3,2,8,.76)),0 3px 6px var(--qsc-key-shade,rgba(3,2,8,.48))}
+/* a switch: a well, its knob raised; on, the knob slides over and the well takes the lantern's warm light (by day, the sun's amber) */
+.qsc-sw2{position:relative;flex:0 0 auto;width:44px;height:26px;margin:0;padding:0;border:0;border-radius:999px;cursor:pointer;-webkit-appearance:none;appearance:none;
+  background:rgba(0,0,0,.30);box-shadow:inset 0 1px 3px rgba(0,0,0,.5);transition:background .2s ease,box-shadow .2s ease;-webkit-tap-highlight-color:transparent}
+.qsc-sw2::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;box-sizing:border-box;
+  background:linear-gradient(180deg,var(--qsc-key-a,#2b2340),var(--qsc-key-b,#1c1729));border:1px solid var(--qsc-key-rim,rgba(240,234,249,.14));
+  box-shadow:inset 0 1px 0 var(--qsc-key-lip,rgba(255,255,255,.13)),0 2px 4px rgba(0,0,0,.4);transition:transform .25s cubic-bezier(.34,1.4,.64,1)}
+.qsc-sw2[aria-checked="true"]{background:var(--qsc-light-rim,#d99a55);box-shadow:inset 0 1px 3px rgba(0,0,0,.35),0 0 10px var(--qsc-light-rim,#d99a55)}
+.qsc-sw2[aria-checked="true"]::after{transform:translateX(18px)}
+.qsc-screen[data-qsc-day="1"] .qsc-sw2{background:rgba(28,40,64,.16);box-shadow:inset 0 1px 2.5px rgba(12,30,56,.22)}
+.qsc-screen[data-qsc-day="1"] .qsc-sw2::after{background:linear-gradient(180deg,#ffffff,#e8eef6);border-color:rgba(255,255,255,.9);box-shadow:0 1px 0 rgba(12,30,56,.2),0 2px 5px rgba(12,30,56,.2)}
+.qsc-screen[data-qsc-day="1"] .qsc-sw2[aria-checked="true"]{background:#de9234;box-shadow:inset 0 1px 2px rgba(0,0,0,.2),0 0 10px rgba(222,146,52,.6)}
+/* the sliders: a well, a raised knob */
+.qsc-range{flex:1 1 auto;min-width:0;width:100%;height:26px;margin:0;background:transparent;-webkit-appearance:none;appearance:none;cursor:pointer}
+.qsc-range::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:rgba(0,0,0,.32);box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
+.qsc-range::-moz-range-track{height:6px;border-radius:3px;background:rgba(0,0,0,.32);box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
+.qsc-range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;margin-top:-7px;border-radius:50%;box-sizing:border-box;
+  background:linear-gradient(180deg,var(--qsc-key-a,#2b2340),var(--qsc-key-b,#1c1729));border:1px solid var(--qsc-key-rim,rgba(240,234,249,.14));
+  box-shadow:inset 0 1px 0 var(--qsc-key-lip,rgba(255,255,255,.13)),0 2px 0 var(--qsc-key-edge,rgba(3,2,8,.76)),0 3px 6px var(--qsc-key-shade,rgba(3,2,8,.48))}
+.qsc-range::-moz-range-thumb{width:20px;height:20px;border-radius:50%;box-sizing:border-box;background:linear-gradient(180deg,var(--qsc-key-a,#2b2340),var(--qsc-key-b,#1c1729));
+  border:1px solid var(--qsc-key-rim,rgba(240,234,249,.14));box-shadow:inset 0 1px 0 var(--qsc-key-lip,rgba(255,255,255,.13)),0 2px 0 var(--qsc-key-edge,rgba(3,2,8,.76))}
+.qsc-screen[data-qsc-day="1"] .qsc-range::-webkit-slider-runnable-track{background:rgba(28,40,64,.14);box-shadow:inset 0 1px 2px rgba(12,30,56,.22)}
+.qsc-screen[data-qsc-day="1"] .qsc-range::-moz-range-track{background:rgba(28,40,64,.14)}
+.qsc-screen[data-qsc-day="1"] .qsc-range::-webkit-slider-thumb{background:linear-gradient(180deg,#ffffff,#e6edf5);border-color:rgba(255,255,255,.95);box-shadow:0 1px 0 rgba(12,30,56,.22),0 3px 6px rgba(12,30,56,.22)}
+.qsc-screen[data-qsc-day="1"] .qsc-range::-moz-range-thumb{background:linear-gradient(180deg,#ffffff,#e6edf5)}
+.qsc-zoom,.qsc-vol{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.qsc-vol .qsc-rl{flex:0 0 auto}
+.qsc-look{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.qsc-ctl .qsc-whole{margin-left:auto;font-size:12.5px;padding:8px 14px;min-height:34px}
+.qsc-pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.qsc-pgrid .qsc-key{font-size:12.5px;padding:8px 10px 8px 12px;min-height:36px;display:flex;align-items:center;gap:8px;text-align:left;min-width:0}
+.qsc-pgrid .qsc-key[aria-pressed="true"]{background:linear-gradient(180deg,var(--qsc-key-on-a,#3e3045) 0%,var(--qsc-key-on-b,#2a2032) 100%)}
+.qsc-pgrid .qsc-key[aria-pressed="true"] .qsc-dot{background:var(--qsc-light,#ffe8c2);box-shadow:0 0 8px var(--qsc-light,#ffe8c2),0 0 2px var(--qsc-light,#ffe8c2)}
+.qsc-screen[data-qsc-day="1"] .qsc-pgrid .qsc-key[aria-pressed="true"] .qsc-dot{background:#de9234;box-shadow:0 0 7px rgba(222,146,52,.75),0 0 2px #de9234}
+.qsc-hint{margin:2px 2px 0;font-size:12px;line-height:1.45;opacity:.8}
+.qsc-ctl .qsc-placenote{margin:8px 2px 0}
+@media (max-width:480px){.qsc-ctl{max-height:calc(100% - 70px - env(safe-area-inset-top,0px))}.qsc-sw{width:40px;height:40px}}
 /* a timed note that comes while the screen is open waits until after (hooks.hold) */
 html[data-qsc-open] [data-qsc-held]{visibility:hidden !important}
 </style>
@@ -282,7 +427,15 @@ var WORDS={name:"Quiet screen",big:"Nothing needs doing right now.",
   breathe:"Breathe in as the lantern brightens, and out as it dims. Stay as long as you like.",
   stay:"Stay as long as you like.",back:"I am ready to come back",thought:"💭 A thought came in",sound:"♪ Soft sound",
   place:"The city on the far shore",places:"Choose the city on the far shore",placeGlyph:"🏛",
-  imagined:"Each city is an imagined view, not an exact likeness."};
+  imagined:"Each city is an imagined view, not an exact likeness.",
+  /* 4.0: the corner key and its panel */
+  ctl:"The view and its light",whole:"Back to the whole view",explore:"Explore",close:"Close",
+  lightDay:"Light of the day",lightNight:"Light of the night",lHour:"By the hour",lDawn:"Dawn",lMorning:"Morning",lNoon:"Noon",
+  lAfternoon:"Afternoon",lGolden:"Golden hour",lDusk:"Dusk",lMoonrise:"Moonrise",lMoonlight:"Moonlight",lDeep:"Deep night",byHourNow:"by the hour",
+  view:"View",zoom:"Closeness",closer:"Closer",further:"Further",lookLeft:"Look left",lookRight:"Look right",lookUp:"Look up",lookDown:"Look down",
+  wholeL:"Whole view",cityL:"City",sky:"Sky",clouds:"Clouds",calm:"Calm",breezy:"Breezy",windy:"Windy",birds:"Birds passing",stars:"Falling stars",
+  screenL:"Screen",wordsL:"Words on the screen",motion:"Motion",motionApp:"As the app",motionOn:"Always moving",soundL:"Soft sound",volume:"Volume",
+  hint:"Drag to look around. Scroll or pinch to come closer. Press the land, the water, the sky or the lantern."};
 var ORDER=["bg","ink","keyInk","keyFace","keyFace2","keyEdge","keyShade","glow","skyHi","skyLo","haze","hill","water","light","lightRim","mist",
   "star","auroraA","auroraB","city","wisp"];
 function look(a){var o={};for(var i=0;i<ORDER.length;i++)o[ORDER[i]]=a[i];return o;}
@@ -307,10 +460,40 @@ var UNI=["cHi","cLo","cHz","cHl","cWa","cLt","cRm","cMs","cSt","cAa","cAb","cCt"
    words stay light on it), paler towards the far shore, the clouds white with blue-grey shade */
 var DAYSKY={skyHi:"#1f4c86",skyLo:"#86a9c8",haze:"#bccddb",hill:"#687f93",water:"#1c3851",mist:"#d3dfe8",star:"#fffaf0",
   auroraA:"#f4f7fb",auroraB:"#9fb2c6",city:"#ffd9a0",wisp:"#ffffff"};
+/* 4.0: the light of the day and of the night (her words, 8 December 2026: "I want all of these different lighting variations to be added
+   into the apps and serve as the variations of the day on the Quiet Screen and follow the same system as Adamas' diamond from Ingenium"):
+   by day its sky (as DAYSKY), the land's light (g: its tint in red, green and blue, its brightness, how much colour, how much its lamps
+   show) and the glow of a low sun (sun: how strong, its bearing, its colour); by night the night's own colours moved toward others
+   (shift: a colour and how far) and the land's light. Noon is the day as it was; Moonlight the night as it was */
+var LIGHT={
+  dawn:{sky:{skyHi:"#2c3f74",skyLo:"#e6b29a",haze:"#efc2a8",hill:"#6e6f8a",water:"#22304c",mist:"#e5d0ca",star:"#fffaf0",auroraA:"#fde5da",auroraB:"#a88fad",city:"#ffd9a0",wisp:"#ffffff"},
+    g:[1.10,0.94,0.90,0.86,0.92,0.30],sun:[0.60,-0.62,"#ffb48a"]},
+  morning:{sky:{skyHi:"#2a5e9a",skyLo:"#a5c2db",haze:"#d1dfe9",hill:"#6b8397",water:"#1d405f",mist:"#d9e5ee",star:"#fffaf0",auroraA:"#f8fbfe",auroraB:"#a4b7cb",city:"#ffd9a0",wisp:"#ffffff"},
+    g:[1.0,0.99,0.97,1.0,1.0,0],sun:[0.22,-0.50,"#fff0d0"]},
+  noon:{sky:DAYSKY,g:[1,1,1,1,1,0],sun:null},
+  afternoon:{sky:{skyHi:"#23538c",skyLo:"#a0b8ce",haze:"#d2d8dc",hill:"#6e8090",water:"#1d3b56",mist:"#dce2e5",star:"#fffaf0",auroraA:"#fdfaf4",auroraB:"#a9b2bf",city:"#ffd9a0",wisp:"#ffffff"},
+    g:[1.04,1.0,0.94,1.0,1.04,0],sun:[0.20,0.55,"#ffe6bc"]},
+  golden:{sky:{skyHi:"#2e5287",skyLo:"#e8c28a",haze:"#f0d09c",hill:"#7c736e",water:"#283a4e",mist:"#ead6b6",star:"#fffaf0",auroraA:"#fff0d6",auroraB:"#bf9a78",city:"#ffd9a0",wisp:"#ffffff"},
+    g:[1.20,0.99,0.76,0.95,1.10,0.08],sun:[0.62,0.70,"#ffbf70"]},
+  dusk:{sky:{skyHi:"#272a5e",skyLo:"#d28c78",haze:"#c68986",hill:"#59536e",water:"#1b2340",mist:"#b6a0b2",star:"#fffaf0",auroraA:"#f2c3b8",auroraB:"#896d8d",city:"#ffd9a0",wisp:"#ffffff"},
+    g:[0.96,0.82,0.88,0.64,0.86,0.62],sun:[0.66,0.78,"#ff987a"]},
+  moonrise:{shift:{skyLo:["#6b5088",0.24],haze:["#9c7ba6",0.22],skyHi:["#2a2152",0.10],water:["#1d1634",0.08]},g:[1.06,1.0,0.95,1.14,1.0,1.0]},
+  moonlight:{shift:null,g:[1,1,1,1,1,1]},
+  deep:{shift:{skyHi:["#000000",0.42],skyLo:["#000000",0.36],haze:["#000000",0.40],hill:["#000000",0.30],water:["#000000",0.32],mist:["#000000",0.36],star:["#ffffff",0.22]},
+    g:[0.90,0.95,1.10,0.70,0.90,0.62]}};
+var DAYL=["dawn","morning","noon","afternoon","golden","dusk"],NIGHTL=["moonrise","moonlight","deep"];
+/* By the hour: by day 5 to 7 Dawn, 7 to 11 Morning, 11 to 14 Noon, 14 to 17 Afternoon, 17 to 19 Golden hour, then Dusk (and Dawn before
+   five); by night 18 to 22 Moonrise, 2 to 5 Deep night, else Moonlight */
+function hourLight(n,d){var h=(d||new Date()).getHours();
+  if(n)return h>=18&&h<22?"moonrise":(h>=2&&h<5?"deep":"moonlight");
+  return h>=5&&h<7?"dawn":h>=7&&h<11?"morning":h>=11&&h<14?"noon":h>=14&&h<17?"afternoon":h>=17&&h<19?"golden":h>=19?"dusk":"dawn";}
+function nightShift(o,sh,imp){for(var k in sh){if(!sh.hasOwnProperty(k))continue;var c=solid(rgba(o[k])),t=solid(rgba(sh[k][0]));
+  if(!c||!t)continue;o[k]=hex(mix(c,t,sh[k][1]));if(imp)imp[k]=1;}}
 var FOCUSABLE='button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])';
 var DAYK=4.5;                        /* 3.4: the lift that brings a city's picture up to the day */
 var BREATH_IN=4,BREATH=10;            /* in for four seconds, out for six, as version 2's circle */
 var TAU=Math.PI*2,TANY=Math.tan(19*Math.PI/180),CAMH=0.42,NX=2048,AZR=1.2;
+var TANYB=TANY;                      /* 4.0: the screen's own view (each scene divides it as she comes closer) */
 var TOUCH=false;try{TOUCH=!!(window.matchMedia&&matchMedia("(pointer: coarse)").matches);}catch(e){}
 /* a slow device (little memory, or two cores) or a low battery: the scene is drawn smaller and less often */
 var NAV=window.navigator||{},SLOW=!!((NAV.deviceMemory&&NAV.deviceMemory<=2)||(NAV.hardwareConcurrency&&NAV.hardwareConcurrency<=2)),BATT_LOW=false;
@@ -488,7 +671,7 @@ function makeWorld(name){if(WORLDS[name])return WORLDS[name];
 var VS="attribute vec2 p;varying vec2 v;void main(){v=p*0.5+0.5;gl_Position=vec4(p,0.0,1.0);}";
 var FS=[
 "varying vec2 v;",
-"uniform vec2 uRes;uniform vec4 uA,uB,uC,uOrb,uPh,uOf,uOg,uRp,uMn,uSk,uRv,uLd,uLe,uAu,uW,uDy,uBd,uBe;uniform vec3 uCam;uniform mat3 uCM,uLR;uniform vec4 uRg[6];",
+"uniform vec2 uRes;uniform vec4 uA,uB,uC,uOrb,uPh,uOf,uOg,uRp,uMn,uSk,uRv,uLd,uLe,uAu,uW,uDy,uBd,uBe,uGr,uGs,uPk;uniform vec3 uCam,uGc;uniform mat3 uCM,uLR;uniform vec4 uRg[6];",
 "uniform vec3 cHi,cLo,cHz,cHl,cWa,cLt,cRm,cMs,cSt,cAa,cAb,cCt,cWs;uniform sampler2D tN,tR,tS,tL,tM,tG;",
 "vec3 scr(vec3 a,vec3 b){return 1.0-(1.0-a)*(1.0-clamp(b,0.0,1.0));}",
 "float h21(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}",
@@ -520,15 +703,22 @@ var FS=[
    city's picture holds the city's own colours, dimmed for the night; by day (uDy.x, the lift) they are brought up to the sun:
    lifted, warmed a little, and eased at the top so that nothing glares (a quiet screen stays calm by day too) */
 "vec3 dlift(vec3 c,float k){if(k<=0.0)return c;c=pow(max(c*k,vec3(0.0)),vec3(0.90))*vec3(1.05,1.0,0.92);return c/(1.0+0.10*c);}",
+/* 4.0: the light she chose (uGr: the land's tint and how much colour; uGs.x: its brightness), and a press on the land (uPk: where, how
+   long ago, whether): a ring of light spreading from it over about four seconds, brightest at first in its middle */
+"vec3 grade(vec3 c){float l=dot(c,vec3(0.299,0.587,0.114));return mix(vec3(l),c,uGr.w)*uGr.xyz*uGs.x;}",
+"float pkf(float az,float el){float a=uPk.z;if(a<0.0||a>4.4)return 0.0;vec2 d=vec2((az-uPk.x)*cos(el),el-uPk.y);float r=length(d),R=0.004+a*0.050,w=0.006+a*0.010;",
+"  float x=(r-R)/w;return (exp(-x*x)*0.85+exp(-r*r/(0.00015+a*0.0012))*(1.0-smoothstep(0.0,1.4,a)))*smoothstep(4.4,1.6,a)*uPk.w;}",
 /* the sky by day (3.2; uC.y): brighter and a little warmer on the sun's side (the sun is behind the eye, uC.w its
-   bearing); white clouds on a layer far overhead, so that they grow smaller towards the far shore, drifting slowly
-   (uC.z), lit on top and grey-blue beneath, thinned behind the words */
+   bearing); white clouds on a layer far overhead, so that they grow smaller towards the far shore, drifting
+   (uC.z; since 3.6 fast enough to be seen: overhead they cross the screen in about two minutes, low over the far shore
+   more slowly, as far clouds do), lit on top and grey-blue beneath, thinned behind the words */
 "vec3 daysky(vec3 c,float az,float up,float refl){float sd=cos(az-uC.w);",
 "  c+=vec3(0.06,0.06,0.05)*smoothstep(-0.4,1.0,sd)*exp(-up*2.5);",
+"  if(uGs.z>0.0){float dd=length(vec2((az-uGs.w)*cos(up),up-0.035));c+=uGc*uGs.z*(exp(-dd*dd*9.0)*0.55+exp(-dd*2.2)*0.22)*(1.0-0.45*refl);}",
 "  if(up>0.008){float t=1.0/(sin(up)+0.04);vec2 P=vec2(sin(az),cos(az))*t*0.60+vec2(uC.z,uC.z*0.31);",
 "    float n1=texture2D(tN,P*0.25).g,n2=texture2D(tN,P*0.25+0.37).r,n3=texture2D(tN,P*0.5+0.71).b;",
 "    float d=n1*0.55+n2*0.30+n3*0.15;",
-"    float cl=smoothstep(0.52,0.72,d)*smoothstep(0.008,0.05,up);",
+"    float cl=smoothstep(0.52+uDy.z,0.72+uDy.z,d)*smoothstep(0.008,0.05,up);",
 "    vec3 cc=mix(cAb,cAa,clamp(0.40+2.2*(n3-0.5)+0.9*(n2-0.5)+0.25*sd,0.0,1.0));",
 "    cc=mix(cc,c,smoothstep(0.09,0.0,up)*0.55);",
 "    if(refl<0.5){vec2 q=v*2.0-1.0;float o=max(max(uW.x-q.x,q.x-uW.z),max(uW.y-q.y,q.y-uW.w));cl*=1.0-0.80*(1.0-smoothstep(0.0,0.25,o));}",
@@ -547,7 +737,7 @@ var FS=[
 "      float y=0.42*sin(min(u,1.0)*2.6)*(0.55+0.45*fl)+(0.10+0.38*fl)*u-0.06;",
 "      float d=abs(p.y-y)-(0.14*(1.0-0.60*min(u,1.0))+0.03);",
 "      a=max(a,smoothstep(aa,0.0,d)*smoothstep(1.12,0.95,u));}}",
-"  return mix(c,vec3(0.07,0.08,0.11),a*uBd.w*0.50);}",
+"  return mix(c,vec3(0.93,0.95,0.98),a*uBd.w*0.42);}",
 /* the sky in a direction w (refl: seen in the water) */
 "vec3 sky(vec3 w,float refl){float az=atan(w.x,-w.z),el=asin(clamp(w.y,-1.0,1.0)),up=max(el,0.0),N=uA.z,E=uB.y;",
 "  vec3 c=mix(cLo,cHi,pow(clamp(up/0.36,0.000001,1.0),0.62));",
@@ -579,11 +769,13 @@ var FS=[
    (not by day) */
 "  float A=0.0;",
 "  if(wB>0.0&&el<uLe.x){float k=wB*uLe.w;vec3 g=texture2D(tG,vec2(lu,(uLe.x-el)/(uLe.x-uLd.w))).rgb;float vl=(uLd.z-el)/(uLd.z-uLd.w);",
-"    if(vl>0.0&&(refl>0.5||uLe.y<0.5)){vec3 ld=dlift(texture2D(tL,vec2(lu,vl)).rgb,uDy.x);vec2 mk=texture2D(tM,vec2(lu,vl)).rg;A=mk.r*k;",
-"      if(uC.y>0.5)ld*=1.0-smoothstep(0.55,0.76,texture2D(tN,vec2(az*0.9-uC.z/0.54,el*6.0+0.23)).g)*vec3(0.26,0.25,0.22);",
+"    if(vl>0.0&&(refl>0.5||uLe.y<0.5)){vec3 ld=grade(dlift(texture2D(tL,vec2(lu,vl)).rgb,uDy.x));vec2 mk=texture2D(tM,vec2(lu,vl)).rg;A=mk.r*k;",
+"      if(uC.y>0.5)ld*=1.0-smoothstep(0.55,0.76,texture2D(tN,vec2(az*0.9+uDy.y,el*6.0+0.23)).g)*vec3(0.26,0.25,0.22);",
 "      c=c*(1.0-A)+mix(ld,hzc()*0.95*mk.r,mk.g*(1.0-0.45*uC.y))*k;}",
-"    c+=g*k*(1.0-uC.y);}",
+"    c+=g*k*uGs.y*(1.0+1.6*pkf(az,el));}",
 /* the mist low over the water (thinner over the land: uLe.z) */
+"  if(uPk.w>0.0&&el<0.45){float pk=pkf(az,el);if(pk>0.001){float lm=max(A,(1.0-wB)*smoothstep(s.x+0.002,s.x-0.002,el));",
+"    c+=lm*pk*mix(mix(cRm,cLt,0.5)*0.10+c*0.25,vec3(1.0,0.95,0.84)*0.10+c*0.18,uC.y);}}",
 "  if(el<max(uSk.y,uLe.x)+0.02){float mz=texture2D(tN,vec2(az*1.4,0.31)+uOg.zw).g;",
 "    c=mix(c,cMs,exp(-up*mix(55.0,38.0,E))*(0.07+0.40*E)*(0.40+0.60*mz)*mix(1.0,uLe.z,A)*(1.0-0.5*uC.y));}",
 "  return c;}",
@@ -703,15 +895,21 @@ var SFS=[
 
 /* ---------- the drawing: the rendered land, sharp, on its own clear canvas over the band of the screen it is in ----------
    Each point: its bearing and height through the same camera; the land there (faded into the haze as the mask says; by
-   day, the soft shadows of passing clouds drifting slowly across it, about a tenth of a degree a second), its lights
+   day, the soft shadows of passing clouds drifting across it the same way as the clouds, about a fifth of a degree a
+   second), its lights
    (each flickering a little), the mist, the lantern's glow in front of it, and the scene's own darkening at the edges;
    clear where there is no land (the sky and the water show through from the scene below) */
 var OFS=[
 "varying vec2 v;",
-"uniform vec4 uO,uA,uLd,uLs,uF,uOg,uOrb,uFa[6],uFb[6],uFc;uniform vec3 uCam;uniform mat3 uCM;",
+"uniform vec4 uO,uA,uLd,uLs,uF,uOg,uOrb,uFa[6],uFb[6],uFc,uGr,uGs,uPk;uniform vec3 uCam;uniform mat3 uCM;",
 "uniform vec3 cLo,cHz,cMs,cRm,cLt;uniform sampler2D tL,tG,tM,tN;",
 "float h21(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}",
 "vec3 dlift(vec3 c,float k){if(k<=0.0)return c;c=pow(max(c*k,vec3(0.0)),vec3(0.90))*vec3(1.05,1.0,0.92);return c/(1.0+0.10*c);}",
+/* 4.0: the light she chose (uGr: the land's tint and how much colour; uGs.x: its brightness), and a press on the land (uPk: where, how
+   long ago, whether): a ring of light spreading from it over about four seconds, brightest at first in its middle */
+"vec3 grade(vec3 c){float l=dot(c,vec3(0.299,0.587,0.114));return mix(vec3(l),c,uGr.w)*uGr.xyz*uGs.x;}",
+"float pkf(float az,float el){float a=uPk.z;if(a<0.0||a>4.4)return 0.0;vec2 d=vec2((az-uPk.x)*cos(el),el-uPk.y);float r=length(d),R=0.004+a*0.050,w=0.006+a*0.010;",
+"  float x=(r-R)/w;return (exp(-x*x)*0.85+exp(-r*r/(0.00015+a*0.0012))*(1.0-smoothstep(0.0,1.4,a)))*smoothstep(4.4,1.6,a)*uPk.w;}",
 /* the waterfalls of a land that has them (the elven valley, 3.2; uFa, uFb: each fall's bearing, the top and the foot of
    its fall, its half width at each; uFc.x: how many): their water moves down, in streaks lighter and darker sliding down
    the fall (about half a degree a second), and where each lands a soft cloud of spray, of the water's own colour,
@@ -727,20 +925,22 @@ var OFS=[
 "      float b=texture2D(tN,vec2(az*7.0+fi*0.29+T/600.0,el*7.0-T*0.005)).r,b2=texture2D(tN,vec2(az*13.0-T*0.005+fi*0.41,el*13.0-T*0.010)).g;",
 "      ld=mix(ld,wc*1.04,clamp(c*(0.20+1.10*b*b2)*g.y,0.0,0.85));}}",
 "  return ld;}",
-"void main(){vec2 sv=vec2(v.x,1.0-uO.x-(1.0-v.y)*uO.y);",
+"void main(){vec2 sv=gl_FragCoord.xy/uO.zw;",
 "  vec2 sp=(sv*2.0-1.0)*vec2(uA.x,1.0)*uA.y;vec3 rd=normalize(uCM*vec3(sp,-1.0));",
 "  float az=atan(rd.x,-rd.z),el=asin(clamp(rd.y,-1.0,1.0));",
 "  vec2 t=vec2((az-uLd.x)/(uLd.y-uLd.x),(uLd.z-el)/(uLd.z-uLd.w));",
 "  float wB=smoothstep(0.0,0.025,t.x)*smoothstep(1.0,0.975,t.x)*step(0.0,t.y)*step(t.y,1.0)*uF.x;",
 "  vec2 mk=texture2D(tM,t).rg;float A=mk.r*wB;",
 "  if(A<0.002){gl_FragColor=vec4(0.0);return;}",
-"  vec3 ld=dlift(texture2D(tL,t).rgb,uLs.w);",
+"  vec3 ld=grade(dlift(texture2D(tL,t).rgb,uLs.w));",
 "  if(uFc.x>0.0)ld=falls(ld,az,el,uF.y);",
-"  if(uLs.z>0.5)ld*=1.0-smoothstep(0.55,0.76,texture2D(tN,vec2(az*0.9-uF.y/600.0,el*6.0+0.23)).g)*vec3(0.26,0.25,0.22);",
+"  if(uLs.z>0.5)ld*=1.0-smoothstep(0.55,0.76,texture2D(tN,vec2(az*0.9+uFc.z,el*6.0+0.23)).g)*vec3(0.26,0.25,0.22);",
 "  vec3 col=mix(ld,mix(cLo,cHz,0.42)*0.95*mk.r,mk.g*(1.0-0.45*uLs.z))*wB;",
 "  float n=texture2D(tN,t*uLs.xy/300.0).b,m=texture2D(tN,t*uLs.xy/211.0+0.37).r,T=uF.y;",
 "  float fl=1.0+0.07*sin(T*(2.1+1.8*n)+n*61.0)+0.05*sin(T*(5.3+2.9*m)+m*47.0);",
-"  col+=texture2D(tG,t).rgb*wB*fl*(1.0-uLs.z);",
+"  vec3 lg=texture2D(tG,t).rgb;float pk=uPk.w>0.0?pkf(az,el):0.0;",
+"  col+=lg*wB*fl*uGs.y*(1.0+2.4*pk);",
+"  if(pk>0.001)col+=(uLs.z>0.5?vec3(1.0,0.95,0.84)*(dot(lg,vec3(0.40))*1.8+0.09*A):mix(cRm,cLt,0.5)*0.06*A)*pk*wB;",
 "  float up=max(el,0.0),E=uF.w,mz=texture2D(tN,vec2(az*1.4,0.31)+uOg.zw).g;",
 "  col=mix(col,cMs*A,exp(-up*mix(55.0,38.0,E))*(0.07+0.40*E)*(0.40+0.60*mz)*uF.z);",
 /* in a valley of falls (uFc.y): veils of mist lying along the foot of the cliffs and low over the quays, thin and
@@ -855,6 +1055,7 @@ function Sound(spec,mk){var AC=window.AudioContext||window.webkitAudioContext;if
   var padK=S?(typeof S.pad==="string"?S.pad:"own"):world,E=padK==="elven"||padK==="own";
   var R=rng(S?S.seed+(night?0:7):(world==="elven"?271:113)),ctx=null,master=null,dry=null,wet=null,bus=null,busF=null,live=false,timer=0,sus=0;
   var nextNote=0,nextB=0,nextC=0,ci=-1,cur=null,bfn=null,PB={},NZ=null,sea=null,ev=[],lastTouch=-1,key=(spec.place||world)+"|"+(night?"night":"day");
+  var VOL=spec.vol>=0&&spec.vol<=1?+spec.vol:1;   /* 4.0: the volume she set */
   /* the chords (Hz, low to high), and the glass notes that may sound over each (3.2's) */
   var CH=padK==="own"?S.pad.map(function(c){return c.map(hz);}):padK==="elven"
     ?[[146.83,220.00,277.18,329.63,369.99],[123.47,185.00,220.00,293.66,329.63],[98.00,146.83,185.00,246.94,277.18],[110.00,164.81,246.94,277.18,329.63]]
@@ -1034,12 +1235,14 @@ function Sound(spec,mk){var AC=window.AudioContext||window.webkitAudioContext;if
   if(S&&S.big)LIFE=LIFE.concat(["big"]);
   return {world:world,key:key,place:spec.place||null,night:night,
     start:function(b){bfn=b;if(!ctx)make();live=true;clearTimeout(sus);var t=ctx.currentTime;
-      master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(Math.max(0.0001,master.gain.value),t);master.gain.linearRampToValueAtTime(0.32,t+3);
+      master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(Math.max(0.0001,master.gain.value),t);master.gain.linearRampToValueAtTime(Math.max(0.0001,0.32*VOL),t+3);
       try{var pr=ctx.resume&&ctx.resume();if(pr&&pr.catch)pr.catch(function(){});}catch(e){}
       replan();clearTimeout(timer);tick();},
     stop:function(){live=false;clearTimeout(timer);timer=0;if(!ctx)return;var t=ctx.currentTime;
       master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(Math.max(0.0001,master.gain.value),t);master.gain.linearRampToValueAtTime(0.0001,t+1.4);
       clearTimeout(sus);sus=setTimeout(function(){if(!live&&ctx&&ctx.suspend)try{var p=ctx.suspend();if(p&&p.catch)p.catch(function(){});}catch(e){}},1800);},
+    volume:function(v){VOL=Math.max(0,Math.min(1,+v||0));if(!ctx||!live)return;var t=ctx.currentTime;master.gain.cancelScheduledValues(t);
+      master.gain.setValueAtTime(Math.max(0.0001,master.gain.value),t);master.gain.linearRampToValueAtTime(Math.max(0.0001,0.32*VOL),t+0.4);},
     resume:function(){if(ctx&&live&&ctx.state!=="running")try{var p=ctx.resume();if(p&&p.catch)p.catch(function(){});}catch(e){}},
     replan:replan,
     /* a falling star: three soft glass notes, falling (the starlit sky) */
@@ -1048,7 +1251,10 @@ function Sound(spec,mk){var AC=window.AudioContext||window.webkitAudioContext;if
     touch:function(kind,x){if(!ctx||!live)return;var t=ctx.currentTime+0.02;if(t<lastTouch+0.25)return;lastTouch=t;var p=Math.max(-0.8,Math.min(0.8,x||0));
       if(kind==="water")drop(t,p);
       else if(kind==="lantern")bell(t,BELL[Math.max(ci,0)][0]/2,0.026,0);
-      else if(kind==="sky"&&!has("star")){var B=BELL[Math.max(ci,0)];bell(t,B[4],0.018,p);bell(t+0.14,B[3],0.016,p*0.6);bell(t+0.28,B[2],0.014,p*0.3);}},
+      else if(kind==="sky"&&!has("star")){var B=BELL[Math.max(ci,0)];bell(t,B[4],0.018,p);bell(t+0.14,B[3],0.016,p*0.6);bell(t+0.28,B[2],0.014,p*0.3);}
+      /* 4.0: the land, by night three soft notes rising as its windows brighten; by day the birds that rise from it (or the notes) */
+      else if(kind==="land"){if(!night&&has("birds"))song(t,p);else{var B2=BELL[Math.max(ci,0)];bell(t,B2[1],0.016,p);bell(t+0.18,B2[2],0.014,p*0.7);bell(t+0.36,B2[3],0.012,p*0.4);}}
+      else if(kind==="birds"&&has("birds"))song(t,p);},
     state:function(){return ctx?ctx.state:"none";},on:function(){return live;},
     close:function(){live=false;clearTimeout(timer);clearTimeout(sus);if(ctx&&ctx.close)try{var p=ctx.close();if(p&&p.catch)p.catch(function(){});}catch(e){}ctx=null;},
     /* for the tests: everything planned up to a time, on a context that renders at once */
@@ -1064,10 +1270,66 @@ function Scene(root,stage,H){
   var pal=null,palKey="",dirty=true,still=false,night=false,world="starlit",WD=null,sprKey="",star={on:false,next:0},flock={on:false},onStar=H.star||null;
   var OM=[[0.28,1.05],[-0.74,1.52],[1.62,2.34],[-2.45,3.05]].map(function(k){return 0.5*Math.sqrt(9.8*Math.sqrt(k[0]*k[0]+k[1]*k[1]));});
   var orb=stage.querySelector(".qsc-orb"),F32={cm:new Float32Array(9),lr:new Float32Array(9),v:new Float32Array(9),rg:new Float32Array(24)};
+  /* 4.0, her words (9 December 2026): "they are STILL NOT INTERACTIVE, CLICKABLE AND NAGIVABLE. I want that sorted finally please": the
+     view is hers to move. NV: where she looks (yaw: the turn, pt: the tilt, each from the screen's own view; z: how close, 1 to 3.2),
+     what it eases toward (ty, tp, tz), the drift a drag leaves (vy, vp: radians a second), and until when it is drawn at the full
+     rate. TANY (the view's half height, as a tangent) is the screen's own divided by z */
+  var TANY=TANYB,NV={yaw:0,pt:0,z:1,ty:0,tp:0,tz:1,vy:0,vp:0,drag:false,until:0,at:0,away:null,sync:0,tail:false},navKey="",PK=[0,0,-99,0],PKV=[0,0,-1,0],
+    CFG={birds:true,stars:true,words:true},CS=1,CTH=0,cloudT=0,lastT=0,birdNext=0,FARW=[9,9,9.5,9.5],
+    GRD={t:[1,1,1],x:1,s:1,l:-1,sun:0,sa:0,sc:[1,0.9,0.75]},GRID="";
+  function navOn(){return now()<NV.until;}
+  function navWake(ms){NV.until=Math.max(NV.until,now()+(ms||600));if(!root||root.hidden||document.hidden)return;if(!run)run=true;kick();}
+  /* how far she may look: along the land and no further (past its ends the drawn shore would show), a little up into the sky and
+     down over the water, and up to 3.2 times closer */
+  function navHalf(z){var tz=TANYB/z,hx=Math.atan(ASP*tz),M=LD&&LD.meta&&!LD.failed?LD.meta:null;
+    return Math.max(0,(M?(M.az[1]-M.az[0])*0.5*DEG:AZR*0.8)-hx-0.01);}
+  function navClamp(){NV.tz=Math.max(1,Math.min(3.2,NV.tz||1));var h=navHalf(NV.tz);NV.ty=Math.max(-h,Math.min(h,NV.ty));NV.tp=Math.max(-0.22,Math.min(0.30,NV.tp));}
+  function navNow(){NV.yaw=NV.ty;NV.pt=NV.tp;NV.z=NV.tz;TANY=TANYB/NV.z;}
+  function navLook(dx,dy){var k=2*TANY/Math.max(1,H0);NV.ty-=dx*k;NV.tp+=dy*k;navClamp();if(NV.drag||still)navNow();navWake(500);}
+  /* closer or further about a place on the screen, which stays under the pointer */
+  function navZoom(f,x,y){var z1=Math.max(1,Math.min(3.2,NV.tz*f));if(Math.abs(z1-NV.tz)<1e-4)return;if(x==null||!W0){x=W0/2;y=H0/2;}
+    var sx=2*x/W0-1,sy=1-2*y/H0,a=TANYB/NV.tz,b=TANYB/z1;
+    NV.ty+=Math.atan(sx*ASP*a)-Math.atan(sx*ASP*b);NV.tp+=Math.atan(sy*a)-Math.atan(sy*b);NV.tz=z1;navClamp();if(still)navNow();navWake(700);}
+  /* each frame: the drift slows, the view eases to where it is going (at once while it is dragged, or held still) */
+  function navStep(t){var dt=Math.min(0.1,Math.max(0,(t-(NV.at||t))/1000));NV.at=t;
+    if(!NV.drag&&(NV.vy||NV.vp)){NV.ty+=NV.vy*dt;NV.tp+=NV.vp*dt;var f=Math.exp(-dt/0.30);NV.vy*=f;NV.vp*=f;
+      if(Math.abs(NV.vy)<0.003&&Math.abs(NV.vp)<0.003)NV.vy=NV.vp=0;navClamp();}
+    var a=still||NV.drag?1:1-Math.exp(-dt/0.10);
+    NV.yaw+=(NV.ty-NV.yaw)*a;NV.pt+=(NV.tp-NV.pt)*a;NV.z+=(NV.tz-NV.z)*a;
+    if(Math.abs(NV.ty-NV.yaw)<2e-5)NV.yaw=NV.ty;if(Math.abs(NV.tp-NV.pt)<2e-5)NV.pt=NV.tp;if(Math.abs(NV.tz-NV.z)<2e-4)NV.z=NV.tz;
+    TANY=TANYB/NV.z;
+    var mv=!!(NV.drag||NV.vy||NV.vp||NV.yaw!==NV.ty||NV.pt!==NV.tp||NV.z!==NV.tz);if(mv)NV.until=Math.max(NV.until,t+300);
+    var aw=Math.abs(NV.ty)>0.003||Math.abs(NV.tp)>0.003||NV.tz>1.01;
+    if(aw!==NV.away){NV.away=aw;root.setAttribute("data-qsc-nav",aw?"1":"0");try{H.navChanged&&H.navChanged(aw);}catch(e){}}
+    if(H.navMoved){if(mv&&t-NV.sync>120){NV.sync=t;NV.tail=true;try{H.navMoved();}catch(e){}}else if(!mv&&NV.tail){NV.tail=false;try{H.navMoved();}catch(e){}}}}
+  var NAVAPI={look:navLook,zoomAt:navZoom,zoomTo:function(z){navZoom(z/NV.tz);},
+    drag:function(on){NV.drag=!!on;if(on){NV.vy=NV.vp=0;}root.setAttribute("data-qsc-drag",on?"1":"0");navWake(500);},
+    /* let go while moving: it drifts on a little (not while held still) */
+    fling:function(vx,vy){if(still)return;var k=2*TANY/Math.max(1,H0);NV.vy=Math.max(-1.6,Math.min(1.6,-vx*k));NV.vp=Math.max(-1.2,Math.min(1.2,vy*k));navWake(1500);},
+    step:function(d){var hx=Math.atan(ASP*TANYB/NV.tz),vy=Math.atan(TANYB/NV.tz);
+      if(d==="left")NV.ty-=hx*0.35;else if(d==="right")NV.ty+=hx*0.35;else if(d==="up")NV.tp+=vy*0.35;else if(d==="down")NV.tp-=vy*0.35;
+      navClamp();if(still)navNow();navWake(900);},
+    home:function(){NV.ty=0;NV.tp=0;NV.tz=1;NV.vy=NV.vp=0;if(still)navNow();navWake(1200);},
+    state:function(){return {yaw:NV.yaw,pt:NV.pt,z:NV.z,ty:NV.ty,tp:NV.tp,tz:NV.tz,away:!!NV.away,on:navOn(),limit:navHalf(NV.tz)};}};
+  /* the light she chose (4.0), as the app's screen gives it (LIGHT): the land's tint, brightness and colour, its lamps, a low sun */
+  function setGrade(L,id){GRID=id||"";var g=L&&L.g?L.g:null,su=L&&L.sun?L.sun:null,c=su?rgba(su[2]):null;
+    GRD.t=g?[g[0],g[1],g[2]]:[1,1,1];GRD.x=g?g[3]:1;GRD.s=g?g[4]:1;GRD.l=g&&g.length>5?g[5]:-1;
+    GRD.sun=su?su[0]:0;GRD.sa=su?su[1]:0;GRD.sc=c?[c[0]/255,c[1]/255,c[2]/255]:[1,0.9,0.75];if(OV)OV.force=true;}
+  function gradeU(g,U,dy,ov){g.uniform4f(U.uGr,GRD.t[0],GRD.t[1],GRD.t[2],GRD.s);
+    g.uniform4f(U.uGs,GRD.x,GRD.l>=0?GRD.l:(dy?0:1),dy?GRD.sun:0,GRD.sa);if(!ov)g.uniform3f(U.uGc,GRD.sc[0],GRD.sc[1],GRD.sc[2]);
+    g.uniform4f(U.uPk,PKV[0],PKV[1],PKV[2],PKV[3]);}
+  /* the sky and the screen as she set them: birds passing by day, falling stars by night, the words, the clouds' pace (and how many) */
+  function setCfg(o){o=o||{};CFG.birds=o.birds!==false;CFG.stars=o.stars!==false;CFG.words=o.words!==false;
+    CS=o.clouds==="calm"?0.45:o.clouds==="windy"?2.4:1;CTH=o.clouds==="calm"?0.035:o.clouds==="windy"?-0.035:0;if(OV)OV.force=true;}
+  /* by day, now and then (every half a minute to a minute), a few birds cross the view, low over the city */
+  function ambient(T,dy){if(!dy||!CFG.birds||still||rest){birdNext=0;return;}if(flock.on)return;
+    if(!birdNext){birdNext=T+8+Math.random()*12;return;}if(T<birdNext)return;birdNext=T+26+Math.random()*38;
+    var hx=Math.atan(ASP*TANY),sd=Math.random()<0.5?-1:1,e=0.06+Math.random()*0.09;
+    flock={on:true,at:T,dur:15+Math.random()*7,az0:NV.yaw-sd*hx*1.15,az1:NV.yaw+sd*hx*1.15,el0:e,el1:e+0.015+Math.random()*0.03,h:sd,s:0.026*TANYB};}
   function slowDev(){return SLOW||BATT_LOW;}
-  function budget(){return slowDev()?160000:TOUCH?240000:400000;}
+  function budget(){return slowDev()?160000:TOUCH?260000:560000;}
   function away(){try{return !document.hasFocus();}catch(e){return false;}}
-  function fps(){if(!ok)return 10;if(away())return 10;if(slowDev())return 12;return TOUCH?15:20;}
+  function fps(){if(!ok)return 10;if(navOn())return slowDev()?30:TOUCH?40:60;if(away())return 10;if(slowDev())return 12;return TOUCH?15:20;}
   /* the breath: in for four seconds, out for six; the size of the light from .72 to 1, as version 2's circle */
   function breathAt(s){var x=((s%BREATH)+BREATH)%BREATH;if(x<BREATH_IN)return 0.72+0.28*(0.5-0.5*Math.cos(Math.PI*x/BREATH_IN));
     return 1-0.28*(0.5-0.5*Math.cos(Math.PI*(x-BREATH_IN)/(BREATH-BREATH_IN)));}
@@ -1127,7 +1389,7 @@ function Scene(root,stage,H){
     if(!g)return;
     try{var hp=g.getShaderPrecisionFormat&&g.getShaderPrecisionFormat(g.FRAGMENT_SHADER,g.HIGH_FLOAT),pre="precision "+(hp&&hp.precision>0?"highp":"mediump")+" float;\n";
       P=prog(g,VS,pre+OFS,["p"]);
-      ["uO","uA","uCM","uLd","uLs","uF","uOg","uCam","uOrb","uFa","uFb","uFc","cLo","cHz","cMs","cRm","cLt","tL","tG","tM","tN"].forEach(function(k){U[k]=g.getUniformLocation(P,k);});
+      ["uO","uA","uCM","uLd","uLs","uF","uOg","uCam","uOrb","uFa","uFb","uFc","uGr","uGs","uPk","cLo","cHz","cMs","cRm","cLt","tL","tG","tM","tN"].forEach(function(k){U[k]=g.getUniformLocation(P,k);});
       qb=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,qb);g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),g.STATIC_DRAW);
       T={l:texImg(g,dayOn()&&LD.img.day?LD.img.day:LD.img.land,false),g:texImg(g,LD.img.lights,false),m:texImg(g,LD.img.mask,false),n:texture(g,makeNoise(),256,256,g.REPEAT,true)};
       g.useProgram(P);g.uniform1i(U.tL,0);g.uniform1i(U.tG,1);g.uniform1i(U.tM,2);g.uniform1i(U.tN,3);}
@@ -1138,28 +1400,33 @@ function Scene(root,stage,H){
     ovSize();}
   function ovDrop(){if(!OV)return;var o=OV;OV=null;if(o.gl)try{var x=o.gl.getExtension("WEBGL_lose_context");if(x)x.loseContext();}catch(e){}
     if(o.cv&&o.cv.parentNode)o.cv.parentNode.removeChild(o.cv);}
-  /* the band of the screen the land can be in, as the view sways: its top and foot, in the page's points */
-  function ovRect(){var M=LD.meta,e0=M.el[0]*DEG,e1=M.el[1]*DEG,hx=Math.atan(ASP*TANY)+0.02,y0=1e9,y1=-1e9;
-    [-0.011,0.011].forEach(function(yw){[-0.004,0.004].forEach(function(pt){var B=basis(yw,pitch+pt);
-      for(var i=0;i<=10;i++){var a=-hx+2*hx*i/10;[e0,e1].forEach(function(e){var p=project(dirOf(a,e),B,[0,0,0]);
-        if(p[2]>0){var y=(1-p[1])*0.5*H0;if(y<y0)y0=y;if(y>y1)y1=y;}});}});});
-    if(!(y1>y0))return [0,0];return [Math.max(0,Math.floor(y0)-3),Math.min(H0,Math.ceil(y1)+3)];}
-  /* its size: as sharp as the screen (up to twice a page point; less on a phone, a slow device or a low battery) */
-  function ovSize(){if(!OV||!OV.ok||!LD||!W0||!H0)return;var r=ovRect(),h=Math.max(0,r[1]-r[0]);
+  /* the rows of the screen the land is in, for this frame's view (4.0: the view moves, so they are found again each frame): its top
+     and foot, in the page's points */
+  function ovBand(B){var M=LD&&LD.meta;if(!M||!W0)return [0,0];var e0=M.el[0]*DEG,e1=M.el[1]*DEG,a0=M.az[0]*DEG,a1=M.az[1]*DEG,
+      hx=Math.atan(ASP*TANY)+0.03,lo=Math.max(a0,NV.yaw-hx),hi=Math.min(a1,NV.yaw+hx),y0=1e9,y1=-1e9;if(!(hi>lo))return [0,0];
+    for(var i=0;i<=12;i++){var a=lo+(hi-lo)*i/12;for(var j=0;j<2;j++){var p=project(dirOf(a,j?e1:e0),B,[0,0,0]);
+      if(p[2]>0){var y=(1-p[1])*0.5*H0;if(y<y0)y0=y;if(y>y1)y1=y;}}}
+    if(!(y1>y0))return [0,0];return [Math.max(0,Math.floor(y0)-4),Math.min(H0,Math.ceil(y1)+4)];}
+  /* its size: the whole screen (4.0), as sharp as the screen (up to twice a page point; less on a phone, a slow device or a low
+     battery); only the land's rows are drawn */
+  function ovSize(){if(!OV||!OV.ok||!LD||!W0||!H0)return;
     var d=Math.min(slowDev()?1:TOUCH?1.5:2,Math.max(1,window.devicePixelRatio||1))*Math.max(0.62,q);
-    OV.top=r[0];OV.h=h;OV.cv.style.top=r[0]+"px";OV.cv.style.height=Math.max(1,h)+"px";OV.force=true;
-    var w=Math.max(1,Math.round(W0*d)),hh=Math.max(1,Math.round(Math.max(1,h)*d));if(OV.cv.width!==w||OV.cv.height!==hh){OV.cv.width=w;OV.cv.height=hh;}}
+    OV.force=true;var w=Math.max(1,Math.round(W0*d)),hh=Math.max(1,Math.round(H0*d));if(OV.cv.width!==w||OV.cv.height!==hh){OV.cv.width=w;OV.cv.height=hh;}}
   function ovOn(){return !!(OV&&OV.ok&&OV.h>0);}
   /* the land is still but for its lights' flicker, the mist and the lantern's glow, and the view sways by a point in a
      second at most: so it is drawn again ten times a second at most (and at once when its size or colours change) */
-  function ovDraw(N,k,lf,T,E,cp,ly,R0,t){if(!ovOn())return;var o=OV,g=o.gl,U=o.U,M=LD.meta;
+  function ovDraw(N,k,lf,T,E,cp,ly,R0,t){if(!OV||!OV.ok)return;var o=OV,g=o.gl,U=o.U,M=LD.meta;
+    /* drawn again at once when the view moves, and while a press's light spreads */
+    var key=NV.yaw.toFixed(5)+","+NV.pt.toFixed(5)+","+NV.z.toFixed(4)+","+o.top+","+o.h;if(key!==navKey){navKey=key;o.force=true;}if(PKV[3]>0)o.force=true;
     if(!o.force&&lf>=1&&!still&&t-o.at<95)return;o.at=t;o.force=false;o.n++;
-    g.viewport(0,0,o.cv.width,o.cv.height);g.useProgram(o.P);g.disable(g.BLEND);
+    var Wc=o.cv.width,Hc=o.cv.height;g.viewport(0,0,Wc,Hc);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT);
+    var r0=Math.max(0,Math.floor(o.top*Hc/H0)),r1=Math.min(Hc,Math.ceil((o.top+o.h)*Hc/H0));if(!(o.h>0)||r1<=r0)return;
+    g.viewport(0,Hc-r1,Wc,r1-r0);g.useProgram(o.P);g.disable(g.BLEND);
     g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,o.T.l);g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,o.T.g);
     g.activeTexture(g.TEXTURE2);g.bindTexture(g.TEXTURE_2D,o.T.m);g.activeTexture(g.TEXTURE3);g.bindTexture(g.TEXTURE_2D,o.T.n);
-    g.uniform4f(U.uO,o.top/H0,o.h/H0,0,0);g.uniform4f(U.uA,ASP,TANY,N,k);g.uniformMatrix3fv(U.uCM,false,F32.cm);
+    g.uniform4f(U.uO,0,0,Wc,Hc);g.uniform4f(U.uA,ASP,TANY,N,k);g.uniformMatrix3fv(U.uCM,false,F32.cm);gradeU(g,U,dayOn(),true);
     g.uniform4f(U.uLd,M.az[0]*DEG,M.az[1]*DEG,M.el[0]*DEG,M.el[1]*DEG);g.uniform4f(U.uLs,M.size[0],M.size[1],o.dy?1:0,dayK());
-    var FA=fallsOf(M);g.uniform4f(U.uFc,FA.n,FA.n?1:0,0,0);if(FA.n){g.uniform4fv(U.uFa,FA.a);g.uniform4fv(U.uFb,FA.b);}
+    var FA=fallsOf(M);g.uniform4f(U.uFc,FA.n,FA.n?1:0,fr(cloudT/300),0);if(FA.n){g.uniform4fv(U.uFa,FA.a);g.uniform4fv(U.uFb,FA.b);}
     g.uniform4f(U.uF,lf,T%600,MIST_LAND,E?1:0);g.uniform4f(U.uOg,fr(0.0011*T),0,fr(0.0052*T),fr(0.0031*T));
     g.uniform3f(U.uCam,cp[0],cp[1],cp[2]);g.uniform4f(U.uOrb,orbX,ly,orbZ,R0);
     var cl=[["cLo","skyLo"],["cHz","haze"],["cMs","mist"],["cRm","lightRim"],["cLt","light"]];
@@ -1175,7 +1442,7 @@ function Scene(root,stage,H){
     try{var hp=gl.getShaderPrecisionFormat&&gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT),pre="precision "+(hp&&hp.precision>0?"highp":"mediump")+" float;\n";
       PM=prog(gl,VS,pre+FS,["p"]);PS=prog(gl,SVS,pre+SFS,["aP","aQ","aC","aE"]);}
     catch(e){try{window.__qscErr=String(e&&e.message||e);}catch(x){}PM=PS=null;gl=null;if(cv&&cv.parentNode)cv.parentNode.removeChild(cv);cv=null;broken=true;return false;}
-    UM={};["uRes","uA","uB","uC","uOrb","uPh","uOf","uOg","uRp","uMn","uSk","uRv","uLd","uLe","uAu","uW","uDy","uBd","uBe","uCam","uCM","uLR","tN","tR","tS","tL","tM","tG"].concat(UNI).forEach(function(k){UM[k]=gl.getUniformLocation(PM,k);});
+    UM={};["uRes","uA","uB","uC","uOrb","uPh","uOf","uOg","uRp","uMn","uSk","uRv","uLd","uLe","uAu","uW","uDy","uBd","uBe","uGr","uGs","uGc","uPk","uCam","uCM","uLR","tN","tR","tS","tL","tM","tG"].concat(UNI).forEach(function(k){UM[k]=gl.getUniformLocation(PM,k);});
     UM.uRg=gl.getUniformLocation(PM,"uRg[0]");
     US={};["uV","uCam","uRes","uA","uT","uW","uS0","uS1","uMn","tN","uL"].forEach(function(k){US[k]=gl.getUniformLocation(PS,k);});
     quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
@@ -1204,6 +1471,8 @@ function Scene(root,stage,H){
     return [(d[0]*B.R[0]+d[1]*B.R[1]+d[2]*B.R[2])/(z*ASP*TANY),(d[0]*B.U[0]+d[1]*B.U[1]+d[2]*B.U[2])/(z*TANY),z];}
   /* where the words end and the keys begin: the lantern floats between them, the far shore high behind it */
   function measure(){var w=Math.max(200,root.clientWidth||window.innerWidth||800),h=Math.max(200,root.clientHeight||window.innerHeight||600);W0=w;H0=h;ASP=w/h;
+    /* 4.0: whether the screen fits without scrolling (then a finger on it moves the view in every way; else up and down scroll it) */
+    root.setAttribute("data-qsc-fit",root.scrollHeight<=root.clientHeight+2?"1":"0");
     var words=root.querySelector(".qsc-words"),keys=root.querySelector(".qsc-keys"),rr=root.getBoundingClientRect(),wr=words?words.getBoundingClientRect():null;
     var wb=wr?wr.bottom-rr.top:h*0.25,kt=keys?keys.getBoundingClientRect().top-rr.top:h*0.85;
     if(!(kt>wb+80)){wb=h*0.26;kt=h*0.84;}
@@ -1212,10 +1481,10 @@ function Scene(root,stage,H){
     lay={hy:hy,oy:oy,or:r,wb:wb};
     if(wr){var m=14;wordsN=[(wr.left-rr.left-m)/w*2-1,1-(wr.bottom-rr.top+m)/h*2,(wr.right-rr.left+m)/w*2-1,1-(wr.top-rr.top-m)/h*2];}
     root.style.setProperty("--qsc-hy",(hy/h*100).toFixed(2)+"%");root.style.setProperty("--qsc-oy",(oy/h*100).toFixed(2)+"%");root.style.setProperty("--qsc-od",Math.round(r*2)+"px");
-    place();size();}
+    place();size();navClamp();}
   /* the lantern: as far out as puts it afloat (its middle a little above the water) where the layout shows it; the moon
      (elven) to the left, between the words and the far shore, and always clear of the mountains */
-  function place(){pitch=Math.atan((2*lay.hy/H0-1)*TANY);var B=basis(0,pitch),d=ray(W0/2,lay.oy,B);
+  function place(){var tz=TANY;TANY=TANYB;pitch=Math.atan((2*lay.hy/H0-1)*TANY);var B=basis(0,pitch),d=ray(W0/2,lay.oy,B);
     var sa=Math.sin(Math.atan(2*lay.or/H0*TANY)),dist=CAMH/Math.max(0.02,0.86*sa-d[1]);
     orbX=d[0]*dist;orbZ=d[2]*dist;orbR=dist*sa;orbY=CAMH+d[1]*dist;D=dist;
     if(WD&&WD.elven){var y0=lay.wb+(lay.hy-lay.wb)*(ASP<0.8?0.42:0.30),pref=ASP<0.8?0.2:0.23,best=null;
@@ -1225,7 +1494,7 @@ function Scene(root,stage,H){
         var tp=-1;for(var j=-3;j<=3;j++)tp=Math.max(tp,WD.top(ma+j*0.0165*0.5));
         var me=Math.max(Math.asin(md[1]),tp+0.0165*2.6),p=project(dirOf(ma,me),B,[0,0,0]),room=(1-p[1])*0.5*H0-(lay.wb+H0*0.03);
         if(!best||(best.room<0&&room>best.room))best={a:ma,e:me,room:room};});
-      moon=dirOf(best.a,best.e);}}
+      moon=dirOf(best.a,best.e);}TANY=tz;}
   function size(){if(!cv||!W0||!H0)return;var dpr=Math.min(2,Math.max(1,window.devicePixelRatio||1)),d=Math.min(dpr,Math.sqrt(budget()/(W0*H0)))*q;
     var w=Math.max(1,Math.round(W0*d)),h=Math.max(1,Math.round(H0*d));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}ovSize();}
   var NAME={};VARS.forEach(function(v){NAME[v[0]]=v[1];});
@@ -1256,19 +1525,28 @@ function Scene(root,stage,H){
   function clk(t){if(burstTo>0){var x=burstBase+(Math.min(t,burstTo)-burstFrom)/1000;if(t>=burstTo){stillT=x;burstTo=0;}return x;}return stillT;}
   function touch(x,y,soft){if(!ok||!W0||(soft&&still))return "";var tn=now(),T;
     if(still){if(!(burstTo>0)){burstBase=stillT;burstFrom=tn;}burstTo=tn+4200;T=clk(tn);if(!run){run=true;kick();}}else T=(tn-t0)/1000;
-    if(soft){var d0=ray(x,y,basis(0,pitch));if(d0[1]<-0.004){var s0=CAMH/(-d0[1]);if(s0<80){rings[3+hi]=[d0[0]*s0,d0[2]*s0,T,0.010];hi=(hi+1)%3;return "wake";}}return "";}
-    if(Math.abs(x-W0/2)<lay.or*1.3&&Math.abs(y-lay.oy)<lay.or*1.7){kickAt=T;ring(T);return "lantern";}
-    var d=ray(x,y,basis(0,pitch));
+    var Bn=basis(NV.yaw,pitch+NV.pt);
+    if(soft){var d0=ray(x,y,Bn);if(d0[1]<-0.004){var s0=CAMH/(-d0[1]);if(s0<80){rings[3+hi]=[d0[0]*s0,d0[2]*s0,T,0.010];hi=(hi+1)%3;return "wake";}}return "";}
+    /* the lantern, where the view shows it (4.0: the view moves) */
+    var lp=project([orbX,0.82*orbR,orbZ],Bn,[0,CAMH,0]);
+    if(lp[2]>0){var lx=(lp[0]+1)*0.5*W0,lyy=(1-lp[1])*0.5*H0,lr=orbR/(lp[2]*TANY)*H0*0.5;
+      if(Math.abs(x-lx)<lr*1.3&&Math.abs(y-lyy)<lr*1.6){kickAt=T;ring(T);return "lantern";}}
+    var d=ray(x,y,Bn);
     if(d[1]<-0.004){var s=CAMH/(-d[1]);if(s<80){rings[ri]=[d[0]*s,d[2]*s,T,0.022];ri=(ri+1)%3;return "water";}}
+    /* 4.0: on the land (the city, its hills and its shore, up to its skyline): by night its windows brighten in a ring spreading from
+       where it was pressed; by day the sun runs over it in a soft wave, catching its windows, and birds rise from there */
+    var az=Math.atan2(d[0],-d[2]),ev=Math.asin(Math.max(-1,Math.min(1,d[1])));
+    if(WD&&WD.top&&Math.abs(az)<AZR&&ev<=WD.top(az)+0.004){PK=[az,ev,T,1];
+      if(dayOn())birdsUp(d,T);if(still)burstTo=Math.max(burstTo,tn+(dayOn()?flock.dur*1000+400:4600));return "land";}
     if(dayOn()){birdsUp(d,T);if(still)burstTo=Math.max(burstTo,tn+flock.dur*1000+400);return "birds";}
-    if(!star.on)star.next=T;return "sky";}
+    if(!star.on){star.next=T;star.forced=true;}return "sky";}
   /* by day, a press on the sky (or on the far shore) sends up a flight of birds from where it was pressed, away from
      the middle (and so away from the words) and out of sight, climbing a little and growing smaller as it goes; the
      birds fly nearer than the hills and the city, so they pass in front of them, a little above the water's far edge
      at the lowest */
   function birdsUp(d,T){var az=Math.atan2(d[0],-d[2]),el=Math.asin(Math.max(-1,Math.min(1,d[1])));
-    var hx=Math.atan(ASP*TANY),lo=0.05,hi=pitch+Math.atan(TANY)-0.05;el=Math.max(lo,Math.min(Math.max(lo,hi),el));
-    var h=az<0?-1:1,dur=still?5.6:9.0;
+    var hx=Math.atan(ASP*TANY),lo=0.05,hi=pitch+NV.pt+Math.atan(TANY)-0.05;el=Math.max(lo,Math.min(Math.max(lo,hi),el));
+    var h=az<NV.yaw?-1:1,dur=still?5.6:9.0;
     flock={on:true,at:T,dur:dur,az0:az,az1:az+h*hx*1.3,el0:el,el1:Math.min(Math.max(lo,hi),el+0.035),h:h,s:0.034*TANY};}
   /* the birds themselves (3.4): five shapes in a layer over the land and under the words, placed each frame where the
      scene's camera sees them, the same shapes and the same wing beats as their mirror image in the water */
@@ -1295,24 +1573,25 @@ function Scene(root,stage,H){
   /* now and then a falling star (more often in the starlit sky) */
   function falling(T,B){if((still&&!(burstTo>0))||rest){star.on=false;return null;}
     var E=WD.elven;if(!star.next)star.next=T+(H.firstStar>0?H.firstStar:(E?40:9)+Math.random()*(E?40:12));
-    if(!star.on&&T>=star.next){var hx=Math.atan(ASP*TANY),lo=(WD.topMax||WD.HF)+0.035,hi=pitch+Math.atan(TANY)-0.03;
+    if(!star.on&&T>=star.next&&(CFG.stars||star.forced)){star.forced=false;var hx=Math.atan(ASP*TANY),lo=(WD.topMax||WD.HF)+0.035,hi=pitch+NV.pt+Math.atan(TANY)-0.03;
       var s=Math.random()<0.5?-1:1,ang=0.35+0.45*Math.random(),len=0.07+0.06*Math.random(),dr=Math.sin(ang)*len;
       /* the whole path stays above the highest ridge: a falling star never crosses the hills or the water */
       if(dr>hi-lo-0.01){len*=Math.max(0.25,(hi-lo-0.01)/dr);dr=Math.sin(ang)*len;}
-      star.a0=(Math.random()*1.4-0.7)*hx;star.e1=lo+Math.random()*Math.max(0,hi-lo-dr);star.e0=star.e1+dr;star.lo=lo;
+      star.a0=NV.yaw+(Math.random()*1.4-0.7)*hx;star.e1=lo+Math.random()*Math.max(0,hi-lo-dr);star.e0=star.e1+dr;star.lo=lo;
       star.a1=star.a0+s*Math.cos(ang)*len;star.at=T;star.dur=1.6+0.9*Math.random();star.on=true;
       if(onStar)try{onStar();}catch(e){}}
     if(!star.on)return null;var f=(T-star.at)/star.dur;if(f>=1){star.on=false;star.next=T+(E?55:20)+Math.random()*(E?60:28);return null;}
     var e=f<0.5?2*f*f:1-2*(1-f)*(1-f),g=Math.max(0,e-0.30);
     return [dirOf(star.a0+(star.a1-star.a0)*e,star.e0+(star.e1-star.e0)*e),dirOf(star.a0+(star.a1-star.a0)*g,star.e0+(star.e1-star.e0)*g),Math.pow(Math.sin(Math.PI*f),0.8)];}
-  function draw(){if(!ok||!gl||!PM)return;var t=now(),c0=t;
-    var st=still,bu=st&&burstTo>0&&t<burstTo,fo=bu?Math.min(1,(burstTo-t)/1200):1,T=st?7.0:(t-t0)/1000,T2=st?clk(t):T;clock=T;b=breathNow();var k=(b-0.72)/0.28;
+  function draw(){if(!ok||!gl||!PM)return;var t=now(),c0=t;navStep(t);
+    var st=still,bu=st&&burstTo>0&&t<burstTo,fo=bu?Math.min(1,(burstTo-t)/1200):1,T=st?7.0:(t-t0)/1000,T2=st?clk(t):T;clock=T;var dtc=T-lastT;lastT=T;if(dtc>0&&dtc<0.5)cloudT+=dtc*CS;b=breathNow();var k=(b-0.72)/0.28;
     if(dirty){dirty=false;setWorld();colours();upload();if(OV)OV.force=true;}
     if(!pal)return;prepare();
     /* at the turn of each breath, out: a ring spreads from under the lantern */
     if(!st&&!rest){var ph=(((t-bt0)/1000)%BREATH+BREATH)%BREATH;if(lastPhase<BREATH_IN&&ph>=BREATH_IN)ring(T);lastPhase=ph;}
     /* the view sways very slowly; the lantern rocks, turns, and breathes */
-    var sw=st?0:1,B=basis(sw*0.010*Math.sin(T*TAU/53),pitch+sw*0.0035*Math.sin(T*TAU/37)),cp=[sw*0.03*Math.sin(T*TAU/61),CAMH+sw*0.006*Math.sin(T*TAU/29),0];
+    var sw=st?0:1,B=basis(NV.yaw+sw*0.010*Math.sin(T*TAU/53),pitch+NV.pt+sw*0.0035*Math.sin(T*TAU/37)),cp=[sw*0.03*Math.sin(T*TAU/61),CAMH+sw*0.006*Math.sin(T*TAU/29),0];
+    if(OV&&OV.ok){var bd=ovBand(B);OV.top=bd[0];OV.h=Math.max(0,bd[1]-bd[0]);}
     var bob=st?0:(0.05*Math.sin(T*TAU/5.8)+0.025*Math.sin(T*TAU/3.7+1.1)),R0=orbR*(0.78+0.22*k),ly=0.86*R0+bob*orbR;
     var tx=st?0:0.07*Math.sin(T*TAU/5.8+1.3),tz=st?0:0.055*Math.sin(T*TAU/4.4+0.2),turn=st?0.4:(T*TAU/140)%TAU;
     /* pressed, the lantern rocks a little more for a moment, and settles */
@@ -1330,7 +1609,7 @@ function Scene(root,stage,H){
     var lf=landFade(t),LM=TX.l&&lf>0?LD.meta:null;
     if(LM){gl.uniform4f(UM.uLd,LM.az[0]*DEG,LM.az[1]*DEG,LM.el[0]*DEG,LM.el[1]*DEG);gl.uniform4f(UM.uLe,LM.glow.el[0]*DEG,ovOn()?1:0,MIST_LAND,lf);}
     else{gl.uniform4f(UM.uLd,10,11,0,0);gl.uniform4f(UM.uLe,0,0,1,0);}
-    gl.uniform2f(UM.uRes,cv.width,cv.height);gl.uniform4f(UM.uA,ASP,TANY,N,k);gl.uniform4f(UM.uB,st?1:0,E?1:0,2*TANY/cv.height,fl);gl.uniform4f(UM.uC,D,dy?1:0,(T*0.0009)%64,LD?LD.sun:2.2);
+    gl.uniform2f(UM.uRes,cv.width,cv.height);gl.uniform4f(UM.uA,ASP,TANY,N,k);gl.uniform4f(UM.uB,st?1:0,E?1:0,2*TANY/cv.height,fl);gl.uniform4f(UM.uC,D,dy?1:0,(cloudT*0.006)%60,LD?LD.sun:2.2);
     gl.uniform3f(UM.uCam,cp[0],cp[1],cp[2]);
     var cm=F32.cm;cm[0]=B.R[0];cm[1]=B.R[1];cm[2]=B.R[2];cm[3]=B.U[0];cm[4]=B.U[1];cm[5]=B.U[2];cm[6]=-B.F[0];cm[7]=-B.F[1];cm[8]=-B.F[2];gl.uniformMatrix3fv(UM.uCM,false,cm);
     F32.lr.set(M);gl.uniformMatrix3fv(UM.uLR,false,F32.lr);
@@ -1340,7 +1619,8 @@ function Scene(root,stage,H){
     gl.uniform4f(UM.uOg,fr(0.0011*T),0,fr(0.0052*T),fr(0.0031*T));
     /* the northern lights (starlit): their folds drift (once in 140 and 90 seconds), their rays slide; fainter at the blue hour */
     gl.uniform4f(UM.uAu,fr(T/140),fr(T/90),(T*0.0035)%64,E||dy?0:(night?0.62:0.16));
-    gl.uniform4f(UM.uW,wordsN[0],wordsN[1],wordsN[2],wordsN[3]);gl.uniform4f(UM.uDy,dayK(),0,0,0);var fb=flight(T2,dy);gl.uniform4f(UM.uBd,fb[0],fb[1],fb[2],fb[3]);gl.uniform4f(UM.uBe,fb[4],fb[5],0,0);
+    var WN=NV.away||!CFG.words?FARW:wordsN;gl.uniform4f(UM.uW,WN[0],WN[1],WN[2],WN[3]);gl.uniform4f(UM.uDy,dayK(),fr(cloudT/300),CTH,0);
+    var pa=T2-PK[2];PKV[0]=PK[0];PKV[1]=PK[1];PKV[2]=PK[3]>0?pa:-1;PKV[3]=PK[3]>0&&pa>=0&&pa<4.4?1:0;gradeU(gl,UM,dy,false);ambient(T2,dy);var fb=flight(T2,dy);gl.uniform4f(UM.uBd,fb[0],fb[1],fb[2],fb[3]);gl.uniform4f(UM.uBe,fb[4],fb[5],0,0);
     gl.uniform4f(UM.uRp,(2.4*T)%TAU,0.040*(st?0.4:1),TAU/1.05,0.36);
     var rg=F32.rg;for(var i=0;i<6;i++){rg[i*4]=rings[i][0];rg[i*4+1]=rings[i][1];rg[i*4+2]=st&&!bu?-1:T2-rings[i][2];rg[i*4+3]=rings[i][3]*fo;}gl.uniform4fv(UM.uRg,rg);
     gl.uniform4f(UM.uMn,moon[0],moon[1],moon[2],mw);gl.uniform4f(UM.uSk,AZR,WD.HF,WD.HN,1);gl.uniform4f(UM.uRv,WD.river[0],WD.river[1],WD.river[2],WD.river[3]);
@@ -1351,7 +1631,7 @@ function Scene(root,stage,H){
     if(nIdx&&!dy){gl.useProgram(PS);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,TX.n);
       var v=F32.v;v[0]=B.R[0];v[1]=B.U[0];v[2]=-B.F[0];v[3]=B.R[1];v[4]=B.U[1];v[5]=-B.F[1];v[6]=B.R[2];v[7]=B.U[2];v[8]=-B.F[2];gl.uniformMatrix3fv(US.uV,false,v);
       gl.uniform3f(US.uCam,cp[0],cp[1],cp[2]);gl.uniform2f(US.uRes,cv.width,cv.height);gl.uniform4f(US.uA,ASP,TANY,N,k);
-      gl.uniform4f(US.uT,st?7:T%120,st?1:0,Math.max(0.8,cv.height/560),D);gl.uniform4f(US.uW,wordsN[0],wordsN[1],wordsN[2],wordsN[3]);
+      gl.uniform4f(US.uT,st?7:T%120,st?1:0,Math.max(0.8,cv.height/560),D);gl.uniform4f(US.uW,WN[0],WN[1],WN[2],WN[3]);
       var fs=falling(T2,B);if(fs){gl.uniform4f(US.uS0,fs[0][0],fs[0][1],fs[0][2],fs[2]);gl.uniform4f(US.uS1,fs[1][0],fs[1][1],fs[1][2],2.2);}else{gl.uniform4f(US.uS0,0,0,-1,0);gl.uniform4f(US.uS1,0,0,-1,1);}
       gl.uniform4f(US.uMn,moon[0],moon[1],moon[2],mw);
       var lp=project([orbX,ly,orbZ],B,cp);gl.uniform4f(US.uL,(lp[0]+1)*0.5*cv.width,(lp[1]+1)*0.5*cv.height,R0/(lp[2]*TANY)*cv.height*0.5,0);
@@ -1371,8 +1651,8 @@ function Scene(root,stage,H){
     /* after minutes with nothing touched, the light settles and the scene rests */
     if(!still&&!rest&&t-lastIn>REST_AFTER){rest=true;settleFrom=t;settleB=breathNow();setRest(true);}
     if(ok)draw();else paintOrb();
-    if(still&&!(burstTo>0)){run=false;return;}
-    if(rest&&t-settleFrom>2800){run=false;return;}
+    if(still&&!(burstTo>0)&&!navOn()){run=false;return;}
+    if(rest&&t-settleFrom>2800&&!navOn()){run=false;return;}
     later();}
   function later(){if(!run||document.hidden)return;var g=1000/fps(),wait=Math.max(0,lastDraw+g-now()-6);clearTimeout(tmo);
     tmo=setTimeout(function(){tmo=0;if(run&&!document.hidden&&!raf)ask();},wait);}
@@ -1395,6 +1675,8 @@ function Scene(root,stage,H){
   function onResize(){if(rz)return;rz=setTimeout(function(){rz=0;measure();once();},80);}
   function start(isStill,isNight){clearTimeout(relT);relT=0;still=!!isStill;night=!!isNight;t0=now();bt0=t0;lastIn=t0;dirty=true;rest=false;setRest(false);
     lastPhase=0;rings=[[0,0,-99,0],[0,0,-99,0],[0,0,-99,0],[0,0,-99,0],[0,0,-99,0],[0,0,-99,0]];ri=0;hi=0;burstTo=0;stillT=7.0;kickAt=-99;q=1;lateN=0;lastDraw=0;star={on:false,next:0};flock={on:false};
+    /* 4.0: each time it opens, the whole view, as the screen has it */
+    NV.yaw=NV.pt=NV.ty=NV.tp=NV.vy=NV.vp=0;NV.z=NV.tz=1;NV.drag=false;NV.until=0;NV.at=0;NV.away=null;NV.tail=false;TANY=TANYB;lastT=0;PK=[0,0,-99,0];birdNext=0;navKey="";
     /* a land already loaded is there from the first moment (the screen itself fades in) */
     if(LD&&LD.ready)LD.at=-1e9;
     setWorld();ok=init();root.setAttribute("data-qsc-gl",ok?"1":"0");measure();
@@ -1413,13 +1695,15 @@ function Scene(root,stage,H){
     if(still){run=false;halt();once();try{H.breathChanged&&H.breathChanged();}catch(e){}return;}
     if(wasStill&&!still){bt0=now();lastIn=bt0;lastPhase=0;rest=false;setRest(false);try{H.breathChanged&&H.breathChanged();}catch(e){}}
     if(!run&&!rest){run=true;kick();}else once();}
-  return {start:start,stop:stop,restyle:restyle,measure:measure,breathIn:breathIn,touch:touch,
+  return {start:start,stop:stop,restyle:restyle,measure:measure,breathIn:breathIn,touch:touch,nav:NAVAPI,grade:setGrade,cfg:setCfg,
     state:function(){return {gl:ok,world:world,breathing:!!(run&&!still&&!rest),resting:rest,still:still,frames:frames,breath:+breathNow().toFixed(4),q:q,fps:fps(),
       budget:budget(),drawnAt:drawnAt,canvas:cv?[cv.width,cv.height]:null,rings:rings.map(function(r){return r[2];}),clock:clock,cpuMs:cpuMs,released:released,
       orb:{x:orbX,y:orbY,z:orbZ,r:orbR},moon:moon.slice(),layout:{hy:lay.hy,oy:lay.oy,r:lay.or,w:W0,h:H0},restAfter:REST_AFTER,releaseAfter:RELEASE_AFTER,
       sprites:nIdx/6,falling:!!star.on,birds:!!flock.on,starPath:star.on?[star.e0,star.e1,star.lo]:null,err:window.__qscErr||null,
       land:LD?{ready:LD.ready,failed:LD.failed,fade:landFade(now()),small:!!TX.l,day:dayOn()}:null,
-      overlay:OV?{ok:!!OV.ok,top:OV.top,h:OV.h,size:OV.cv?[OV.cv.width,OV.cv.height]:null,frames:OV.n||0}:null};},
+      overlay:OV?{ok:!!OV.ok,top:OV.top,h:OV.h,size:OV.cv?[OV.cv.width,OV.cv.height]:null,frames:OV.n||0}:null,
+      nav:{yaw:NV.yaw,pt:NV.pt,z:NV.z,away:!!NV.away,on:navOn(),limit:navHalf(NV.tz)},light:GRID||null,grade:{t:GRD.t.slice(),x:GRD.x,s:GRD.s,l:GRD.l,sun:GRD.sun},
+      press:PK[3]?{az:PK[0],el:PK[1],at:PK[2]}:null,clouds:CS,cloudT:cloudT};},
     restNow:function(){if(still)return;rest=true;settleFrom=now()-2700;settleB=breathNow();setRest(true);try{H.breathChanged&&H.breathChanged();}catch(e){}},
     /* another city on the far shore (3.1): the night is made again with it, and its pictures are read */
     reland:function(){WD=null;sprKey="";dirty=true;if(!root||root.hidden)return;setWorld();measure();once();},
@@ -1428,6 +1712,8 @@ function Scene(root,stage,H){
 function create(H){H=H||{};
   var id=H.id||"qsc-screen",root=null,big=null,small=null,back=null,cap=null,catchKey=null,soundKey=null,scene=null,snd=null,soundOn=false,sndSpec=null;
   var open=false,from=null,mo=null,mq=null,lastIn=0,sndRel=0;
+  /* 4.0: her choices for this screen (the light, the sky, the screen), kept as the city is */
+  var corner=null,ctlKey=null,homeKey=null,ctl=null,ctlOpen=false,ctlDy=null,zoomR=null,hourT=0,lightId="",dayNow=false,NB=null,CF=cfgGet();
   /* what waits while it is open: the app's timed note (hooks.hold) */
   var held=null,moBody=null,moToast=null;
   function holdEl(){try{return H.hold&&H.hold.toast?H.hold.toast():null;}catch(e){return null;}}
@@ -1444,7 +1730,7 @@ function create(H){H=H||{};
   function hv(v){try{return typeof v==="function"?v():v;}catch(e){return null;}}
   function night(){try{return !!(H.night&&H.night());}catch(e){return false;}}
   function reduced(){try{return window.matchMedia("(prefers-reduced-motion: reduce)").matches;}catch(e){return false;}}
-  function still(){try{if(H.still&&H.still())return true;}catch(e){}return reduced();}
+  function still(){if(CF&&CF.mo==="always")return false;try{if(H.still&&H.still())return true;}catch(e){}return reduced();}
   function tc(){var t=hv(H.tc);return t&&typeof t.open==="function"?t:null;}
   function cloudOpen(){var t=tc();try{return !!(t&&t.isOpen&&t.isOpen());}catch(e){return false;}}
   function allowed(n){if(!n||!root)return false;if(root.contains(n))return true;
@@ -1495,6 +1781,120 @@ function create(H){H=H||{};
     swapT=setTimeout(function(){swapT=0;if(!open){root.classList.remove("qsc-swap");return;}dress();scene.reland();words2();
       swapT=setTimeout(function(){swapT=0;root.classList.remove("qsc-swap");},50);},380);}
 
+
+  /* ---------- 4.0: the corner key and its panel (her words, 8 December 2026: "add the controls onto the top right area in a little button
+     just like the little diamond button from Adamas that will show me the little controls panel for the live interactive, navigable,
+     clickable and animated 3D rendition of these beautiful cities. I want the controls added for me to be able to zoom in and out and
+     so much more to explore these gorgeous landscapes") ---------- */
+  var LW={hour:"lHour",dawn:"lDawn",morning:"lMorning",noon:"lNoon",afternoon:"lAfternoon",golden:"lGolden",dusk:"lDusk",moonrise:"lMoonrise",moonlight:"lMoonlight",deep:"lDeep"};
+  var SVG0='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">';
+  var ICON={
+    /* Adamas' own diamond (modules/r314.js KEYGEM), line for line */
+    gem:'<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.7 3.2h6.6l3.1 3.3L8 13.6 1.6 6.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M1.6 6.5h12.8M6.2 6.5 8 13.6l1.8-7.1" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" opacity=".8"/></svg>',
+    home:SVG0+'<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="2.2"/></svg>',
+    left:SVG0+'<path d="M14.5 6 8.5 12l6 6"/></svg>',right:SVG0+'<path d="M9.5 6l6 6-6 6"/></svg>',
+    up:SVG0+'<path d="M6 14.5l6-6 6 6"/></svg>',down:SVG0+'<path d="M6 9.5l6 6 6-6"/></svg>',
+    minus:SVG0+'<path d="M6 12h12"/></svg>',plus:SVG0+'<path d="M6 12h12M12 6v12"/></svg>',x:SVG0+'<path d="M7 7l10 10M17 7 7 17"/></svg>'};
+  function cfgGet(){var o=null;try{o=JSON.parse(localStorage.getItem("qsc-ctl-"+id)||"null");}catch(e){o=null;}if(!o||typeof o!=="object")o={};
+    return {dl:o.dl==="hour"||DAYL.indexOf(o.dl)>=0?o.dl:"hour",nl:o.nl==="hour"||NIGHTL.indexOf(o.nl)>=0?o.nl:"hour",
+      cl:o.cl==="calm"||o.cl==="windy"?o.cl:"breezy",bd:o.bd!==false,fs:o.fs!==false,wd:o.wd!==false,mo:o.mo==="always"?"always":"app",
+      vol:typeof o.vol==="number"&&isFinite(o.vol)?Math.max(0,Math.min(1,o.vol)):0.8};}
+  function cfgSave(){try{localStorage.setItem("qsc-ctl-"+id,JSON.stringify(CF));}catch(e){}}
+  function cfgScene(){return {birds:CF.bd,stars:CF.fs,words:CF.wd,clouds:CF.cl};}
+  function lightNow(n){var c=n?CF.nl:CF.dl;return c!=="hour"&&LIGHT[c]?c:hourLight(n);}
+  function cfgSet(k,v){if(CF[k]===v)return;CF[k]=v;cfgSave();
+    if(k==="vol"){if(snd&&snd.volume)snd.volume(v);return;}
+    dress();if(k==="mo")words2();ctlSync();}
+  /* a little sky of each light: its colours top to bottom, the water under it, its sun or its moon; By the hour shows its lights in
+     quarters (as the diamond's By the hour shows its looks in its facets) */
+  function swatch(k,dy){var nb=NB||{skyHi:"#05041a",skyLo:"#1c1542",haze:"#3a2b6c",water:"#040310"};
+    function sky(o,sx,sy,sc,sr){return "radial-gradient(circle at "+sx+"% "+sy+"%,"+sc+" 0,"+sc+" "+sr+"%,rgba(255,255,255,0) "+(sr*2.6).toFixed(1)+"%),"+
+      "linear-gradient(180deg,"+o.skyHi+" 0%,"+o.skyLo+" 58%,"+o.haze+" 63%,"+o.water+" 64%,"+o.water+" 100%)";}
+    function night(id){var o={skyHi:nb.skyHi,skyLo:nb.skyLo,haze:nb.haze,water:nb.water},sh=LIGHT[id].shift;if(sh)nightShift(o,sh,null);return o;}
+    if(k==="hour"){var ks=dy?["dawn","noon","golden","dusk"]:["moonrise","moonlight","deep","moonlight"],cs=ks.map(function(x){return dy?LIGHT[x].sky.skyLo:night(x).skyLo;});
+      if(dy)cs[1]=LIGHT.noon.sky.skyHi;
+      return ["linear-gradient(135deg,"+cs[0]+" 0 50%,"+cs[2]+" 50% 100%)",
+        "radial-gradient(circle,rgba(255,255,255,.95) 0,rgba(255,255,255,.95) 7%,rgba(255,255,255,0) 10%),conic-gradient(from 225deg,"+cs[0]+" 0 25%,"+cs[1]+" 0 50%,"+cs[2]+" 0 75%,"+cs[3]+" 0 100%)"];}
+    if(dy){var L=LIGHT[k],s=L.sky||DAYSKY,su=L.sun;return sky(s,su?(su[1]<0?28:72):50,su?60:28,su?su[2]:"#fff6dc",su?9:8);}
+    return sky(night(k),68,k==="moonrise"?52:k==="deep"?26:30,k==="moonrise"?"#ffe0b4":k==="deep"?"#cfd5ec":"#f7f1de",k==="deep"?5:7);}
+  function mini(icon,label,fn){var b=el("button","qsc-mini",{type:"button","aria-label":label,title:label});b.innerHTML=icon;b.addEventListener("click",fn);return b;}
+  function sec(box,label){var s=el("div","qsc-sec",{role:"group","aria-label":label});s.appendChild(el("div","qsc-l",{"aria-hidden":"true"},label));box.appendChild(s);return s;}
+  function segRow(label,opts,k){var r=el("div","qsc-row"),g=el("div","qsc-seg",{role:"group","aria-label":label});r.appendChild(el("span","qsc-rl",{"aria-hidden":"true"},label));
+    opts.forEach(function(o){var b=el("button","",{type:"button","data-qsc-cfg":k,"data-qsc-v":o[0],"aria-pressed":CF[k]===o[0]?"true":"false"},o[1]);
+      b.addEventListener("click",function(){cfgSet(k,o[0]);});g.appendChild(b);});r.appendChild(g);return r;}
+  function swRow(label,k){var r=el("div","qsc-row"),lid=id+"-sw-"+k;r.appendChild(el("span","qsc-rl",{id:lid},label));
+    var b=el("button","qsc-sw2",{type:"button",role:"switch","aria-labelledby":lid,"data-qsc-cfg":k,"aria-checked":"false"});
+    b.addEventListener("click",function(){if(k==="snd"){setSound(!soundOn,true);ctlSync();return;}cfgSet(k,!CF[k]);});r.appendChild(b);return r;}
+  function buildCtl(){if(corner)return;
+    corner=el("div","qsc-corner");var pill=el("div","qsc-pill");
+    homeKey=el("button","qsc-ck qsc-home",{type:"button",id:id+"-home",hidden:""});homeKey.innerHTML=ICON.home;
+    homeKey.addEventListener("click",function(){if(scene&&scene.nav)scene.nav.home();});
+    ctlKey=el("button","qsc-ck qsc-open",{type:"button",id:id+"-ctlkey","aria-haspopup":"dialog","aria-expanded":"false","aria-controls":id+"-ctl"});ctlKey.innerHTML=ICON.gem;
+    ctlKey.addEventListener("click",function(){ctlShow(!ctlOpen);});
+    pill.appendChild(homeKey);pill.appendChild(ctlKey);corner.appendChild(pill);root.appendChild(corner);
+    ctl=el("div","qsc-ctl",{id:id+"-ctl",role:"dialog","aria-modal":"false",hidden:""});root.appendChild(ctl);
+    navPaint();}
+  /* the corner keys' words, and the whole view's key while she is away from it */
+  function navPaint(){if(!ctlKey)return;var w=WORDS.ctl||"",h=WORDS.whole||"";
+    if(ctlKey.getAttribute("aria-label")!==w){ctlKey.setAttribute("aria-label",w);ctlKey.title=w;}
+    if(homeKey.getAttribute("aria-label")!==h){homeKey.setAttribute("aria-label",h);homeKey.title=h;}
+    var st=scene&&scene.nav?scene.nav.state():null,aw=!!(st&&st.away);if(homeKey.hasAttribute("hidden")===aw){if(aw)homeKey.removeAttribute("hidden");else homeKey.setAttribute("hidden","");}}
+  function ctlShow(on){if(!ctl)return;on=!!on&&open;ctlOpen=on;if(ctlKey)ctlKey.setAttribute("aria-expanded",on?"true":"false");
+    if(!on){var had=ctl.contains(document.activeElement);ctl.setAttribute("hidden","");while(ctl.firstChild)ctl.removeChild(ctl.firstChild);zoomR=null;
+      if(had)try{ctlKey.focus({preventScroll:true});}catch(e){}return;}
+    ctlFill();ctl.removeAttribute("hidden");
+    var f=ctl.querySelector('.qsc-chip[aria-pressed="true"]')||ctl.querySelector(".qsc-x");if(f)try{f.focus({preventScroll:true});}catch(e){try{f.focus();}catch(x){}}}
+  /* drawn each time it opens (and when the day turns to night under it), so its words follow the app's language and its lights the hour */
+  function ctlFill(){if(!ctl)return;while(ctl.firstChild)ctl.removeChild(ctl.firstChild);
+    var dy=dayNow;ctlDy=dy;ctl.setAttribute("aria-label",WORDS.explore||"");
+    var top=el("div","qsc-ctl-top"),tt=el("div");tt.appendChild(el("b",null,{},WORDS.explore));tt.appendChild(el("small","qsc-ctl-sub"));top.appendChild(tt);
+    top.appendChild(mini(ICON.x,WORDS.close||"",function(){ctlShow(false);}));top.lastChild.className="qsc-x";ctl.appendChild(top);
+    var box=el("div","qsc-ctl-in");ctl.appendChild(box);
+    /* the light of the day, or of the night */
+    var s1=sec(box,dy?WORDS.lightDay:WORDS.lightNight),ch=el("div","qsc-chips");s1.appendChild(ch);
+    ["hour"].concat(dy?DAYL:NIGHTL).forEach(function(k){var b=el("button","qsc-chip",{type:"button","data-qsc-light":k,"aria-pressed":"false"});
+      var sw=el("span","qsc-sw",{"aria-hidden":"true"}),bg=swatch(k,dy);if(typeof bg==="string")sw.style.background=bg;else{sw.style.background=bg[0];sw.style.background=bg[1];}
+      b.appendChild(sw);b.appendChild(el("span","qsc-cn",{},WORDS[LW[k]]||k));
+      b.addEventListener("click",function(){cfgSet(dayNow?"dl":"nl",k);});ch.appendChild(b);});
+    /* the view: closer and further, the four ways to look, the whole view */
+    var s2=sec(box,WORDS.view),zr=el("div","qsc-zoom");
+    zoomR=el("input","qsc-range",{type:"range",min:"100",max:"320",step:"1","aria-label":WORDS.zoom||""});
+    zoomR.addEventListener("input",function(){if(scene&&scene.nav)scene.nav.zoomTo(+zoomR.value/100);});
+    zr.appendChild(mini(ICON.minus,WORDS.further||"",function(){if(scene&&scene.nav)scene.nav.zoomAt(0.8);}));zr.appendChild(zoomR);
+    zr.appendChild(mini(ICON.plus,WORDS.closer||"",function(){if(scene&&scene.nav)scene.nav.zoomAt(1.25);}));s2.appendChild(zr);
+    var lk=el("div","qsc-look");[["left","lookLeft"],["up","lookUp"],["down","lookDown"],["right","lookRight"]].forEach(function(a){
+      lk.appendChild(mini(ICON[a[0]],WORDS[a[1]]||"",function(){if(scene&&scene.nav)scene.nav.step(a[0]);}));});
+    var wh=el("button","qsc-key qsc-whole",{type:"button"},WORDS.wholeL||"");wh.addEventListener("click",function(){if(scene&&scene.nav)scene.nav.home();});lk.appendChild(wh);s2.appendChild(lk);
+    /* the city */
+    var P=places();if(P&&P.length>1){var s3=sec(box,WORDS.cityL||WORDS.place),pg=el("div","qsc-pgrid");
+      P.forEach(function(p){if(!p||!p.id)return;var b=el("button","qsc-key",{type:"button","data-qsc-place":p.id,"aria-pressed":"false"});
+        b.appendChild(el("span","qsc-dot",{"aria-hidden":"true"}));b.appendChild(document.createTextNode(p.name||p.id));
+        b.addEventListener("click",function(){choose(p.id);ctlSync();});pg.appendChild(b);});
+      s3.appendChild(pg);if(WORDS.imagined)s3.appendChild(el("p","qsc-placenote",{},WORDS.imagined));}
+    /* the sky */
+    var s4=sec(box,WORDS.sky);s4.appendChild(segRow(WORDS.clouds,[["calm",WORDS.calm],["breezy",WORDS.breezy],["windy",WORDS.windy]],"cl"));
+    s4.appendChild(swRow(dy?WORDS.birds:WORDS.stars,dy?"bd":"fs"));
+    /* the screen */
+    var s5=sec(box,WORDS.screenL);s5.appendChild(swRow(WORDS.wordsL,"wd"));
+    s5.appendChild(segRow(WORDS.motion,[["app",WORDS.motionApp],["always",WORDS.motionOn]],"mo"));
+    if(soundKey&&!soundKey.hasAttribute("hidden")){s5.appendChild(swRow(WORDS.soundL||WORDS.sound,"snd"));
+      var vr=el("div","qsc-vol"),vi=el("input","qsc-range",{type:"range",min:"0",max:"100",step:"1","aria-label":WORDS.volume||""});vi.value=String(Math.round(CF.vol*100));
+      vi.addEventListener("input",function(){cfgSet("vol",+vi.value/100);});vr.appendChild(el("span","qsc-rl",{"aria-hidden":"true"},WORDS.volume));vr.appendChild(vi);s5.appendChild(vr);}
+    box.appendChild(el("p","qsc-hint",{},WORDS.hint));
+    ctlSync();}
+  /* what is chosen, lit; the slider where the view is */
+  function ctlSync(){if(!ctl||!ctlOpen)return;var dy=dayNow,cur=dy?CF.dl:CF.nl,pl=placeNow();
+    [].forEach.call(ctl.querySelectorAll(".qsc-chip"),function(b){b.setAttribute("aria-pressed",b.getAttribute("data-qsc-light")===cur?"true":"false");});
+    [].forEach.call(ctl.querySelectorAll(".qsc-pgrid .qsc-key"),function(b){b.setAttribute("aria-pressed",pl&&b.getAttribute("data-qsc-place")===pl.id?"true":"false");});
+    [].forEach.call(ctl.querySelectorAll(".qsc-seg button"),function(b){var k=b.getAttribute("data-qsc-cfg");b.setAttribute("aria-pressed",CF[k]===b.getAttribute("data-qsc-v")?"true":"false");});
+    [].forEach.call(ctl.querySelectorAll(".qsc-sw2"),function(b){var k=b.getAttribute("data-qsc-cfg");b.setAttribute("aria-checked",(k==="snd"?soundOn:!!CF[k])?"true":"false");});
+    var sub=ctl.querySelector(".qsc-ctl-sub");if(sub){var ln=WORDS[LW[lightId]]||lightId,t=(pl&&pl.name?pl.name+" · ":"")+ln+(cur==="hour"&&WORDS.byHourNow?" ("+WORDS.byHourNow+")":"");
+      if(sub.textContent!==t)sub.textContent=t;}
+    ctlSyncView();}
+  function ctlSyncView(){navPaint();if(!zoomR||!scene||!scene.nav)return;var z=Math.round(scene.nav.state().tz*100);if(document.activeElement!==zoomR&&+zoomR.value!==z)zoomR.value=String(z);}
+  /* By the hour: the light follows the clock while the screen is open */
+  function hourTick(){if(!open)return;var n=!dayNow,c=n?CF.nl:CF.dl;if(c==="hour"&&hourLight(n)!==lightId)dress();}
+
   /* built once, the first time it is asked for */
   function build(){if(root&&root.parentNode)return root;
     root=document.getElementById(id);if(root&&root.querySelector(".qsc-stage")){findParts();return root;}
@@ -1518,7 +1918,7 @@ function create(H){H=H||{};
     placeKey.addEventListener("click",function(){listShow(!listOpen);});
     placeList=el("div","qsc-places",{id:id+"-places",role:"group",hidden:""});
     placeBox.appendChild(placeList);placeBox.appendChild(placeKey);keys.appendChild(placeBox);
-    inner.appendChild(keys);root.appendChild(inner);
+    inner.appendChild(keys);root.appendChild(inner);buildCtl();
     if(!window.AudioContext&&!window.webkitAudioContext)soundKey.setAttribute("hidden","");
     var host=null;try{host=H.mount?H.mount():null;}catch(e){}(host||document.body).appendChild(root);
     makeScene(stage);
@@ -1526,10 +1926,13 @@ function create(H){H=H||{};
   function makeScene(stage){scene=Scene(root,stage,{restAfter:H.restAfter,releaseAfter:H.releaseAfter,software:H.software,firstStar:H.firstStar,
     land:function(w){var p=placeNow();if(p)return p.world&&p.world!==w?null:placeLand(p);
       try{return typeof H.land==="function"?H.land(w):(H.land||null);}catch(e){return null;}},
-    restChanged:function(){words2();},breathChanged:function(){if(snd)snd.replan();},star:function(){if(snd&&soundOn)snd.star();}});}
+    restChanged:function(){words2();},breathChanged:function(){if(snd)snd.replan();},star:function(){if(snd&&soundOn)snd.star();},
+    navChanged:function(){navPaint();},navMoved:function(){ctlSyncView();}});}
   function findParts(){big=root.querySelector(".qsc-big");small=root.querySelector(".qsc-small");back=root.querySelector(".qsc-back");cap=root.querySelector(".qsc-cap");
     catchKey=cap?cap.querySelector(".qsc-key"):null;soundKey=root.querySelector(".qsc-sound");
     placeBox=root.querySelector(".qsc-placebox");placeKey=root.querySelector(".qsc-place");placeList=root.querySelector(".qsc-places");
+    corner=root.querySelector(".qsc-corner");ctlKey=root.querySelector(".qsc-open");homeKey=root.querySelector(".qsc-home");ctl=root.querySelector(".qsc-ctl");
+    if(!corner||!ctlKey||!homeKey||!ctl){if(corner&&corner.parentNode)corner.parentNode.removeChild(corner);if(ctl&&ctl.parentNode)ctl.parentNode.removeChild(ctl);corner=null;buildCtl();}
     if(!scene)makeScene(root.querySelector(".qsc-stage"));}
 
   /* the same words as Ingenium: the breathing words only while the light breathes */
@@ -1547,7 +1950,11 @@ function create(H){H=H||{};
        (the app's keys and words keep the app's own) */
     if(w==="starlit"&&own){var sk=fill(n?DEF.night:DEF.day);STARSKY.forEach(function(k){full[k]=sk[k];imp[k]=1;});}
     /* by day, a city with its picture in the sun brings the day's sky and water (3.2) */
-    var dy=!n&&placeDay(pl);if(dy){STARSKY.forEach(function(k){full[k]=DAYSKY[k];imp[k]=1;});daykeys(full);}
+    /* 4.0: the light she chose (or the hour's): by day its sky, by night the night moved toward it */
+    var dy=!n&&placeDay(pl),ln=lightNow(!dy),LT=LIGHT[ln]||{};
+    if(dy){var dk=LT.sky||DAYSKY;STARSKY.forEach(function(k){full[k]=dk[k]||DAYSKY[k];imp[k]=1;});daykeys(full);}
+    else{NB={skyHi:full.skyHi,skyLo:full.skyLo,haze:full.haze,water:full.water};if(LT.shift)nightShift(full,LT.shift,imp);}
+    lightId=ln;dayNow=dy;root.setAttribute("data-qsc-light",ln);root.setAttribute("data-qsc-words",CF.wd?"1":"0");
     root.setAttribute("data-qsc-day",dy?"1":"0");
     VARS.forEach(function(v){var val=full[v[0]],key=val+(imp[v[0]]?"!":"");if(lastSet[v[1]]===key)return;lastSet[v[1]]=key;
       if(val!=null)root.style.setProperty(v[1],val,imp[v[0]]?"important":"");else root.style.removeProperty(v[1]);});
@@ -1560,11 +1967,13 @@ function create(H){H=H||{};
     if(cap){var t=tc();if(t)cap.removeAttribute("hidden");else cap.setAttribute("hidden","");}
     if(soundKey&&WORDS.sound&&soundKey.textContent!==WORDS.sound.replace(/^(\S+)\s+/,"$1"))noted(soundKey,WORDS.sound);
     paintPlace();
+    if(scene&&scene.grade){scene.grade(LT,ln);scene.cfg(cfgScene());}
+    navPaint();if(ctlOpen){if(ctlDy!==dy)ctlFill();else ctlSync();}
     if(open&&scene)scene.restyle(s,n);}
 
   /* the soft sound: off until she turns it on; her choice is kept */
   function startSound(){if(!soundOn||!open||document.hidden)return;
-    if(!snd)snd=Sound(sndSpec||{world:root.getAttribute("data-qsc-world")||"starlit"});
+    if(!snd){var sp=sndSpec||{world:root.getAttribute("data-qsc-world")||"starlit"};sp.vol=CF.vol;snd=Sound(sp);}
     if(!snd){soundOn=false;if(soundKey)soundKey.setAttribute("hidden","");return;}
     clearTimeout(sndRel);snd.start(function(dt){return scene?scene.breathIn(Math.max(0,dt)):0.5;});}
   /* a sound let go: it fades out, and its context is closed once it is silent */
@@ -1586,6 +1995,18 @@ function create(H){H=H||{};
         try{placeKey.focus({preventScroll:true});}catch(x){}return;}
       if(k==="ArrowDown"||k==="ArrowUp"||k==="Home"||k==="End"){var it=[].slice.call(placeList.querySelectorAll(".qsc-key")),ix=it.indexOf(document.activeElement);
         if(it.length){e.preventDefault();ix=k==="Home"?0:k==="End"?it.length-1:ix<0?0:(ix+(k==="ArrowDown"?1:-1)+it.length)%it.length;it[ix].focus();}return;}}
+    /* 4.0: the panel, while it is open: Esc puts it away (the screen stays) */
+    if(ctlOpen&&(k==="Escape"||k==="Esc")){e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation();ctlShow(false);
+      try{ctlKey.focus({preventScroll:true});}catch(x){}return;}
+    /* the keyboard moves the view: the arrows turn and tilt it, + and - come closer and go back, 0 shows the whole view (not while a
+       slider has the keys, nor inside the panel) */
+    var ae=document.activeElement,tag=ae&&ae.tagName;
+    if(scene&&scene.nav&&!e.altKey&&!e.metaKey&&!e.ctrlKey&&tag!=="INPUT"&&tag!=="TEXTAREA"&&tag!=="SELECT"&&!(ctl&&ctl.contains(ae))){
+      var dir={ArrowLeft:"left",ArrowRight:"right",ArrowUp:"up",ArrowDown:"down"}[k];
+      if(dir){e.preventDefault();scene.nav.step(dir);return;}
+      if(k==="+"||k==="="){e.preventDefault();scene.nav.zoomAt(1.25);return;}
+      if(k==="-"||k==="_"||k==="−"){e.preventDefault();scene.nav.zoomAt(0.8);return;}
+      if(k==="0"){e.preventDefault();scene.nav.home();return;}}
     if(k==="Escape"||k==="Esc"){e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation();close();return;}
     if(k==="Tab"){var ks=keys();if(!ks.length){e.preventDefault();return;}
       var a=document.activeElement,i=ks.indexOf(a);
@@ -1593,25 +2014,69 @@ function create(H){H=H||{};
       if(e.shiftKey&&i===0){e.preventDefault();ks[ks.length-1].focus();}
       else if(!e.shiftKey&&i===ks.length-1){e.preventDefault();ks[0].focus();}}}
   function onFocus(e){if(!open)return;if(!allowed(e.target))home();}
+  /* 4.0: the hand on the scene. A press answers where it lands (on the water, the land, the sky or the lantern) when it is let go
+     without moving; a drag turns and tilts the view, and it drifts on a little when let go; two fingers pinch to come closer or go
+     back, and move it; a double press comes closer there (or back to the whole view, when already close) */
+  var PT={},pinch=null,tapAt=0,tapX=-1e9,tapY=-1e9,gz=null;
+  function scenePart(tg){return !!(tg&&tg.closest&&root&&root.contains(tg)&&!tg.closest("button,a,input,textarea,select,label,.qsc-keys,.qsc-cap,.qsc-placebox,.qsc-corner,.qsc-ctl"));}
+  function pxy(e){var rr=root.getBoundingClientRect();return [e.clientX-rr.left,e.clientY-rr.top];}
+  function pids(){return Object.keys(PT);}
+  function pinchInfo(){var k=pids(),a=PT[k[0]],b=PT[k[1]];return {d:Math.max(10,Math.sqrt((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y))),x:(a.x+b.x)/2,y:(a.y+b.y)/2};}
   function onPress(e){lastIn=Date.now();if(root)root.classList.remove("qsc-kbd");if(snd&&soundOn)snd.resume();
     /* a press anywhere but on the list or its key puts the list away */
     if(listOpen&&placeBox&&e&&e.target&&!placeBox.contains(e.target))listShow(false);
-    /* 3.3: a press on the scene itself answers (on a key, the list or the thoughts panel, nothing more happens) */
-    var tg=e&&e.target;if(open&&scene&&scene.touch&&tg&&tg.closest&&root.contains(tg)&&!tg.closest("button,a,input,textarea,select,.qsc-keys,.qsc-cap,.qsc-placebox")){
-      var rr=root.getBoundingClientRect(),kd=scene.touch(e.clientX-rr.left,e.clientY-rr.top);
-      if(kd&&snd&&soundOn&&snd.touch)snd.touch(kd,rr.width?(e.clientX-rr.left)/rr.width*2-1:0);}}
+    var tg=e&&e.target;if(!open||!scene||!scene.nav||!scenePart(tg)||(e.button>0))return;
+    var p=pxy(e),tn=Date.now();PT[e.pointerId]={x:p[0],y:p[1],x0:p[0],y0:p[1],lt:tn,vx:0,vy:0,moved:false,touch:e.pointerType==="touch"};
+    try{if(tg.setPointerCapture)tg.setPointerCapture(e.pointerId);}catch(x){}
+    if(pids().length===2){var pi=pinchInfo();pinch={d:pi.d,x:pi.x,y:pi.y};for(var k in PT)PT[k].moved=true;scene.nav.drag(true);}}
+  function onDrag(e){var P=PT[e.pointerId];if(!P)return;var p=pxy(e),tn=Date.now(),dx=p[0]-P.x,dy=p[1]-P.y;
+    if(pinch&&pids().length>=2){P.x=p[0];P.y=p[1];P.lt=tn;var pi=pinchInfo();scene.nav.zoomAt(pi.d/pinch.d,pi.x,pi.y);scene.nav.look(pi.x-pinch.x,pi.y-pinch.y);
+      pinch.d=pi.d;pinch.x=pi.x;pinch.y=pi.y;return;}
+    if(!P.moved&&Math.sqrt((p[0]-P.x0)*(p[0]-P.x0)+(p[1]-P.y0)*(p[1]-P.y0))>(P.touch?10:5)){P.moved=true;scene.nav.drag(true);}
+    if(P.moved){scene.nav.look(dx,dy);var dt=Math.max(8,tn-P.lt);P.vx=P.vx*0.5+dx/dt*1000*0.5;P.vy=P.vy*0.5+dy/dt*1000*0.5;}
+    P.x=p[0];P.y=p[1];P.lt=tn;}
+  function onUp(e){var P=PT[e.pointerId];if(!P)return;delete PT[e.pointerId];var left=pids().length;
+    if(pinch){if(left<2)pinch=null;if(!left)scene.nav.drag(false);for(var k in PT){PT[k].x0=PT[k].x;PT[k].y0=PT[k].y;PT[k].moved=true;}return;}
+    if(P.moved){scene.nav.drag(false);if(e.type!=="pointercancel"&&Date.now()-P.lt<90)scene.nav.fling(P.vx,P.vy);return;}
+    if(e.type==="pointercancel"||!open)return;
+    var p=pxy(e),tn=Date.now();
+    if(tn-tapAt<330&&Math.abs(p[0]-tapX)<34&&Math.abs(p[1]-tapY)<34){tapAt=0;if(scene.nav.state().tz>2.4)scene.nav.home();else scene.nav.zoomAt(2,p[0],p[1]);return;}
+    tapAt=tn;tapX=p[0];tapY=p[1];
+    var kd=scene.touch(p[0],p[1]);
+    if(kd&&snd&&soundOn&&snd.touch)snd.touch(kd,root.clientWidth?p[0]/root.clientWidth*2-1:0);}
+  /* the wheel comes closer about the pointer (sideways it turns the view); a trackpad's pinch the same; where the screen scrolls, only
+     the pinch */
+  function onWheel(e){if(!open||!scene||!scene.nav||!scenePart(e.target))return;var fit=root.getAttribute("data-qsc-fit")!=="0";if(!fit&&!e.ctrlKey)return;
+    try{e.preventDefault();}catch(x){}var u=e.deltaMode===1?16:e.deltaMode===2?(root.clientHeight||800):1,dy=(e.deltaY||0)*u,dx=(e.deltaX||0)*u,p=pxy(e);
+    if(e.ctrlKey){scene.nav.zoomAt(Math.exp(-dy*0.010),p[0],p[1]);return;}
+    if(Math.abs(dx)>Math.abs(dy)*1.2){scene.nav.look(-dx*0.6,0);return;}
+    scene.nav.zoomAt(Math.exp(-dy*0.0016),p[0],p[1]);}
+  /* Apple's web engine gives a trackpad's pinch as a gesture of its own (not when fingers on a screen already pinch) */
+  function onGStart(e){if(!open||!scene||!scene.nav||pids().length||!scenePart(e.target))return;try{e.preventDefault();}catch(x){}gz={s:1};}
+  function onGChange(e){if(!gz)return;try{e.preventDefault();}catch(x){}var s1=e.scale||1,rr=root.getBoundingClientRect();
+    scene.nav.zoomAt(s1/gz.s,(e.clientX||rr.width/2)-rr.left,(e.clientY||rr.height/2)-rr.top);gz.s=s1;}
+  function onGEnd(e){if(!gz)return;try{e.preventDefault();}catch(x){}gz=null;}
   var hovAt=0,hvx=-1e9,hvy=-1e9;
-  function onMove(e){if(!open||!scene||!scene.touch||!root||(e.pointerType&&e.pointerType!=="mouse"&&e.pointerType!=="pen"))return;var t=Date.now();if(t-hovAt<240)return;
-    var tg=e.target;if(!tg||!tg.closest||!root.contains(tg)||tg.closest("button,a,input,textarea,select,.qsc-keys,.qsc-cap,.qsc-placebox"))return;
+  function onMove(e){if(PT[e.pointerId]){if(scene&&scene.nav)onDrag(e);return;}
+    if(!open||!scene||!scene.touch||!root||(e.pointerType&&e.pointerType!=="mouse"&&e.pointerType!=="pen"))return;var t=Date.now();if(t-hovAt<240)return;
+    var tg=e.target;if(!scenePart(tg))return;
     var rr=root.getBoundingClientRect(),x=e.clientX-rr.left,y=e.clientY-rr.top;if(Math.abs(x-hvx)+Math.abs(y-hvy)<26)return;
     hovAt=t;hvx=x;hvy=y;scene.touch(x,y,true);}
   function onVis(){if(!open)return;if(document.hidden){if(snd)snd.stop();}else if(soundOn)startSound();}
   function watch(on){
     if(on){window.addEventListener("keydown",onKey,true);document.addEventListener("focusin",onFocus,true);document.addEventListener("pointerdown",onPress,true);document.addEventListener("pointermove",onMove,true);
+      document.addEventListener("pointerup",onUp,true);document.addEventListener("pointercancel",onUp,true);
+      try{root.addEventListener("wheel",onWheel,{passive:false});}catch(e){root.addEventListener("wheel",onWheel,false);}
+      root.addEventListener("gesturestart",onGStart,false);root.addEventListener("gesturechange",onGChange,false);root.addEventListener("gestureend",onGEnd,false);
+      clearInterval(hourT);hourT=setInterval(hourTick,60000);
       document.addEventListener("visibilitychange",onVis);
       try{mo=new MutationObserver(dress);mo.observe(document.documentElement,{attributes:true});if(document.body)mo.observe(document.body,{attributes:true});}catch(e){}
       try{mq=window.matchMedia("(prefers-reduced-motion: reduce)");if(mq.addEventListener)mq.addEventListener("change",dress);else if(mq.addListener)mq.addListener(dress);}catch(e){mq=null;}}
     else{window.removeEventListener("keydown",onKey,true);document.removeEventListener("focusin",onFocus,true);document.removeEventListener("pointerdown",onPress,true);document.removeEventListener("pointermove",onMove,true);
+      document.removeEventListener("pointerup",onUp,true);document.removeEventListener("pointercancel",onUp,true);
+      try{root.removeEventListener("wheel",onWheel,{passive:false});}catch(e){root.removeEventListener("wheel",onWheel,false);}
+      root.removeEventListener("gesturestart",onGStart,false);root.removeEventListener("gesturechange",onGChange,false);root.removeEventListener("gestureend",onGEnd,false);
+      clearInterval(hourT);hourT=0;PT={};pinch=null;gz=null;
       document.removeEventListener("visibilitychange",onVis);
       try{if(mo)mo.disconnect();}catch(e){}mo=null;
       try{if(mq){if(mq.removeEventListener)mq.removeEventListener("change",dress);else if(mq.removeListener)mq.removeListener(dress);}}catch(e){}mq=null;}}
@@ -1629,7 +2094,7 @@ function create(H){H=H||{};
     words2();
     soundOn=soundStore();if(soundKey)soundKey.setAttribute("aria-pressed",soundOn?"true":"false");if(soundOn)startSound();
     try{H.onOpen&&H.onOpen();}catch(e){}}
-  function close(){if(!open||!root)return;listShow(false);clearTimeout(swapT);swapT=0;root.classList.remove("qsc-swap");
+  function close(){if(!open||!root)return;listShow(false);ctlShow(false);clearTimeout(swapT);swapT=0;root.classList.remove("qsc-swap");
     open=false;watch(false);try{scene.stop();}catch(e){}root.setAttribute("hidden","");holdOff();
     if(snd){snd.stop();clearTimeout(sndRel);var s=snd;sndRel=setTimeout(function(){if(!open&&snd===s){s.close();snd=null;}},H.releaseAfter>0?+H.releaseAfter:60000);}
     try{document.documentElement.removeAttribute("data-qsc-open");}catch(e){}
@@ -1644,7 +2109,11 @@ function create(H){H=H||{};
     scene:function(){build();var s=scene.state();s.open=open;s.kbd=root.classList.contains("qsc-kbd");return s;},
     restNow:function(){if(scene)scene.restNow();},wake:function(){if(scene)scene.wake();},
     sound:function(){return {on:soundOn,state:snd?snd.state():"none",world:snd?snd.world:null,key:snd?snd.key:null};},
-    place:function(){var p=placeNow();return p?p.id:null;},choose:choose};}
+    place:function(){var p=placeNow();return p?p.id:null;},choose:choose,
+    /* 4.0: the panel (open, close, whether open), her choices (and set one), the view (its state, and moving it, for tests) */
+    panel:{open:function(){build();ctlShow(true);},close:function(){ctlShow(false);},isOpen:function(){return ctlOpen;}},
+    settings:function(){var o={};for(var k in CF)if(CF.hasOwnProperty(k))o[k]=CF[k];o.light=lightId;return o;},set:function(k,v){if(k in CF)cfgSet(k,v);},
+    view:function(){return scene&&scene.nav?scene.nav:null;}};}
 
 window.QuietScreen={create:create,words:WORDS,v:3,rev:3,Sound:Sound,SOUNDS:SOUNDS};
 })();

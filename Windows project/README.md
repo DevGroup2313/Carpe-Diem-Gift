@@ -7,10 +7,21 @@ distributed copy carries a build marker.
 
 # Carpe Diem for Windows — standalone app
 
-**Build 1097, 9 December 2026.** The About panel in the app ends with
-"Build 1097 · 528171097".
+**Build 1098, 9 December 2026.** The About panel in the app ends with
+"Build 1098 · 528171098".
 
-## New in build 1097
+## New in build 1098
+
+The Quiet Screen can now be explored. Drag to look along the city, scroll or pinch to come closer, and press twice
+quickly to come closer still; the arrow keys, + and − do the same, and 0 brings back the whole view. Every part
+answers a press: the land, the water, the sky and the lantern. By night the city's lights brighten where you press; by
+day its windows catch the sun and birds rise. A small diamond key at the top right opens a panel with its own Day look
+and Night look. There you choose the light (by the hour, or dawn, morning, noon, afternoon, golden hour or dusk by
+day; moonrise, moonlight or deep night by night), come closer or go back to the whole view, choose the city, how the
+clouds drift, whether birds or falling stars pass, whether the words stay on the screen, whether it keeps moving, and
+how loud its soft sound is. Your choices are kept.
+
+## Earlier, in build 1097
 
 The Quiet Screen has its own Day look. In the Day theme, the city across the water stands in the sun under a blue sky
 with white clouds, and the keys and the list of cities are pale and lit, with dark words. At night it keeps its stars,
