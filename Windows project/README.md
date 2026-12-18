@@ -7,10 +7,16 @@ distributed copy carries a build marker.
 
 # Carpe Diem for Windows — standalone app
 
-**Build 1098, 9 December 2026.** The About panel in the app ends with
-"Build 1098 · 528171098".
+**Build 1099, 18 December 2026.** The About panel in the app ends with
+"Build 1099 · 528171099".
 
-## New in build 1098
+## New in build 1099
+
+Open the Inbox, the first key on a thought that comes back to you, now stands up from its card as Carpe Diem's other
+raised keys do, by Day and by Night: a fine rim, a darker edge beneath and a soft shadow. It rises under the pointer
+and presses down when pressed. By Night it lay flat on the card. The other keys on a returning thought are raised too.
+
+## Earlier, in build 1098
 
 The Quiet Screen can now be explored. Drag to look along the city, scroll or pinch to come closer, and press twice
 quickly to come closer still; the arrow keys, + and − do the same, and 0 brings back the whole view. Every part

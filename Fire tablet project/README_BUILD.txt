@@ -8,9 +8,9 @@ distributed copy carries a build marker.
 CARPE DIEM FOR THE FIRE TABLET
 ==============================
 
-Build 1098, 9 December 2026. The About panel inside the app ends with
-"Build 1098 · 528171098".
-The app's own version is 1098 too; Android usually shows it on the
+Build 1099, 18 December 2026. The About panel inside the app ends with
+"Build 1099 · 528171099".
+The app's own version is 1099 too; Android usually shows it on the
 app's information page (on a Fire tablet: Settings, then Apps &
 Notifications).
 
@@ -22,7 +22,13 @@ whenever something in it can make use of a connection. It needs no app
 store, no account and no browser.
 
 
-NEW IN BUILD 1098
+NEW IN BUILD 1099
+  Open the Inbox, the first key on a thought that comes back to you, now stands up from its card as Carpe Diem's other
+  raised keys do, by Day and by Night: a fine rim, a darker edge beneath and a soft shadow. It rises under the pointer
+  and presses down when pressed. By Night it lay flat on the card. The other keys on a returning thought are raised too.
+
+
+EARLIER, IN BUILD 1098
   The Quiet Screen can now be explored. Drag to look along the city, scroll or pinch to come closer, and press twice
   quickly to come closer still; the arrow keys, + and − do the same, and 0 brings back the whole view. Every part
   answers a press: the land, the water, the sky and the lantern. By night the city's lights brighten where you press; by
