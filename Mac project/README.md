@@ -7,11 +7,21 @@ distributed copy carries a build marker.
 
 # Carpe Diem for Mac
 
-**Build 1099, 18 December 2026.** The About panel in the app ends with
-"Build 1099 · 528171099". Finder's Get Info on the app shows
-version 1099.
+**Build 1100, 18 December 2026.** The About panel in the app ends with
+"Build 1100 · 528171100". Finder's Get Info on the app shows
+version 1100.
 
-## New in build 1099
+## New in build 1100
+
+The Quiet Screen has a new place across the water: the Citadelle, the great fortress of northern Haiti, on the real
+shape of its mountain (made from NASA's public survey of the ground's heights), by Day and by Night, with the forest
+on its slopes moving in the wind. In its panel, a new part, Water, chooses what floats in the middle: the lantern, a
+water lily, a glass float, a paper boat, or nothing at all. Without the lantern, a soft ring spreads over the water
+each time you breathe out. The sky moves too: the northern lights rise and fall, and the clouds drift and change their
+shape. The six falls of the elven valley are now real filmed water, and the day's birds are gulls drawn from a real
+gull model.
+
+## Earlier, in build 1099
 
 Open the Inbox, the first key on a thought that comes back to you, now stands up from its card as Carpe Diem's other
 raised keys do, by Day and by Night: a fine rim, a darker edge beneath and a soft shadow. It rises under the pointer

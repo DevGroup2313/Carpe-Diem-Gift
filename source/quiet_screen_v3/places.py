@@ -53,6 +53,12 @@ PLACES = [
          dlfr="De l’autre côté des douves, les tours d’Angkor se dressent au soleil.",
          ht="Angkor", lht="Lòt bò fose a, tou Angkor yo kanpe nan nwit lan.",
          dlht="Lòt bò fose a, tou Angkor yo kanpe nan solèy la."),
+    # 4.5 (18 December 2026): the Citadelle Laferriere on the real ground of its mountain (quiet_v3/haiti); the water before it
+    # is brought there for the view
+    dict(id="citadelle", world="elven", en="The Citadelle", fr="La Citadelle",
+         len="Across the water, the Citadelle keeps watch from its mountain.",
+         lfr="De l’autre côté de l’eau, la Citadelle veille du haut de sa montagne.",
+         ht="Sitadèl la", lht="Lòt bò dlo a, Sitadèl la ap veye sou tèt mòn li."),
     dict(id="vale", world="elven", en="The elven valley", fr="La vallée des elfes",
          len="Across the lake, the elven halls glow among the falls.",
          lfr="De l’autre côté du lac, les demeures des elfes brillent parmi les cascades.",
@@ -136,16 +142,47 @@ _CTL = dict(
             birds="Zwazo k ap pase", stars="Zetwal file", screenL="Ekran", wordsL="Mo sou ekran an", motion="Mouvman",
             motionApp="Menm jan ak app la", motionOn="Toujou ap bouje", soundL="Son dous", volume="Volim",
             hint="Glise pou gade toupatou. Woule oswa pense pou pwoche. Peze tè a, dlo a, syèl la oswa lantèn nan."))
+# 4.5: what floats in the middle of the water (the panel's Water part), and the press line for each choice. Without the lantern a
+# ring spreads over the water at each breath out, so the breathing words follow the ring
+_NONE_EN = "Breathe out as a ring spreads over the water, and in as the water stills."
+_NONE_FR = "Expirez quand un anneau s’étend sur l’eau, inspirez quand l’eau s’apaise."
+_NONE_HT = "Lage souf ou lè yon wonn ap gaye sou dlo a, epi rale souf ou lè dlo a kalme."
+_MID = dict(
+    en=dict(waterL="Water", middle="In the middle", lantern="Lantern", nothing="Nothing", lily="Water lily", float="Glass float",
+            boat="Paper boat",
+            hintNone="Drag to look around. Scroll or pinch to come closer. Press the land, the water or the sky.",
+            hintLily="Drag to look around. Scroll or pinch to come closer. Press the land, the water, the sky or the water lily.",
+            hintFloat="Drag to look around. Scroll or pinch to come closer. Press the land, the water, the sky or the glass float.",
+            hintBoat="Drag to look around. Scroll or pinch to come closer. Press the land, the water, the sky or the paper boat."),
+    fr=dict(waterL="Eau", middle="Au milieu", lantern="Lanterne", nothing="Rien", lily="Nénuphar", float="Flotteur en verre",
+            boat="Bateau en papier",
+            hintNone="Faites glisser pour regarder autour. Faites défiler ou pincez pour vous approcher. "
+                     "Touchez la terre, l’eau ou le ciel.",
+            hintLily="Faites glisser pour regarder autour. Faites défiler ou pincez pour vous approcher. "
+                     "Touchez la terre, l’eau, le ciel ou le nénuphar.",
+            hintFloat="Faites glisser pour regarder autour. Faites défiler ou pincez pour vous approcher. "
+                      "Touchez la terre, l’eau, le ciel ou le flotteur en verre.",
+            hintBoat="Faites glisser pour regarder autour. Faites défiler ou pincez pour vous approcher. "
+                     "Touchez la terre, l’eau, le ciel ou le bateau en papier."),
+    ht=dict(waterL="Dlo", middle="Nan mitan", lantern="Lantèn", nothing="Anyen", lily="Flè sou dlo", float="Boul vè",
+            boat="Batò papye",
+            hintNone="Glise pou gade toupatou. Woule oswa pense pou pwoche. Peze tè a, dlo a oswa syèl la.",
+            hintLily="Glise pou gade toupatou. Woule oswa pense pou pwoche. Peze tè a, dlo a, syèl la oswa flè a.",
+            hintFloat="Glise pou gade toupatou. Woule oswa pense pou pwoche. Peze tè a, dlo a, syèl la oswa boul vè a.",
+            hintBoat="Glise pou gade toupatou. Woule oswa pense pou pwoche. Peze tè a, dlo a, syèl la oswa batò papye a."))
 
 
 def words(app):
     """the app's breathing words and its place key's, in English, French and Haitian Creole (3.3): {'en': {...}, 'fr': {...}, 'ht': {...}}"""
     en, fr = _LAST[app]
     ht = _LAST_HT[app]
-    out = dict(en=dict(breathe=_IN_EN + " " + en, stay=en), fr=dict(breathe=_IN_FR + " " + fr, stay=fr), ht=dict(breathe=_IN_HT + " " + ht, stay=ht))
+    out = dict(en=dict(breathe=_IN_EN + " " + en, stay=en, breatheNone=_NONE_EN + " " + en),
+               fr=dict(breathe=_IN_FR + " " + fr, stay=fr, breatheNone=_NONE_FR + " " + fr),
+               ht=dict(breathe=_IN_HT + " " + ht, stay=ht, breatheNone=_NONE_HT + " " + ht))
     for lang in ("en", "fr", "ht"):
         out[lang].update(_KEY[lang])
         out[lang].update(_CTL[lang])
+        out[lang].update(_MID[lang])
     return out
 
 
@@ -182,6 +219,9 @@ def land(pre):
         if dm.get("size") != meta["size"] or dm.get("el") != meta["el"]:
             raise SystemExit("places: %s by day is not the size or place of its night" % pre)
         out.update(day=data("_day_land.jpg", "image/jpeg"), dayMeta=dict(sun=dm.get("sun")))
+    if os.path.exists(pre + "_sway.png"):
+        # Quiet Screen 4.4: how much each point bends in the wind (grey, half size), for the trees that move
+        out.update(sway=data("_sway.png", "image/png"))
     return out
 
 
