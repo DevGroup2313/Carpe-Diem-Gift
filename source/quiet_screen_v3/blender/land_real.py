@@ -752,14 +752,18 @@ def install():
 def ground(name, soil_col, soil=('dry_ground_01',), rock=('rock_face', 'cliff_side'), rock_col=(0.30, 0.26, 0.21), sand=None,
            sand_col=(0.42, 0.37, 0.29), sand_to=2.5, grass=None, grass_col=(0.10, 0.11, 0.06), grass_share=0.35, slope=(0.62, 0.86),
            rock_scale=10.0, strata=None, snow_from=None, snow_col=(0.62, 0.65, 0.72), macro=0.28, blend=None, relief=None,
-           rock_var=None):
+           rock_var=None, streaks=None, tint=None, snow_slope=(0.40, 0.72)):
     """bare ground of soil_col with the soil scan's detail at two sizes (so it does not repeat), broad patches of lighter
     and darker earth (macro), sand below sand_to metres, grass in patches (grass_share of the land), rock on the steep
     faces (rock_scale: the rock scan made that many times larger, which reads as a cliff), in layers if strata=(metres,
     depth); snow above snow_from where it can lie; blend=(attribute, colour[, scans]) to change the soil where the land
     says; relief=(metres, strength): bumps too small for the land's mesh; rock_var=(metres, patches, streaks): the rock's
     own variety, larger than any scan (so a great face never shows a scan's repeat): patches lighter and darker, that
-    many metres across, and dark streaks down the faces where water runs"""
+    many metres across, and dark streaks down the faces where water runs; streaks=(width, length, from, to): their size
+    in metres and how much of the face they take (the noise's range, from 0.56 to 0.74 by default: higher is fewer);
+    tint=[(colour, metres, from, to), ...]: stains of another colour in patches that many metres across (rust, lichen),
+    each over the share of the face the noise's range gives; snow_slope: the steepness (the normal's height) from which
+    the snow begins to lie, and from which it lies whole"""
     m = L.new_mat(name)
     N = L.Nodes(m)
     geo = N.n('ShaderNodeNewGeometry')
@@ -794,12 +798,17 @@ def ground(name, soil_col, soil=('dry_ground_01',), rock=('rock_face', 'cliff_si
         rd2, _, rh2 = scans(N, rock[:1], None, None, 0.0, box_vec=Pp, scale=rock_scale * 0.12)
         rdet = cmul(N, rd, cmix(N, 0.5, (1.0, 1.0, 1.0), rd2))
         rc = cmul(N, rdet, tuple(rock_col[:3]))
+        for k, (tc, tm, t0, t1) in enumerate(tint or ()):
+            tp = N.vmath('ADD', Pp, (37.1 * (k + 1), 11.3 * (k + 1), 5.7 * (k + 1)))
+            tn_ = N.n('ShaderNodeTexNoise', tp, None, 1.0 / tm, 4.0, 0.6).outputs['Factor']
+            rc = cmix(N, smoothstep(N, tn_, t0, t1), rc, cmul(N, rdet, tuple(tc[:3])))
         if rock_var is not None:
             pv = N.n('ShaderNodeTexNoise', Pp, None, 1.0 / rock_var[0], 5.0, 0.62).outputs['Factor']
             pf = N.math('ADD', 1.0, N.math('MULTIPLY', N.math('SUBTRACT', pv, 0.5), 2.0 * rock_var[1]))
-            sv = N.vmath('MULTIPLY', Pp, (1.0 / 5.0, 1.0 / 5.0, 1.0 / 80.0))
+            swid, slen, s0, s1 = streaks if streaks is not None else (5.0, 80.0, 0.56, 0.74)
+            sv = N.vmath('MULTIPLY', Pp, (1.0 / swid, 1.0 / swid, 1.0 / slen))
             sk = N.n('ShaderNodeTexNoise', sv, None, 1.0, 3.0, 0.5).outputs['Factor']
-            sf = N.math('SUBTRACT', 1.0, N.math('MULTIPLY', smoothstep(N, sk, 0.56, 0.74), rock_var[2]))
+            sf = N.math('SUBTRACT', 1.0, N.math('MULTIPLY', smoothstep(N, sk, s0, s1), rock_var[2]))
             rc = cscale(N, rc, N.math('MULTIPLY', pf, sf))
         if strata is not None:
             wob = N.n('ShaderNodeTexNoise', Pp, None, 0.01, 3.0, 0.5).outputs['Factor']
@@ -814,7 +823,7 @@ def ground(name, soil_col, soil=('dry_ground_01',), rock=('rock_face', 'cliff_si
         tn = N.n('ShaderNodeTexNoise', Pp, None, 0.002, 6.0, 0.6).outputs['Factor']
         hz = N.math('ADD', Z, N.math('MULTIPLY', N.math('SUBTRACT', tn, 0.5), 500.0))
         hi = smoothstep(N, hz, snow_from, snow_from + 200.0)
-        fl = smoothstep(N, nz_, 0.40, 0.72)
+        fl = smoothstep(N, nz_, snow_slope[0], snow_slope[1])
         col = cmix(N, N.math('MULTIPLY', hi, fl), col, tuple(snow_col[:3]))
     b = N.n('ShaderNodeBsdfPrincipled')
     N.link(col, b.inputs['Base Color'])
@@ -1129,6 +1138,7 @@ class Palms:
 # so that the warm lit faces stand out against cooler shade. The pixel filter is narrower than at night, for crisp detail
 DAY = os.environ.get('LAND_DAY', '') not in ('', '0')
 SUN_EL, SUN_E, SUN_COL = 27.0, 3.4, (1.0, 0.89, 0.75)
+SUN_AZ = None           # a city may set its own bearing for the sun by day (None: the moon's bearing)
 SKY_DAY, SKY_E = (0.14, 0.19, 0.29, 1.0), 0.55
 DAY_FILTER = 1.15
 
@@ -1150,7 +1160,7 @@ def render_day(sc, out, sun_light, world_bg, lamps, spp):
     L.set_switches(0.0, 0.0)
     set_spill(False)
     lamps.set(False)
-    az = float(sun_light.get('az', 130.0))
+    az = float(SUN_AZ) if SUN_AZ is not None else float(sun_light.get('az', 130.0))
     el = SUN_EL
     ob = [o for o in bpy.data.objects if o.data == sun_light][0]
     a, e = math.radians(az), math.radians(el)

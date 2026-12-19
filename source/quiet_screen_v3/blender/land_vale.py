@@ -30,8 +30,11 @@ import land_real as LR
 from scipy.spatial import cKDTree
 
 LR.install()
-# by day, the valley in the late sun: lower and more golden than over the other cities
+# by day, the valley in the late sun: lower and more golden than over the other cities, and from the side (the right,
+# a little behind the eye), so that the left side's cliffs take it slantwise and show their relief, and the right side's
+# stand in cool shade
 LR.SUN_EL, LR.SUN_COL = 17.0, (1.0, 0.83, 0.62)
+LR.SUN_AZ = 100.0
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'out_vale'
 MODE = sys.argv[2] if len(sys.argv) > 2 else 'final'
@@ -162,8 +165,10 @@ def mount_h(X, Y):
     # the high peaks: one far in the valley's line, seen through it, sharp; massifs on either side
     peaks = (1150.0 * g(th, -0.50, 0.09) * np.exp(-((r - 11000.0) / 2200.0) ** 2)
              + 1200.0 * g(th, 0.52, 0.09) * np.exp(-((r - 12500.0) / 2400.0) ** 2)
-             + 1250.0 * g(th, 0.015, 0.035) * np.exp(-((r - 15500.0) / 2000.0) ** 2))
+             + 1120.0 * g(th, 0.015, 0.035) * np.exp(-((r - 15500.0) / 2000.0) ** 2))
     peaks = peaks * (0.30 + 1.10 * nz2.ridged(X / 1300.0 + 1.7, Y / 1300.0 + 6.2, 6) ** 1.4)
+    # crags on the far peak in the valley's line: ridges and gullies, so that its snow lies in fields between bare rock
+    peaks = peaks + 150.0 * nz.ridged(X / 380.0 + 3.3, Y / 380.0 + 1.9, 5) * g(th, 0.015, 0.05) * np.exp(-((r - 15500.0) / 2600.0) ** 2)
     h = (240.0 + 1350.0 * rg * side + 150.0 * gul * side + peaks) * L.smooth(4200.0, 8000.0, r)
     return h - 30.0
 
@@ -309,18 +314,22 @@ def urban(X, Y):
 # the cliffs' rock is pale limestone in beds: layers a few metres thick, lighter and darker, with a few dark streaks where
 # water runs down (so that the great faces read as layered rock, not as a curtain)
 M_LAND = LR.ground('land', (0.056, 0.055, 0.048), soil=('dry_ground_01',), grass=('aerial_grass_rock',), grass_col=(0.032, 0.044, 0.028),
-                   grass_share=0.72, rock=('rock_face',), rock_col=(0.25, 0.245, 0.23), rock_scale=24.0, rock_var=(60.0, 0.45, 0.16),
+                   grass_share=0.72, rock=('rock_face',), rock_col=(0.205, 0.19, 0.165), rock_scale=24.0, rock_var=(60.0, 0.45, 0.16),
                    strata=(16.0, 0.30), snow_from=640.0, blend=('urb', (0.24, 0.23, 0.21), ('large_sandstone_blocks_01',)),
                    relief=(5.0, 0.30))
-M_MOUNT = LR.ground('mount', (0.052, 0.053, 0.058), soil=('dry_ground_01',), grass=('aerial_grass_rock',), grass_col=(0.030, 0.040, 0.030),
-                    grass_share=0.45, rock=('rock_face', 'cliff_side'), rock_col=(0.12, 0.12, 0.125), rock_scale=30.0,
-                    rock_var=(300.0, 0.35, 0.25), snow_from=1050.0, macro=0.35, relief=(60.0, 0.35))
+# the mountains: wooded low down (dark green through the air), bare rock higher, snow only where it can lie (the steep
+# faces and the ribs between the snowfields stay bare)
+M_MOUNT = LR.ground('mount', (0.052, 0.053, 0.058), soil=('dry_ground_01',), grass=('aerial_grass_rock',), grass_col=(0.026, 0.040, 0.024),
+                    grass_share=0.60, rock=('rock_face', 'cliff_side'), rock_col=(0.12, 0.12, 0.125), rock_scale=30.0,
+                    rock_var=(300.0, 0.35, 0.25), snow_from=1120.0, snow_slope=(0.55, 0.80), macro=0.35, relief=(60.0, 0.35))
 # the walls' rock: pale granite, a little warm, from a scan of solid weathered rock (no beds: granite has none) at a smaller
-# scale than the land's (the faces are in real relief now), in broad patches lighter and darker, long dark streaks where
-# water runs down, and grass and moss on every ledge
+# scale than the land's (the faces are in real relief now), in broad patches lighter and darker, many long dark streaks
+# where water runs down, stains of rust and patches of dark lichen, and grass and moss on every ledge
 M_WALL = LR.ground('wall', (0.060, 0.058, 0.050), soil=('dry_ground_01',), grass=('aerial_grass_rock',), grass_col=(0.034, 0.048, 0.026),
-                   grass_share=0.85, rock=('rock_face',), rock_col=(0.31, 0.295, 0.27), rock_scale=6.0,
-                   rock_var=(90.0, 0.50, 0.55), slope=(0.55, 0.80), relief=(2.5, 0.35), macro=0.30)
+                   grass_share=0.85, rock=('rock_face',), rock_col=(0.235, 0.215, 0.185), rock_scale=6.0,
+                   rock_var=(70.0, 0.55, 0.65), streaks=(6.0, 110.0, 0.50, 0.64),
+                   tint=[((0.33, 0.245, 0.16), 45.0, 0.56, 0.70), ((0.115, 0.12, 0.10), 18.0, 0.60, 0.72)],
+                   slope=(0.55, 0.80), relief=(2.5, 0.35), macro=0.30)
 M_MIST = mist_mat()
 M_FALLS = falls_mat()
 M_RIVER = river_mat()
@@ -333,10 +342,11 @@ ELF = LR.style(storey=4.4, win=(0.80, 1.05), ratio=(2.4, 3.0), space=(2.1, 2.7),
                lit=0.36, shut=0.0, E=1.4, g_sill=0.8, g_k=1.0, depth=0.45, lamps=GLOWS)
 HALL = dict(ELF, storey=5.2, win=(0.95, 1.25), ratio=(2.6, 3.2), space=(2.4, 3.0), lit=0.42)
 TOWER = dict(ELF, storey=5.6, space=(2.4, 3.2), lit=0.42)
-# the stone: pale, a little warm or a little cool; the roofs: slate, verdigris, dark slate, a few of old copper and shingle
-STONES = [(0.76, 0.70, 0.58), (0.72, 0.68, 0.60), (0.78, 0.72, 0.60), (0.70, 0.67, 0.62), (0.80, 0.74, 0.64)]
+# the stone: honey and cream, warm (golden in the low sun), none of it white; the roofs: slate, verdigris, dark slate, old
+# copper and shingle
+STONES = [(0.68, 0.60, 0.46), (0.64, 0.58, 0.48), (0.70, 0.62, 0.47), (0.62, 0.57, 0.50), (0.72, 0.64, 0.51)]
 ROOFS = [(0.10, 0.13, 0.14), (0.12, 0.17, 0.16), (0.09, 0.11, 0.13), (0.14, 0.24, 0.21), (0.20, 0.15, 0.11), (0.11, 0.12, 0.16)]
-ROOF_W = [3, 4, 2, 3, 1, 2]
+ROOF_W = [4, 2, 3, 1, 3, 3]
 
 # ---------- the land ----------
 print('land', flush=True)
@@ -447,8 +457,8 @@ def rock_wall(a, b_, name):
     G = (D[:, 1:] - D[:, :-1]) / np.maximum(Z[:, 1:] - Z[:, :-1], 1e-3)
     Zm = 0.5 * (Z[:, 1:] + Z[:, :-1])
     clus = L.smooth(0.30, 0.62, nz2.fbm(S[:, 1:] / 60.0 + 4.4, 1.9, 3))
-    ok = (G > 1.3) & (bl[:, None] > 0.85) & (Zm > zf[:, None] + 14.0) & (Zm < zt[:, None] - 5.0)
-    ok &= np.random.RandomState(31).rand(*G.shape) < 0.55 * clus
+    ok = (G > 1.0) & (bl[:, None] > 0.85) & (Zm > zf[:, None] + 14.0) & (Zm < zt[:, None] - 5.0)
+    ok &= np.random.RandomState(31).rand(*G.shape) < 0.85 * clus
     ii, jj = np.nonzero(ok)
     rr = fr[ii] + 0.5 * (D[ii, jj] + D[ii, jj + 1])
     for t, r, z in zip(ths_w[ii], rr, Zm[ii, jj]):
@@ -530,7 +540,7 @@ def tower(x, y, z, side, h, yaw, rh=None, roof=None, bid=None):
     """a slender tower: square, its windows in tall rows, a swept spire"""
     st = STONES[rnd.randrange(len(STONES))]
     EH.cur.update(col=tuple(c * rnd.uniform(0.96, 1.04) for c in st), open=TOWER)
-    EH.cur['pcol'] = roof or ROOFS[rnd.choice((0, 1, 3))]
+    EH.cur['pcol'] = roof or ROOFS[rnd.choice((0, 2, 5, 3))]
     b = rnd.random() if bid is None else bid
     L.house(EH, x, y, z, side, side, h, yaw, b, roof='flat', sink=6.0)
     sp = rh if rh is not None else side * 2.6
@@ -1133,7 +1143,7 @@ for x, y, z in zip(tx[gard], ty[gard], tz[gard]):
 for (x, y) in QUAY_TREES:
     TP.place(broad(0.45), x, y, gz(x, y) - 0.3, rnd.uniform(8.0, 12.0), rnd.uniform(0, 2 * math.pi), rnd.uniform(0.0, 0.04))
 # shrubs and small pines on the walls' ledges, in lines along them (as on any great cliff), never in the falls
-li = np.random.RandomState(15).permutation(len(LEDGES))[:3400]
+li = np.random.RandomState(15).permutation(len(LEDGES))[:12000]
 n_l = 0
 for k in li:
     x, y, z = LEDGES[k]
@@ -1170,7 +1180,7 @@ if MODE == 'check':
     sys.exit(0)
 print('render', flush=True)
 ch = LR.render_all(sc, OUT, moon, bg, 0.8, LA, SPP)
-json.dump(dict(scene='vale', haze_km=8.0, moon_colour=(0.74, 0.81, 1.0)), open(os.path.join(OUT, 'info.json'), 'w'))
+json.dump(dict(scene='vale', haze_km=10.5, moon_colour=(0.74, 0.81, 1.0)), open(os.path.join(OUT, 'info.json'), 'w'))
 if not L.CROP:
     lights = L.halos(ch)
     n = L.save_channels(ch, lights, os.path.join(OUT, 'land_vale'))
