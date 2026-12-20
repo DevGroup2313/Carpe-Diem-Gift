@@ -8,9 +8,9 @@ distributed copy carries a build marker.
 CARPE DIEM FOR THE FIRE TABLET
 ==============================
 
-Build 1100, 18 December 2026. The About panel inside the app ends with
-"Build 1100 · 528171100".
-The app's own version is 1100 too; Android usually shows it on the
+Build 1101, 20 December 2026. The About panel inside the app ends with
+"Build 1101 · 528171101".
+The app's own version is 1101 too; Android usually shows it on the
 app's information page (on a Fire tablet: Settings, then Apps &
 Notifications).
 
@@ -22,7 +22,17 @@ whenever something in it can make use of a connection. It needs no app
 store, no account and no browser.
 
 
-NEW IN BUILD 1100
+NEW IN BUILD 1101
+  On the Quiet Screen, each place now has its own real flower on the water, made as films are made, by following the
+  light: thin petals with the light passing through them, their fine veins, and the sky and the sun on them; by Night
+  the same flower glows from within. A press on the flower is answered as the stones on Vesta's water answer, with their
+  own sounds: it sinks a little under your finger, rings spread over the water, and it springs back when you let go. In
+  the panel, the Water part names each place's own things. The sky has real clouds that drift with the wind you choose,
+  and a new choice, Weather: Fair, Showers or Rain. The trees of seven more places move in the wind, the Citadelle is
+  seen from about a kilometre and a half, and the soft murmur of water under the music is gone.
+
+
+EARLIER, IN BUILD 1100
   The Quiet Screen has a new place across the water: the Citadelle, the great fortress of northern Haiti, on the real
   shape of its mountain (made from NASA's public survey of the ground's heights), by Day and by Night, with the forest
   on its slopes moving in the wind. In its panel, a new part, Water, chooses what floats in the middle: the lantern, a

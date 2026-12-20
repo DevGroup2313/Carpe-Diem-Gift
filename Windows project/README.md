@@ -7,10 +7,20 @@ distributed copy carries a build marker.
 
 # Carpe Diem for Windows — standalone app
 
-**Build 1100, 18 December 2026.** The About panel in the app ends with
-"Build 1100 · 528171100".
+**Build 1101, 20 December 2026.** The About panel in the app ends with
+"Build 1101 · 528171101".
 
-## New in build 1100
+## New in build 1101
+
+On the Quiet Screen, each place now has its own real flower on the water, made as films are made, by following the
+light: thin petals with the light passing through them, their fine veins, and the sky and the sun on them; by Night
+the same flower glows from within. A press on the flower is answered as the stones on Vesta's water answer, with their
+own sounds: it sinks a little under your finger, rings spread over the water, and it springs back when you let go. In
+the panel, the Water part names each place's own things. The sky has real clouds that drift with the wind you choose,
+and a new choice, Weather: Fair, Showers or Rain. The trees of seven more places move in the wind, the Citadelle is
+seen from about a kilometre and a half, and the soft murmur of water under the music is gone.
+
+## Earlier, in build 1100
 
 The Quiet Screen has a new place across the water: the Citadelle, the great fortress of northern Haiti, on the real
 shape of its mountain (made from NASA's public survey of the ground's heights), by Day and by Night, with the forest
