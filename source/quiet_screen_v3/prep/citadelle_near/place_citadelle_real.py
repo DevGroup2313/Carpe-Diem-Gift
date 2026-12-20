@@ -81,12 +81,12 @@ p_ban = LC.parked("p_banana"); FL.banana(p_ban, 3)
 FL.broadleaf(p_forest, 3, seed=611, greens=(5,), H=(9.0, 15.0), name="bright")
 FL.broadleaf(p_forest, 1, seed=651, greens=(7,), H=(10.0, 16.0), name="cecropia")
 FL.broadleaf(p_dry, 1, seed=641, greens=(5,), H=(7.0, 12.0), name="brightdry")
-LC.scatter(near, "forest_near", p_forest, 1 / 55, "forest", (0.8, 1.5), 3)
+LC.scatter(near, "forest_near", p_forest, 1 / 55, "forest", (0.8, 1.5) if not os.environ.get("CIT_CLOSE") else (0.55, 1.05), 3)
 LC.scatter(near, "dry_near", p_dry, 1 / 50, "forest_dry", (0.8, 1.4), 13)
 LC.scatter(near, "edge_near", p_edge, 1 / 40, "edge", (0.8, 1.3), 23)
-LC.scatter(near, "scrub_near", p_sg, 1 / 90 if not os.environ.get("CIT_CLOSE") else 1 / 38, "scrub", (0.7, 1.5), 24)
+LC.scatter(near, "scrub_near", p_sg, 1 / 90 if not os.environ.get("CIT_CLOSE") else 1 / 16, "scrub", (0.6, 1.4), 24)
 if os.environ.get("CIT_CLOSE"):
-    LC.scatter(near, "under_near", p_under, 1 / 45, "scrub", (0.6, 1.3), 25)
+    LC.scatter(near, "under_near", p_under, 1 / 18, "scrub", (0.5, 1.2), 25)
 LC.scatter(near, "palms_near", p_palm, 1 / 240, "palms", (0.8, 1.2), 4)
 LC.scatter(near, "seagrape_near", p_sg, 1 / 18, "seagrape", (0.6, 1.4), 5)
 LC.scatter(near, "banana_near", p_ban, 1 / 60, "banana", (0.8, 1.2), 6)
@@ -132,8 +132,8 @@ STONE = weathered("stone", [(0.070, 0.064, 0.055), (0.092, 0.085, 0.072), (0.080
                             (0.106, 0.098, 0.083), (0.056, 0.051, 0.045)], scale=0.05, dark=0.42)
 if os.environ.get("CIT_CLOSE"):
     # 20 December, seen near (her pictures): the walls a pale weathered grey, their rain streaks darker
-    STONE = weathered("stone_near", [(0.150, 0.146, 0.136), (0.185, 0.180, 0.166), (0.165, 0.158, 0.146), (0.200, 0.192, 0.176),
-                                     (0.215, 0.208, 0.192), (0.125, 0.120, 0.112)], scale=0.05, dark=0.55)
+    STONE = weathered("stone_near", [(0.105, 0.100, 0.090), (0.140, 0.134, 0.120), (0.122, 0.115, 0.102), (0.158, 0.150, 0.134),
+                                     (0.176, 0.168, 0.150), (0.088, 0.084, 0.076)], scale=0.035, dark=0.48)
 TILE = LC.varied("tile", [(0.30, 0.10, 0.055), (0.40, 0.15, 0.08), (0.27, 0.12, 0.08)], scale=0.03, rough=0.7)
 LEAD = LC.varied("roofgrey", [(0.40, 0.40, 0.38), (0.34, 0.34, 0.33)], scale=0.1, rough=0.6)
 PLASTER = LC.varied("plaster", [(0.66, 0.6, 0.48), (0.58, 0.52, 0.42), (0.47, 0.27, 0.18), (0.62, 0.56, 0.46)], scale=0.04,
@@ -215,7 +215,7 @@ def path_up():
         bm.faces.new((rows[i][0], rows[i][1], rows[i + 1][1], rows[i + 1][0]))
     me = bpy.data.meshes.new("path"); bm.to_mesh(me); bm.free()
     o = bpy.data.objects.new("path", me); coll.objects.link(o)
-    me.materials.append(LC.varied("pathstone", [(0.30, 0.28, 0.24), (0.38, 0.35, 0.30), (0.26, 0.24, 0.21)], scale=0.6, rough=0.9, bump=0.3, bump_scale=0.5))
+    me.materials.append(LC.varied("pathstone", [(0.27, 0.26, 0.23), (0.33, 0.31, 0.28), (0.24, 0.23, 0.20)], scale=0.6, rough=0.9, bump=0.3, bump_scale=0.5))
 
 
 def citadelle():

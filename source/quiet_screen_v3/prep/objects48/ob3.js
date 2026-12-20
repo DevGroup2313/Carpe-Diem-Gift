@@ -24,7 +24,7 @@ var VS=[
 "  vec3 w=uM*(p*uT.w)+uT.xyz;vec3 nw=uM*n;",
 "  if(uRf.x>0.5){float dp=max(0.0,w.y);w.y=-w.y;nw.y=-nw.y;",
 "    float q=dp/max(uT.w,1e-4);w.x+=uRf.z*uT.w*q*(0.55*sin(q*9.0+uRf.y*2.7)+0.45*sin(q*15.0-uRf.y*3.9+w.z*20.0/max(uT.w,1e-4)));}",
-"  vW=w;vN=nw;vC=aC/255.0;vT=aT/65535.0;vMa=uMa[m];vMb=uMb[m];vE=mc.x>0.0?0.0:wt;",
+"  vW=w;vN=nw;vC=aC/255.0;vT=aT/65535.0;vMa=uMa[m];vMb=uMb[m];vE=mc.x>0.0?1.0:wt;",
 "  vec3 d=w-uCam;float zc=dot(d,uF);",
 "  gl_Position=vec4(dot(d,uR)/uPr.x*uMap.x+uMap.y*zc,dot(d,uU)/uPr.y*uMap.z+uMap.w*zc,(zc*(uPr.w+uPr.z)-2.0*uPr.w*uPr.z)/(uPr.w-uPr.z),zc);}"
 ].join("\n");

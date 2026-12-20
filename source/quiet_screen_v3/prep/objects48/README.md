@@ -8,4 +8,5 @@ drawn live in WebGL at the screen's full sharpness; pressed, it sinks with a low
   `python3 -I things2.py models2.json [ids]`
 - `ob3.js`: the renderer (the scene's own sky as a cube for reflections, the land's Hable curve, sway, flames, glows).
 - `apply_ob3.py`: patches the Quiet Screen (the output of `sky47/apply_wx.py`): `python3 -I apply_ob3.py IN.html OUT.html models2.json ob3.js`.
-- `thud_wav.py`, `rec3.js`, `ob3shot.js`: preview films with the press sound, and close checks.
+- `plop_wav.py`, `rec3.js`, `ob3shot.js`: preview films with the press sound (a soft plop, nothing under it), and close checks.
+- La Citadelle's thing: the red hibiscus by day, the same flower glowing by night (`hibiscus`, `hibiscus_glow`).

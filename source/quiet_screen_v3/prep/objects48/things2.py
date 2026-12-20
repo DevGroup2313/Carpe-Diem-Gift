@@ -616,8 +616,141 @@ def build_starlight():
     meta = {"kind": "light", "mats": mats, "anch": anch, "float": {"rock": 0.25, "lap": 0.0, "hover": 1, "dip": 0.45}, "draw": 0.95, "normR": 0.30}
     return parts, meta, A
 
+# ================================================================ La Citadelle: the hibiscus (day) and the fireflies (night)
+H_PETAL, H_LEAF, H_COLUMN, H_CALYX = (0, 0, 0.5, 0.5), (0.5, 0, 1.0, 0.5), (0, 0.5, 0.25, 0.75), (0.25, 0.5, 0.5, 0.75)
 
-BUILD = {"lotus": build_lotus, "alabaster": build_alabaster, "barque": build_barque, "starlight": build_starlight}
+
+def hib_petal_tex(u, v):
+    """u across the petal, v from its foot (0) to its rim (1): deep red, a crimson eye at the foot, darker veins fanning out"""
+    a = np.abs(u - 0.5) * 2
+    n = vnoise(u, v, 8, 8, seed=131, octaves=4)
+    col = lerp(hexc("#c8141f"), hexc("#e2283a"), n * 0.8)
+    col = lerp(col, hexc("#f04a4a"), smoothstep(0.75, 1.0, v) * 0.35)
+    col = lerp(col, hexc("#6d0618"), 1 - smoothstep(0.08, 0.26, v))
+    ang = (u - 0.5) * (0.6 + 0.8 * v)
+    ph = np.abs(((ang * 34.0) % 1.0) - 0.5)
+    vein = np.exp(-(ph / 0.07) ** 2) * smoothstep(0.1, 0.4, v) * (1 - smoothstep(0.85, 1.0, v))
+    col = col * (1 - 0.12 * vein)[..., None]
+    col = col * (1 - 0.15 * smoothstep(0.92, 1.0, a))[..., None]
+    return col, 0.48 + 0.08 * n
+
+
+def hib_leaf_tex(u, v):
+    """a glossy dark leaf: u across (0.5 the midrib), v along it; the side veins run out and forward"""
+    n = vnoise(u, v, 6, 10, seed=141, octaves=4)
+    col = lerp(hexc("#1f4a1c"), hexc("#2f6327"), n)
+    mid = np.exp(-((u - 0.5) / 0.012) ** 2)
+    side = np.exp(-(np.abs((((v - np.abs(u - 0.5) * 0.9) * 9.0) % 1.0) - 0.5) / 0.05) ** 2) * (np.abs(u - 0.5) > 0.02)
+    col = lerp(col, hexc("#5d8a3e"), np.clip(mid * 0.8 + side * 0.35, 0, 1))
+    return col, 0.22 + 0.10 * n
+
+
+def hib_column_tex(u, v):
+    """the staminal column: red along it, the stamens' yellow pollen on its last third"""
+    col = lerp(hexc("#c11a24"), hexc("#d82634"), vnoise(u, v, 20, 4, seed=151))
+    return col, 0.45 + 0 * u
+
+
+def hib_glow_tex(u, v):
+    """by night the same petal, its fourth channel how much it glows: most at its crimson heart, along its veins, softly at its rim"""
+    col, _ = hib_petal_tex(u, v)
+    ang = (u - 0.5) * (0.6 + 0.8 * v)
+    ph = np.abs(((ang * 34.0) % 1.0) - 0.5)
+    vein = np.exp(-(ph / 0.09) ** 2) * smoothstep(0.1, 0.4, v)
+    glow = np.clip(0.42 + 0.58 * (1 - smoothstep(0.05, 0.75, v)) + 0.12 * vein, 0, 1)
+    return col, glow
+
+
+def build_hibiscus(glow=False):
+    A = Atlas(1024)
+    A.paint(H_PETAL, hib_glow_tex if glow else hib_petal_tex); A.paint(H_LEAF, hib_leaf_tex); A.paint(H_COLUMN, hib_column_tex)
+    A.paint(H_CALYX, lambda u, v: (lerp(hexc("#3d6b2a"), hexc("#5a8a3a"), vnoise(u, v, 6, 6, seed=161)), 0.4 + 0 * u))
+    parts = []
+    fc = np.array([0.0, 0.05, 0.0])
+    tilt = rot_x(0.34)                     # the flower lies open on the water, its face a little toward the eye
+    for i in range(5):
+        az = TAU * i / 5 + 0.3
+        L, W = 0.50, 0.50
+        radial = np.array([math.sin(az), 0, math.cos(az)]); tang = np.array([math.cos(az), 0, -math.sin(az)]); up = np.array([0, 1.0, 0])
+        def fn(U, V, az=az, radial=radial, tang=tang):
+            v = 2 * V - 1
+            Uc = np.clip(U, 0, 1)
+            w = np.where(Uc < 0.58, W * (Uc / 0.58) ** 0.65, W * np.sqrt(np.clip(1 - ((Uc - 0.58) / 0.42) ** 2, 0, 1)) ** 0.8)
+            lean = 0.50 + 1.02 * U ** 0.6                       # a trumpet at the foot, opening almost flat toward the rim
+            r = U * L * np.sin(lean) * 0.95 + 0.02
+            y = U * L * np.cos(lean) * 0.55
+            ruff = 0.020 * np.sin(v * 6.0 + az * 3.0) * smoothstep(0.55, 1.0, U) * (0.4 + 0.6 * np.abs(v)) + 0.012 * np.sin(v * 15.0 + az) * smoothstep(0.82, 1.0, U)
+            cup = 0.10 * W * v * v * (1 - U)
+            P = fc + r[..., None] * radial + (y + ruff + cup)[..., None] * up + (v * w * 1.05)[..., None] * tang
+            return P[..., 0], P[..., 1], P[..., 2]
+        V, F, UV = grid(22, 19, fn)
+        p = Part(V, F, UV=np.stack([UV[:, 1], UV[:, 0]], 1), mat=0, w=UV[:, 0] ** 1.5 * 0.7).rect(H_PETAL)
+        p.V = (p.V - fc) @ tilt.T + fc
+        parts.append(p)
+    # the staminal column, rising and leaning out from the heart, the stamens' pollen and the five stigma pads at its end
+    col = [fc + (tilt @ np.array([0.0, 0.02 + 0.36 * t, 0.12 * t ** 2])) for t in np.linspace(0, 1, 14)]
+    Vc, Fc, UVc = tube(col, np.linspace(0.013, 0.008, 14), seg=12)
+    parts.append(Part(Vc, Fc, UV=UVc, mat=0, w=0.6).rect(H_COLUMN))
+    for k in range(40):
+        t = 0.58 + 0.34 * RNG.random(); base = fc + tilt @ np.array([0.0, 0.02 + 0.36 * t, 0.12 * t ** 2])
+        d = tilt @ np.array([math.cos(k * 2.4), 0.6, math.sin(k * 2.4)]); d /= np.linalg.norm(d)
+        Vs, Fs, UVs = tube([base, base + d * 0.028], 0.0018, seg=5)
+        parts.append(Part(Vs, Fs, UV=UVs * 0.1 + 0.02, mat=0, w=0.6).rect(H_COLUMN))
+        Va, Fa, UVa = lathe([(0.0, -0.005), (0.005, -0.002), (0.005, 0.002), (0.0, 0.005)], 6)
+        pa = Part(Va + base + d * 0.03, Fa, UV=UVa, mat=1, w=0.6).rect((0.5, 0.75, 0.5625, 0.8125))
+        parts.append(pa)
+    tipc = fc + tilt @ np.array([0.0, 0.39, 0.12])
+    for k in range(5):
+        d = tilt @ np.array([math.cos(k * TAU / 5) * 0.8, 0.6, math.sin(k * TAU / 5) * 0.8]); d /= np.linalg.norm(d)
+        Va, Fa, UVa = lathe([(0.0, -0.006), (0.007, -0.002), (0.007, 0.003), (0.0, 0.007)], 8)
+        parts.append(Part(Va + tipc + d * 0.022, Fa, UV=UVa, mat=2, w=0.6).rect((0.5625, 0.75, 0.625, 0.8125)))
+    # the calyx under the flower, and two glossy leaves afloat beside it
+    Vk, Fk, UVk = lathe([(0.0, -0.06), (0.04, -0.05), (0.07, -0.02), (0.08, 0.01), (0.06, 0.03)], 20,
+                        fn=lambda ph, k, r, y: (r * (1 + 0.12 * abs(math.cos(2.5 * ph)) * (k > 2)), y))
+    parts.append(Part((Vk @ tilt.T) + fc, Fk, UV=UVk, mat=3).rect(H_CALYX))
+    for (cx, cz, yaw, L) in ((-0.55, 0.18, 2.4, 0.62), (0.42, -0.30, -0.6, 0.55)):
+        def lf(U, V, L=L):
+            v = 2 * V - 1
+            w = 0.42 * L * np.sin(np.pi * np.clip(U, 0, 1) ** 0.8) ** 0.8
+            serr = 0.012 * (np.abs(np.sin(U * 40.0)) ** 2) * smoothstep(0.1, 0.3, U)
+            x = U * L; z = v * (w + serr * np.abs(v))
+            y = 0.012 + 0.03 * v * v * (1 - U) + 0.02 * np.sin(U * 3.0) * U
+            return x, y, z
+        V, F, UV = grid(16, 9, lf)
+        parts.append(Part(V, F, UV=np.stack([UV[:, 1], UV[:, 0]], 1), mat=4, w=UV[:, 0] ** 2 * 0.3).rect(H_LEAF).xf(R=rot_y(yaw), t=(cx, 0, cz)))
+    A.paint((0.5, 0.75, 0.5625, 0.8125), lambda u, v: (lerp(hexc("#f2b41e"), hexc("#ffd34a"), vnoise(u, v, 4, 4, seed=171)), 0.6 + 0 * u))
+    A.paint((0.5625, 0.75, 0.625, 0.8125), lambda u, v: (lerp(hexc("#b0101c"), hexc("#d01c2a"), vnoise(u, v, 4, 4, seed=172)), 0.7 + 0 * u))
+    mats = [[1.0, 0.0, 0.75, 0.0, 0, 0, 0, 0.30, 1.0, 1.0, 0, 0],    # 0 petals and column, velvety, the light through them
+            [1.0, 0.0, 0.30, 0.0, 0, 0, 0, 0.0, 1.0, 1.0, 0, 0],     # 1 pollen
+            [1.0, 0.0, 0.40, 0.0, 0, 0, 0, 0.4, 1.0, 1.0, 0, 0],     # 2 stigma pads
+            [1.0, 0.0, 0.30, 0.0, 0, 0, 0, 0.0, 0, 0, 0, 0],         # 3 calyx
+            [1.0, 0.0, 0.35, 0.0, 0, 0, 0, 0.0, 1.0, 0.8, 0, 0]]     # 4 leaves, glossy
+    meta = {"kind": "flower", "mats": mats, "anch": {}, "float": {"rock": 0.5, "lap": 0.4, "dip": 0.22, "sway": 1.0}, "draw": 1.25}
+    if glow:
+        # by night it glows from within (her words, 20 December: "keep the same flower in Night mode and make it glow"): its petals
+        # a deep rose light, strongest at the heart; the pollen gold; the leaves and the water lit by it
+        mats[0] = [0.5, 0.0, 0.75, 1.0, 1.00, 0.12, 0.15, 0.30, 1.0, 1.0, 0, 0]
+        mats[1] = [0.6, 0.0, 0.30, 1.0, 1.00, 0.72, 0.30, 0.0, 1.0, 1.0, 0, 0]
+        mats[2] = [0.7, 0.0, 0.40, 1.0, 1.00, 0.30, 0.36, 0.4, 1.0, 1.0, 0, 0]
+        meta["kind"] = "glow"
+        meta["anch"] = {"light": [0.0, 0.16, 0.05, 1.0], "lightc": [1.0, 0.22, 0.26], "glow": [[0.0, 0.12, 0.04, 0.62]], "pool": [[0.0, 0.0, 0.0, 1.25]]}
+    return parts, meta, A
+
+
+def build_fireflies():
+    """the koukouy: a cloud of fireflies over the water, each flashing in its own time (drawn as lights; a speck of a body)"""
+    A = Atlas(64)
+    V = np.array([[0.0, 0.40, 0.0], [0.001, 0.40, 0.0], [0.0, 0.401, 0.0]]); F = np.array([[0, 1, 2]])
+    parts = [Part(V, F, UV=np.zeros((3, 2)), mat=0)]
+    mats = [[1.0, 0.0, 0.0, 0.0, 0, 0, 0, 0, 0, 0, 0, 0]]
+    anch = {"flies": [[0.0, 0.36, 0.0, 0.55, 34]], "light": [0.0, 0.36, 0.0, 1.0], "lightc": [0.78, 1.0, 0.42],
+            "glow": [[0.0, 0.36, 0.0, 0.0]], "pool": [[0.0, 0.0, 0.0, 0.9]]}
+    meta = {"kind": "light", "mats": mats, "anch": anch, "float": {"rock": 0.0, "lap": 0.0, "hover": 1, "dip": 0.30}, "draw": 1.0, "normR": 0.55}
+    return parts, meta, A
+
+
+BUILD = {"lotus": build_lotus, "alabaster": build_alabaster, "barque": build_barque, "starlight": build_starlight,
+         "hibiscus": build_hibiscus, "hibiscus_glow": lambda: build_hibiscus(True), "fireflies": build_fireflies}
 
 if __name__ == "__main__":
     out = sys.argv[1]

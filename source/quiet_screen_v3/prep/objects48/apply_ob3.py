@@ -36,7 +36,7 @@ def rep(old, new, count=1):
 rep('var OBS={},OBIDS=["lily","float","boat"];',
     'var OBS={},OBIDS=["lily","float","boat"];\n' + OB3JS + '''
 /* each place's thing by day and by night (4.8; a place without one yet keeps the lantern) */
-var PLACE3={angkor:{day:"lotus",night:""},thebes:{day:"barque",night:"alabaster"},city:{day:"",night:"starlight"}};
+var PLACE3={angkor:{day:"lotus",night:""},thebes:{day:"barque",night:"alabaster"},city:{day:"",night:"starlight"},citadelle:{day:"hibiscus",night:"hibiscus_glow"}};
 var O3D=null;
 function o3Rec(id){if(!id)return null;if(O3D===null){try{var e=document.getElementById("qsc-ob3-data");O3D=e?JSON.parse(e.textContent):{};}catch(x){O3D={};}}return O3D[id]||null;}
 function o3Has(id){return !!o3Rec(id);}''')
@@ -101,21 +101,17 @@ rep('  function init(){if(gl&&PM)return true;if(broken)return false;', r'''  /* 
   function o3Cur(){return OB.cur&&OB.v>0.3&&o3Has(OB.cur)?OB.cur:"";}
   function o3Hold(x,y){if(!ok||!W0||!o3Cur()||!lampAt(x,y))return false;var tn=now();
     if(still){flareAt=clk(tn);if(!(burstTo>0)){burstBase=stillT;burstFrom=tn;}burstTo=tn+2400;if(!run){run=true;kick();}return true;}
-    P3.hold=true;P3.v=Math.min(P3.v,0)-2.4;P3.tr=1;var A=OA;
-    if(A){var dx=(x-(A.x0+A.x1)/2)/Math.max(8,(A.x1-A.x0)/2),rk=(P3.dip||0.4)<0.2?2.2:1.0;P3.vz-=1.3*rk*Math.max(-1,Math.min(1,dx));P3.vx+=0.8*rk;}
+    P3.hold=true;P3.tr=0.6;var A=OA,T=(tn-t0)/1000;rings[ri]=[orbX,orbZ,T,0.05];ri=(ri+1)%3;
+    if(A){var dx=(x-(A.x0+A.x1)/2)/Math.max(8,(A.x1-A.x0)/2);P3.vz-=0.25*Math.max(-1,Math.min(1,dx));P3.vx+=0.18;}
     navWake(3200);return true;}
-  function o3Unhold(fl){if(!P3.hold)return;P3.hold=false;if(!fl){navWake(2400);return;}
-    var f=FLOUR[P3.seq%FLOUR.length],sg=P3.seq%2?1:-1;P3.seq++;P3.tr=1;
-    if(f==="spin")P3.wy+=3.4*sg;else if(f==="wobble"){P3.vx+=2.3;P3.vz-=1.8*sg;}else if(f==="hop")P3.v+=3.0;else if(f==="twirl"){P3.wy+=2.3*sg;P3.vz+=1.8*sg;}
-    var T=(now()-t0)/1000;for(var i=0;i<14;i++){var a=i/14*TAU+Math.random()*0.4;
-      P3.drops.push({a:a,r:0.50+0.25*Math.random(),vy:1.5+1.3*Math.random(),vr:0.55+0.55*Math.random(),t0:T,s:0.6+0.7*Math.random()});}
-    if(P3.drops.length>42)P3.drops.splice(0,P3.drops.length-42);navWake(3400);}
-  function o3Step(dt,st){if(st||!(dt>0)){P3.y=P3.hold?-0.12:0;P3.v=0;P3.wy=0;P3.vx=P3.vz=0;P3.rx=P3.rz=0;return;}
-    var n=Math.max(1,Math.ceil(dt/0.004)),h=dt/n;
-    for(var i=0;i<n;i++){var tg=P3.hold?-(P3.dip||0.40):0,kk=P3.hold?560:150,cc=P3.hold?40:7.2;
+  /* let go: it comes back up gently, a little past where it rests, and settles */
+  function o3Unhold(fl){if(!P3.hold)return;P3.hold=false;navWake(fl?3400:2400);}
+  function o3Step(dt,st){if(st||!(dt>0)){P3.y=P3.hold?-0.06:0;P3.v=0;P3.wy=0;P3.vx=P3.vz=0;P3.rx=P3.rz=0;return;}
+    var n=Math.max(1,Math.ceil(dt/0.004)),h=dt/n,dp=Math.min(0.16,(P3.dip||0.4)*0.55);
+    for(var i=0;i<n;i++){var tg=P3.hold?-dp:0,kk=P3.hold?70:55,cc=P3.hold?12:4.0;
       P3.v+=(kk*(tg-P3.y)-cc*P3.v)*h;P3.y+=P3.v*h;
-      P3.vx+=(-62*P3.rx-4.6*P3.vx)*h;P3.rx+=P3.vx*h;P3.vz+=(-62*P3.rz-4.6*P3.vz)*h;P3.rz+=P3.vz*h;
-      P3.wy*=Math.exp(-h*1.15);P3.yaw+=P3.wy*h;}P3.tr*=Math.exp(-dt*1.3);}
+      P3.vx+=(-40*P3.rx-3.2*P3.vx)*h;P3.rx+=P3.vx*h;P3.vz+=(-40*P3.rz-3.2*P3.vz)*h;P3.rz+=P3.vz*h;
+      P3.wy*=Math.exp(-h*1.15);P3.yaw+=P3.wy*h;}P3.tr*=Math.exp(-dt*1.1);}
   function o3Rot(yaw,rx,rz){var cy=Math.cos(yaw),sy=Math.sin(yaw),cx=Math.cos(rx),sx=Math.sin(rx),cz=Math.cos(rz),sz=Math.sin(rz);
     return new Float32Array([cy*cz+sy*sx*sz,cx*sz,-sy*cz+cy*sx*sz, -cy*sz+sy*sx*cz,cx*cz,sy*sz+cy*sx*cz, sy*cx,-sx,cy*cx]);}
   function o3Lin(){var key=palKey+"|"+(WX.o).toFixed(2);if(LIN3.k===key)return LIN3.c;
@@ -123,7 +119,7 @@ rep('  function init(){if(gl&&PM)return true;if(broken)return false;', r'''  /* 
     var g=0.6*WX.o;LIN3={k:key,c:{hi:L(pal.skyHi,g),lo:L(pal.skyLo,g),wa:L(pal.water,g*0.5)}};return LIN3.c;}
   function o3Draw(id,B,cp,T,dy,st,flare,dt,mw){var m=o3Model(id),o=LV;if(!m||!o||!o.ok){lvHide();OA=null;return;}
     P3.dip=(m.fl&&m.fl.dip)||0.40;o3Step(st?0:Math.min(0.05,dt),st);
-    var s=orbR*m.draw,f3=m.fl||{},rk=f3.rock!=null?f3.rock:0.5,lamp=m.kind==="lamp",lite=m.kind==="light";
+    var s=orbR*m.draw,f3=m.fl||{},rk=f3.rock!=null?f3.rock:0.5,lamp=m.kind==="lamp",lite=m.kind==="light",gfl=m.kind==="glow";
     var bob=st?0:(0.030*Math.sin(T*TAU/5.8)+0.016*Math.sin(T*TAU/3.7+1.1)),hov=f3.hover?(st?0:0.035*Math.sin(T*1.1)):0;
     var y=(bob+0.05*HV.v+P3.y+hov)*s;
     var lx=0,lz=0;if(HV.v>0.01&&OA){var cx=(OA.x0+OA.x1)/2,hw=Math.max(8,(OA.x1-OA.x0)/2);
@@ -139,6 +135,7 @@ rep('  function init(){if(gl&&PM)return true;if(broken)return false;', r'''  /* 
       [w,[w[0],-w[1],w[2]]].forEach(function(q,j){var pp=project(q,B,cp);if(!(pp[2]>0.02))return;var X=(pp[0]+1)*0.5*W0,Y=(1-pp[1])*0.5*H0;
         X0=Math.min(X0,X);X1=Math.max(X1,X);if(j===0){Y0=Math.min(Y0,Y);Y1=Math.max(Y1,Y);}else R1=Math.max(R1,Y);});}
     var an=m.anch||{},ext=[];(an.flame||[]).forEach(function(f){ext.push([f,f[3]*1.4]);});(an.glow||[]).forEach(function(f){ext.push([f,f[3]*1.7]);});
+    (an.flies||[]).forEach(function(f){ext.push([f,f[3]*2.4]);});
     (an.pool||[]).forEach(function(f){var w=W(f);w[1]=0;var pp=project(w,B,cp);if(!(pp[2]>0.02))return;var X=(pp[0]+1)*0.5*W0,Y=(1-pp[1])*0.5*H0,r=f[3]*s/(pp[2]*TANY)*H0*0.5;
       X0=Math.min(X0,X-r);X1=Math.max(X1,X+r);R1=Math.max(R1,Y+r*0.3);Y0=Math.min(Y0,Y-r*0.3);});
     ext.forEach(function(e){var w=W(e[0]),pp=project(w,B,cp);if(!(pp[2]>0.02))return;var X=(pp[0]+1)*0.5*W0,Y=(1-pp[1])*0.5*H0,r=e[1]*s/(pp[2]*TANY)*H0*0.5;
@@ -155,27 +152,41 @@ rep('  function init(){if(gl&&PM)return true;if(broken)return false;', r'''  /* 
       var gs_=Math.min(1,GRD.sun||0),wc=[1-0.10*gs_+0.10*gs_*GRD.sc[0],1-0.25*gs_+0.25*gs_*GRD.sc[1],1-0.45*gs_+0.45*gs_*GRD.sc[2]];
       sc=[2.6*wc[0]*(1-0.72*ov),2.45*wc[1]*(1-0.72*ov),2.2*wc[2]*(1-0.72*ov)];}
     else{sun=[moon[0],Math.max(0.12,moon[1]),moon[2]];var st_=pal.star,mk=0.10+0.22*Math.min(1,mw||0);sc=[st_[0]*mk,st_[1]*mk*1.05,st_[2]*mk*1.25];}
-    var fk=st?1:0.93+0.07*Math.sin(T*9.0)*Math.sin(T*3.3+1.0),lit=lamp?(dy?0.25:1):lite?(dy?0.35:1):0;
+    var fk=st?1:0.93+0.07*Math.sin(T*9.0)*Math.sin(T*3.3+1.0),lit=lamp?(dy?0.25:1):lite||gfl?(dy?0.35:1):0;
+    /* a glowing flower breathes its light, slowly */
+    if(gfl&&!st)fk=0.88+0.12*Math.sin(T*TAU/6.5);
     /* a light breathes: slowly brighter and softer, about every five and a half seconds */
     if(lite&&!st)fk=0.86+0.14*Math.sin(T*TAU/5.5);
     var lp=an.light?W(an.light):[0,-9,0],lc=an.lightc||[1,0.6,0.3];
-    var li=(lamp?2.1*fk*(1+0.55*flare):lite?1.25*fk*(1+0.9*flare):0)*(dy?0.15:1);
+    var li=(lamp?2.1*fk*(1+0.55*flare):lite?1.25*fk*(1+0.9*flare):gfl?1.15*fk*(1+0.3*flare):0)*(dy?0.15:1);
     var parts=[];
     (an.flame||[]).forEach(function(f,i){var w=W(f),hf=f[3]*s*(1+0.25*flare),cs=hf/2.835;
       parts.push([1,w[0],w[1]+hf*0.35,w[2],hf*2.6,0.30*lit,0.17*lit,0.07*lit,1,i]);parts.push([0,w[0],w[1]+1.085*cs,w[2],cs,1,1,1,dy?0.85:1,i+0.37]);});
     (an.pool||[]).forEach(function(f,i){var w=W(f),sz=f[3]*s;if(!(li>0))return;parts.push([4,w[0],0.002*s,w[2],sz,lc[0]*0.32*li/2.1,lc[1]*0.32*li/2.1,lc[2]*0.32*li/2.1,1,i]);});
-    (an.glow||[]).forEach(function(f,i){var w=W(f),sz=f[3]*s*(1+0.35*flare);
+    if(gfl)(an.glow||[]).forEach(function(f,i){var w=W(f),sz=f[3]*s;parts.push([1,w[0],w[1],w[2],sz*1.5,lc[0]*0.13*lit*fk,lc[1]*0.13*lit*fk,lc[2]*0.13*lit*fk,1,i]);
+      parts.push([1,w[0],w[1],w[2],sz*0.6,lc[0]*0.20*lit*fk,lc[1]*0.22*lit*fk,lc[2]*0.22*lit*fk,1,i+0.5]);});
+    if(!gfl)(an.glow||[]).forEach(function(f,i){var w=W(f),sz=f[3]*s*(1+0.35*flare);
       parts.push([1,w[0],w[1],w[2],sz*1.3,0.16*lit*fk,0.20*lit*fk,0.28*lit*fk,1,i]);parts.push([1,w[0],w[1],w[2],sz*0.45,0.30*lit*fk,0.34*lit*fk,0.42*lit*fk,1,i+0.5]);
       parts.push([3,w[0],w[1],w[2],sz*1.15,0.40*lit*fk,0.46*lit*fk,0.60*lit*fk,0.32,i+0.2]);});
     (an.motes||[]).forEach(function(f){var w=W(f),r=f[3]*s*(1+0.8*flare);for(var i=0;i<22;i++){var a=i*2.399+T*0.25*(i%2?1:-1),hh=((T*0.06+i*0.137)%1);
       parts.push([2,w[0]+Math.cos(a)*r*(0.5+0.5*((i*0.37)%1)),w[1]-r*0.6+hh*r*2.2,w[2]+Math.sin(a)*r*(0.5+0.5*((i*0.61)%1)),r*0.06,0.8*lit,0.88*lit,1.0*lit,Math.sin(hh*3.1416),i*0.71]);}});
+    /* the koukouy (La Citadelle by night): fireflies drifting about over the water, each flashing in its own time; pressed, they
+       all flash at once and scatter, then drift back */
+    (an.flies||[]).forEach(function(f){var c=W(f),R=f[3]*s*(1+1.8*flare),n=f[4]||30;
+      for(var i=0;i<n;i++){var h1=(i*0.6180339)%1,h2=(i*0.4142136)%1,h3=(i*0.7320508)%1,tt=st?7:T;
+        var x=c[0]+R*(0.62*Math.sin(tt*(0.16+0.22*h1)+h2*TAU)+0.25*Math.sin(tt*(0.43+0.3*h3)+h1*9.0)),
+            y=c[1]+R*(0.30*Math.sin(tt*(0.21+0.2*h2)+h3*TAU)+0.12*Math.sin(tt*0.9+i))*(1-0.3*flare),
+            z=c[2]+R*(0.62*Math.cos(tt*(0.13+0.2*h3)+h1*TAU)+0.25*Math.cos(tt*(0.37+0.3*h2)+h2*7.0));
+        var per=1.8+2.7*h3,ph=Math.sin(TAU*(tt/per+h1)),b=Math.pow(Math.max(0,ph),8)*0.95+0.07+0.9*flare;
+        if(y<0.004*s)y=0.004*s;
+        parts.push([1,x,y,z,R*0.11,0.42*b*lit,0.62*b*lit,0.16*b*lit,1,i*0.37]);parts.push([2,x,y,z,R*0.035,0.85*b*lit,1.0*b*lit,0.55*b*lit,1,i*0.91]);}});
     for(var i=P3.drops.length-1;i>=0;i--){var d=P3.drops[i],tt=T-d.t0,h=(d.vy*tt-4.9*tt*tt)*0.55;if(tt<0||h<-0.02||tt>1.4){if(tt>1.4||h<-0.02)P3.drops.splice(i,1);continue;}
       var rr=(d.r+d.vr*tt)*s;parts.push([2,orbX+Math.cos(d.a)*rr,h*s,orbZ+Math.sin(d.a)*rr*0.8,0.035*s*d.s,0.55,0.62,0.70,dy?0.9:0.45,i*0.3]);}
     var zc=(orbX-cp[0])*B.F[0]+(-cp[1])*B.F[1]+(orbZ-cp[2])*B.F[2];
     var S3={R:B.R,U:B.U,F:B.F,cam:cp,pr:[ASP*TANY,TANY,Math.max(0.01,zc-4*s),zc+4*s],map:[W0/sd,W0/sd-2*x0/sd-1,H0/sd,1-H0/sd+2*y0/sd],M:Mx,T:Tw,
       sunD:sun,sunC:sc,wa:LC.wa,amb:dy?[1.0,1.0,1-ov,0]:[0.8,0.9,0,0],lp:[lp[0],lp[1],lp[2],li],lc:lc,
       wl:[0,st?0:0.010*s*(f3.lap!=null?f3.lap:0.3),T,0],gr:[GRD.t[0],GRD.t[1],GRD.t[2],GRD.s],gs:[0.5+0.5*GRD.x,0,0,0],
-      fx:[flare,(lamp?(dy?0.30:1.6*fk*(1+0.5*flare)):lite?(dy?0.8:2.0*fk*(1+0.6*flare)):0),0,s*1.6],refl:dy?0.50:0.58,wob:st?0:0.05+0.12*WX.r,t:st?7:T%600,parts:parts};
+      fx:[flare,(lamp?(dy?0.30:1.6*fk*(1+0.5*flare)):lite?(dy?0.8:2.0*fk*(1+0.6*flare)):gfl?(dy?0.35:0.95*fk*(1+0.25*flare)):0),0,s*1.6],refl:dy?0.50:0.58,wob:st?0:0.05+0.12*WX.r,t:st?7:T%600,parts:parts};
     S3.x=[dy?1.0:1.0,dy?1.35:1.0,0,0];S3.sw=[st?0:T%600,st?0:0.011*(0.6+0.4*Math.min(2.4,CS)),st?0:P3.tr*2.2,st?0:0.006];
     o3Env(o.r3.R,dy);
     var g=o.gl,cvv=o.cv;g.viewport(0,0,cvv.width,cvv.height);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);
@@ -186,23 +197,18 @@ rep('  function init(){if(gl&&PM)return true;if(broken)return false;', r'''  /* 
 # ---- the thud, in the screen's own sound: a deep tone falling a little, a second above it, under a soft knock (as the seal's)
 rep('''    touch:function(kind,x){if(!ctx||!live)return;var t=ctx.currentTime+0.02;if(t<lastTouch+0.25)return;lastTouch=t;var p=Math.max(-0.8,Math.min(0.8,x||0));''',
     '''    touch:function(kind,x){if(!ctx||!live)return;var t=ctx.currentTime+0.02;var p=Math.max(-0.8,Math.min(0.8,x||0));
-      if(kind==="thud"){thud(t,p);return;}if(t<lastTouch+0.25)return;lastTouch=t;''')
-rep('''  function drop(at,p){''', '''  function thud(at,p){var o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(76,at);o.frequency.exponentialRampToValueAtTime(54,at+0.34);
-    g.gain.setValueAtTime(0.0001,at);g.gain.linearRampToValueAtTime(0.20,at+0.008);g.gain.exponentialRampToValueAtTime(0.0001,at+0.44);o.connect(g);out(g,p,0.92,0.12);o.start(at);o.stop(at+0.48);
-    var o2=ctx.createOscillator(),g2=ctx.createGain();o2.frequency.setValueAtTime(120,at);o2.frequency.exponentialRampToValueAtTime(94,at+0.20);
-    g2.gain.setValueAtTime(0.0001,at);g2.gain.linearRampToValueAtTime(0.07,at+0.006);g2.gain.exponentialRampToValueAtTime(0.0001,at+0.26);o2.connect(g2);out(g2,p,0.9,0.12);o2.start(at);o2.stop(at+0.30);
-    NZ=NZ||noiseBuf();var s=src(),bp=ctx.createBiquadFilter();bp.type="bandpass";bp.frequency.value=620;bp.Q.value=0.9;var gn=ctx.createGain();
-    gn.gain.setValueAtTime(0.0001,at);gn.gain.linearRampToValueAtTime(0.06,at+0.004);gn.gain.exponentialRampToValueAtTime(0.0001,at+0.11);s.connect(bp);bp.connect(gn);out(gn,p,0.8,0.22);
-    s.stop(at+0.16);
-    /* the water closing over it: a low gulp */
-    var o3=ctx.createOscillator(),g3=ctx.createGain();o3.frequency.setValueAtTime(260,at+0.03);o3.frequency.exponentialRampToValueAtTime(130,at+0.13);
-    g3.gain.setValueAtTime(0.0001,at+0.03);g3.gain.linearRampToValueAtTime(0.022,at+0.04);g3.gain.exponentialRampToValueAtTime(0.0001,at+0.15);o3.connect(g3);out(g3,p,0.7,0.3);o3.start(at+0.03);o3.stop(at+0.17);}
+      if(kind==="plop"){plop(t,p);return;}if(kind==="object3")return;if(t<lastTouch+0.25)return;lastTouch=t;''')
+rep('''  function drop(at,p){''', '''  function plop(at,p){[[330+R()*40,2.0,0.045,0.075,0],[520+R()*60,1.7,0.018,0.05,0.04],[240+R()*20,1.5,0.016,0.06,0.075]].forEach(function(b){
+      var o=ctx.createOscillator(),g=ctx.createGain(),t=at+b[4];o.type="sine";o.frequency.setValueAtTime(b[0],t);o.frequency.exponentialRampToValueAtTime(b[0]*b[1],t+b[3]);
+      g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(b[2],t+0.004);g.gain.exponentialRampToValueAtTime(0.0001,t+b[3]*1.6);o.connect(g);out(g,p,0.8,0.35);o.start(t);o.stop(t+b[3]*1.7);});
+    var o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(118,at);o.frequency.exponentialRampToValueAtTime(82,at+0.08);
+    g.gain.setValueAtTime(0.0001,at);g.gain.linearRampToValueAtTime(0.024,at+0.006);g.gain.exponentialRampToValueAtTime(0.0001,at+0.10);o.connect(g);out(g,p,0.8,0.2);o.start(at);o.stop(at+0.12);}
   function drop(at,p){''')
 
 # ---- the screen: a press held on the thing sinks it and thuds; let go it rises; a drag lets it go without a flourish
 rep('''    var p=pxy(e),tn=Date.now();PT[e.pointerId]={x:p[0],y:p[1],x0:p[0],y0:p[1],lt:tn,vx:0,vy:0,moved:false,touch:e.pointerType==="touch"};''',
     '''    var p=pxy(e),tn=Date.now();PT[e.pointerId]={x:p[0],y:p[1],x0:p[0],y0:p[1],lt:tn,vx:0,vy:0,moved:false,touch:e.pointerType==="touch"};
-    if(pids().length===1&&scene.hold&&scene.hold(p[0],p[1])&&snd&&soundOn&&snd.touch)snd.touch("thud",root.clientWidth?p[0]/root.clientWidth*2-1:0);''')
+    if(pids().length===1&&scene.hold&&scene.hold(p[0],p[1])&&snd&&soundOn&&snd.touch)snd.touch("plop",root.clientWidth?p[0]/root.clientWidth*2-1:0);''')
 rep('''    if(!P.moved&&Math.sqrt((p[0]-P.x0)*(p[0]-P.x0)+(p[1]-P.y0)*(p[1]-P.y0))>(P.touch?10:5)){P.moved=true;scene.nav.drag(true);}''',
     '''    if(!P.moved&&Math.sqrt((p[0]-P.x0)*(p[0]-P.x0)+(p[1]-P.y0)*(p[1]-P.y0))>(P.touch?10:5)){P.moved=true;scene.nav.drag(true);if(scene.unhold)scene.unhold(false);}''')
 rep('''  function onUp(e){var P=PT[e.pointerId];if(!P)return;delete PT[e.pointerId];var left=pids().length;
@@ -238,6 +244,14 @@ rep('''root.setAttribute("data-qsc-ob",CF.ob);''', '''root.setAttribute("data-qs
 rep('''waterL:"Water",middle:"In the middle",lantern:"Lantern",nothing:"Nothing",''',
     '''waterL:"Water",middle:"In the middle",lantern:"Lantern",nothing:"Nothing",placeOwn:"The place's own",
   hintThing:"Drag to look around. Scroll or pinch to come closer. Press the land, the water, the sky or what floats on it.",''')
+
+# ---- a press let go on a thing in 3D makes no second sound (its plop was the press's own)
+rep('''    if(lampAt(x,y)){kickAt=T;flareAt=T;ring(T);rings[ri]=[orbX,orbZ,T+0.45,0.015];ri=(ri+1)%3;navWake(2800);return CFG.ob==="lantern"?"lantern":"object";}''',
+    '''    if(lampAt(x,y)){kickAt=T;flareAt=T;ring(T);rings[ri]=[orbX,orbZ,T+0.45,0.015];ri=(ri+1)%3;navWake(2800);return CFG.ob==="lantern"?"lantern":o3Cur()?"object3":"object";}''')
+
+# ---- her words (20 December 2026): "I hate the white noise in the background": the water's murmur under the music (a noise
+#      darkened to a sea, a river, a brook or a lake) is gone; the music, the birds, the crickets and the rain stay
+rep('''  function bed(){if(!S||parts.indexOf("b")<0)return;''', '''  function bed(){return;if(!S||parts.indexOf("b")<0)return;''')
 
 # ---- the models' block
 blk = '<script type="application/json" id="qsc-ob3-data">' + json.dumps(M, separators=(",", ":")) + '</script>\n'
