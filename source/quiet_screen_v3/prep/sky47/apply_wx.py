@@ -28,25 +28,41 @@ rep('''.qsc-screen[data-qsc-gl="1"] .qsc-ov{opacity:1}''', '''.qsc-screen[data-q
 
 # ---------------------------------------------------------------- the drawing: under the rain, the land darker and greyer as it
 # goes into the rain's haze, its cloud shadows gone under a grey sky, the water rougher (uWx: how overcast, how hard it rains)
+rep('''"vec3 daysky(vec3 c,float az,float up,float refl){float sd=cos(az-uC.w);",''', '''"float rh(vec2 p,float s){return fract(sin(dot(p,vec2(127.1,311.7))+s)*43758.5453);}",
+/* 4.7: the rings raindrops make on the water: in cells of the water (sc metres), each cell's drop striking at its own moments (a
+   new place each time; only some cells each time, more as it rains harder), its ring spreading for about a second and fading:
+   the slope it gives the water, so that the reflections waver round it */
+"vec2 rrip(vec2 p,float sc,float sd){vec2 q=p/sc,b=floor(q-0.5),g=vec2(0.0);float t=uWx.z;",
+"  for(int j=0;j<2;j++)for(int i=0;i<2;i++){vec2 id=b+vec2(float(i),float(j));",
+"    float per=0.9+0.6*rh(id,sd+3.1),ph=t/per+rh(id,sd),cyc=floor(ph);ph-=cyc;",
+"    float on=step(rh(id+cyc,sd+5.3),uWx.y*1.1);vec2 ctr=id+0.2+0.6*vec2(rh(id+cyc,sd+7.9),rh(id+cyc,sd+9.4));",
+"    vec2 dv=q-ctr;float d=length(dv),x=(d-ph*0.55)*14.0;",
+"    g+=dv/max(d,0.001)*(sin(x*3.1416)*exp(-x*x*0.35)*(1.0-ph)*(1.0-ph)*on);}",
+"  return g*0.17;}",
+"vec3 daysky(vec3 c,float az,float up,float refl){float sd=cos(az-uC.w);",''')
 rep('''"uniform sampler2D tC;uniform vec4 uCs,uCw,uCo,uCm,uCx,uCp;uniform vec3 cCa,cCb,cCh;",''',
     '''"uniform sampler2D tC;uniform vec4 uCs,uCw,uCo,uCm,uCx,uCp,uWx;uniform vec3 cCa,cCb,cCh;",''')
 rep('''"  if(uLs.z>0.5)ld*=1.0-smoothstep(0.55,0.76,texture2D(tN,vec2(az*0.9+uFc.z,el*6.0+0.23)).g)*vec3(0.26,0.25,0.22);",''',
     '''"  if(uLs.z>0.5)ld*=1.0-smoothstep(0.55,0.76,texture2D(tN,vec2(az*0.9+uFc.z,el*6.0+0.23)).g)*vec3(0.26,0.25,0.22)*(1.0-uWx.x);",''')
 rep('''"  vec3 col=mix(ld,mix(cLo,cHz,0.42)*0.95*mk.r,mk.g*(1.0-0.45*uLs.z))*wB;",''',
     '''"  vec3 col=mix(ld,mix(cLo,cHz,0.42)*0.95*mk.r,mk.g*(1.0-0.45*uLs.z))*wB;",
-"  if(uWx.x>0.0)col=mix(col*mix(1.0,0.80,uWx.x),cCh*0.92*mk.r*wB,clamp(uWx.y*(0.08+0.45*mk.g)+uWx.x*(0.04+0.12*mk.g),0.0,0.75));",''')
+"  if(uWx.x>0.0)col=mix(col*mix(1.0,0.80,uWx.x)*mix(1.0,0.82,uWx.y),cCh*0.80*mk.r*wB,clamp(uWx.y*(0.08+0.45*mk.g)+uWx.x*(0.04+0.12*mk.g),0.0,0.75));",
+/* the veil of rain over the far shore: fine falling streaks, paler, more over the farther land, in broad curtains that drift */
+"  if(uWx.y>0.001){float vn=texture2D(tN,vec2(sv.x*uO.z/1900.0,sv.y*0.30+uWx.z*0.55)).b,sh=0.55+0.9*texture2D(tN,vec2(az*0.45-uWx.z*0.004,0.37)).a;",
+"    col=mix(col,cCh*1.06*mk.r*wB,clamp(smoothstep(0.42,0.80,vn)*uWx.y*0.22*sh*(0.35+0.65*mk.g),0.0,0.4));}",''')
 rep('''"      if(uC.y>0.5)ld*=1.0-smoothstep(0.55,0.76,texture2D(tN,vec2(az*0.9+uDy.y,el*6.0+0.23)).g)*vec3(0.26,0.25,0.22);",''',
     '''"      if(uC.y>0.5)ld*=1.0-smoothstep(0.55,0.76,texture2D(tN,vec2(az*0.9+uDy.y,el*6.0+0.23)).g)*vec3(0.26,0.25,0.22)*(1.0-uWx.x);",
-"      if(uWx.x>0.0)ld=mix(ld*mix(1.0,0.80,uWx.x),cCh*0.92,clamp(uWx.y*(0.08+0.45*mk.g)+uWx.x*(0.04+0.12*mk.g),0.0,0.75));",''')
+"      if(uWx.x>0.0)ld=mix(ld*mix(1.0,0.80,uWx.x)*mix(1.0,0.82,uWx.y),cCh*0.80,clamp(uWx.y*(0.08+0.45*mk.g)+uWx.x*(0.04+0.12*mk.g),0.0,0.75));",''')
 rep('''"    g+=(r1*0.105+r2*0.070*lod)*lod*mix(0.30,1.0,pa)*uSk.w;",''',
     '''"    g+=(r1*0.105+r2*0.070*lod)*lod*mix(0.30,1.0,pa)*uSk.w;",
-"    g+=(r1*0.05+r2*0.09)*lod*uWx.y;",''')
+"    if(uWx.y>0.001){g+=(r1*0.03+r2*0.06)*lod*uWx.y;float fd=smoothstep(28.0,4.0,dist);if(fd>0.0)g+=(rrip(p.xz,0.44,1.7)+rrip(p.xz+vec2(5.3,1.9),0.27,2.9))*fd*uWx.y;}",''')
+rep('''"  vec2 q=v-0.5;col*=1.0-mix(0.20,0.28,N)*pow(dot(q,q)*2.0,1.3);",''', '''"  col*=mix(1.0,0.74,uWx.y*uWx.x);vec2 q=v-0.5;col*=1.0-mix(0.20,0.28,N)*pow(dot(q,q)*2.0,1.3);",''')
 rep('''g.uniform4f(U.uGs,GRD.x,GRD.l>=0?GRD.l:(dy?0:1),dy?GRD.sun:0,GRD.sa);''',
     '''g.uniform4f(U.uGs,GRD.x,GRD.l>=0?GRD.l:(dy?0:1),dy?GRD.sun*(1-WX.o):0,GRD.sa);''')
 rep('''"cCa","cCb","cCh"].concat(UNI)''', '''"cCa","cCb","cCh","uWx"].concat(UNI)''')
 rep('''"cCa","cCb","cCh","uW"].forEach''', '''"cCa","cCb","cCh","uW","uWx"].forEach''')
 rep('''    g.uniform4f(U.uCx,!ov&&o.sharp?1:0,o.on&&(!ov||o.sharp)?1:0,tx/pa,1);if(!o.on)return;''',
-    '''    g.uniform4f(U.uCx,!ov&&o.sharp?1:0,o.on&&(!ov||o.sharp)?1:0,tx/pa,1);g.uniform4f(U.uWx,WX.o,WX.r,0,0);if(!o.on)return;''')
+    '''    g.uniform4f(U.uCx,!ov&&o.sharp?1:0,o.on&&(!ov||o.sharp)?1:0,tx/pa,1);g.uniform4f(U.uWx,WX.o,WX.r,clock%1200,0);if(!o.on)return;''')
 rep('''o.co=[0,0,dy?0:1,Math.max(0.5,1-CTH*6)];''', '''o.co=[WX.o,WX.r*0.75,dy?0:1,Math.max(0.5,1-CTH*6)];''')
 
 # ---------------------------------------------------------------- the weather: where it is, and the rain itself
@@ -69,36 +85,50 @@ rep('''  /* 4.7: the clouds this frame (cloudState), and how each program is tol
      the water, small rings that spread and fade, flattened as the water lies, larger near the eye. It is drawn on its own up to
      thirty times a second while it rains (the scene's own drawing is slower), and not at all once the rain has stopped */
   var RN={cv:null,x:null,d:null,rg:[],raf:0,px:1,w:0,h:0,at:0,yh:0,acc:0};
-  var RD=[[1.2,3.5],[3.5,12],[12,40]],RNN=[40,260,700],RW=[1.4,1.0,0.7],RA=[0.20,0.27,0.22];
+  var RD=[[3.5,12],[12,40],[0.9,2.2]],RNN=[380,1000,16],RW=[1.3,0.9,4.6],RA=[0.30,0.17,0.09];
   function rnMake(){if(RN.cv)return true;var c=el("canvas","qsc-rain",{"aria-hidden":"true"}),x=null;try{x=c.getContext("2d");}catch(e){x=null;}if(!x)return false;
     stage.appendChild(c);RN.cv=c;RN.x=x;RN.d=[[],[],[]];RN.rg=[];return true;}
   function rnSize(){var px=Math.min(slowDev()?1:2,Math.max(1,window.devicePixelRatio||1)),w=Math.max(1,Math.round(W0*px)),h=Math.max(1,Math.round(H0*px));
     if(RN.cv.width!==w||RN.cv.height!==h){RN.cv.width=w;RN.cv.height=h;}RN.px=px;RN.w=W0;RN.h=H0;}
-  function rnNew(k,top){var d=RD[k][0]+Math.random()*(RD[k][1]-RD[k][0]),pm=H0/(2*d*TANY);
-    return {x:Math.random()*W0*1.25-W0*0.15,y:top?-Math.random()*H0*0.4:Math.random()*H0,L:pm*0.30*(0.8+0.4*Math.random()),v:pm*9.0*(0.85+0.3*Math.random())};}
+  /* a drop of each kind: middle (3.5 to 12 metres), far (12 to 40: short, many), near (0.9 to 2.2: wide, few, out of focus) */
+  function rnNew(k,u0,u1,v0,v1,top){var d=RD[k][0]+Math.random()*(RD[k][1]-RD[k][0]),pm=H0/(2*d*TANY);
+    return {u:u0-40+Math.random()*(u1-u0+80),v:top?v0-Math.random()*(v1-v0)*0.35:v0+Math.random()*(v1-v0),L:pm*0.22*(0.8+0.4*Math.random()),s:pm*9.0*(0.85+0.3*Math.random()),
+      w:RW[k]*(0.8+0.4*Math.random()),a:RA[k]*(0.55+0.9*Math.random())};}
   function rnHide(){if(RN.raf){cancelAnimationFrame(RN.raf);RN.raf=0;}if(RN.cv&&RN.cv.style.display!=="none"){RN.cv.style.display="none";RN.x.clearRect(0,0,RN.cv.width,RN.cv.height);}RN.rg=[];}
   function rnDrop(){rnHide();if(RN.cv&&RN.cv.parentNode)RN.cv.parentNode.removeChild(RN.cv);RN.cv=RN.x=RN.d=null;}
+  /* 4.7, remade (her words, 20 December 2026: "The rain also looks really fake and synthetic, please fix it"). The drops as the eye
+     sees them: each a soft streak (its sprite brightest near its lower end, fading up along its length and at its sides), added to
+     the light behind it, so that they show against the dark land and water and all but vanish against a bright sky, as rain does;
+     the nearest ones wider and fainter, out of focus; all leaning a little with the wind. Where a drop strikes the water close by,
+     a small splash flashes and is gone. The rings the drops make on the water are drawn in the water itself (rrip), so that they
+     break up its reflections as real rain does */
+  function rnSprite(W){var c=document.createElement("canvas"),Hh=96;c.width=W;c.height=Hh;var x=c.getContext("2d"),im=x.createImageData(W,Hh),d=im.data;
+    for(var j=0;j<Hh;j++){var v=j/(Hh-1),a=Math.pow(v,1.7)*(1-Math.pow(Math.max(0,(v-0.84)/0.16),2));
+      for(var i=0;i<W;i++){var u=(i+0.5)/W*2-1,e=Math.exp(-u*u*4.0),k=4*(j*W+i);d[k]=d[k+1]=d[k+2]=255;d[k+3]=Math.round(255*a*e);}}
+    x.putImageData(im,0,0);return c;}
+  function rnDot(){var c=document.createElement("canvas"),S=24;c.width=c.height=S;var x=c.getContext("2d"),g=x.createRadialGradient(S/2,S/2,0,S/2,S/2,S/2);
+    g.addColorStop(0,"rgba(255,255,255,1)");g.addColorStop(0.35,"rgba(255,255,255,0.45)");g.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=g;x.fillRect(0,0,S,S);return c;}
   function rnDraw(dt,T,moving){var o=RN,c=o.x,R=WX.r;if(!c)return;if(o.w!==W0||o.h!==H0)rnSize();if(o.cv.style.display!=="block")o.cv.style.display="block";
-    c.setTransform(o.px,0,0,o.px,0,0);c.clearRect(0,0,W0,H0);if(!pal)return;
-    var A=Math.min(1.4,W0*H0/1296000)*(slowDev()?0.5:TOUCH?0.7:1),dy=dayOn(),ms=pal.mist,L=dy?1:0.80;
-    var cr=Math.round(255*Math.min(1,ms[0]*L+0.10)),cg=Math.round(255*Math.min(1,ms[1]*L+0.10)),cb=Math.round(255*Math.min(1,ms[2]*L+0.12));
-    var sl=(0.05+0.09*Math.min(2.4,CS))*(1+0.25*Math.sin(T*0.13)),sx=Math.sin(sl),sy=Math.cos(sl);
-    /* the rings on the water: born where the drops strike (more near the eye), each spreading for about a second */
-    if(moving){var yh=o.yh,n=Math.floor(R*240*A*dt+Math.random());for(var j=0;j<n&&o.rg.length<260;j++){
-        var yy=yh+(H0-yh)*(0.04+0.96*Math.sqrt(Math.random())),th=Math.atan((yy-yh)/(H0*0.5)*TANY);if(th<0.004)continue;
-        var dd=CAMH/Math.tan(th),pm=H0/(2*dd*TANY);o.rg.push({x:Math.random()*W0,y:yy,r:(0.05+0.07*Math.random())*pm,q:Math.sin(th),a:0,l:0.7+0.3*Math.random(),k:Math.min(1,pm/30)});}
+    c.setTransform(o.px,0,0,o.px,0,0);c.globalCompositeOperation="source-over";c.globalAlpha=1;c.clearRect(0,0,W0,H0);if(!pal)return;
+    if(!o.sp)o.sp=[rnSprite(5),rnSprite(5),rnSprite(15)],o.dot=rnDot();
+    var A=Math.min(1.4,W0*H0/1296000)*(slowDev()?0.5:TOUCH?0.7:1),dy=dayOn(),nk=dy?1:0.8;
+    var sl=-(0.05+0.08*Math.min(2.4,CS))*(1+0.25*Math.sin(T*0.13)),sn=Math.sin(sl),cs=Math.cos(sl);
+    /* the frame the drops fall in (u across, v down the slant): the screen's corners in it */
+    var us=[0,W0,0,W0].map(function(x,q){var y=q<2?0:H0;return cs*x+sn*y;}),vs=[0,W0,0,W0].map(function(x,q){var y=q<2?0:H0;return -sn*x+cs*y;});
+    var u0=Math.min.apply(null,us),u1=Math.max.apply(null,us),v0=Math.min.apply(null,vs),v1=Math.max.apply(null,vs);
+    c.globalCompositeOperation="lighter";
+    /* the splashes close by: a short flash where a drop strikes the near water */
+    if(moving){var yh=o.yh,n=Math.floor(R*70*A*dt+Math.random());for(var j=0;j<n&&o.rg.length<90;j++){
+        var yy=yh+(H0-yh)*(0.45+0.55*Math.random()),th=Math.atan((yy-yh)/(H0*0.5)*TANY);if(th<0.01)continue;
+        var dd=CAMH/Math.tan(th),pm=H0/(2*dd*TANY);o.rg.push({x:Math.random()*W0,y:yy,r:Math.max(1.2,0.018*pm),q:Math.sin(th),a:0,l:0.10+0.08*Math.random()});}
       for(j=o.rg.length-1;j>=0;j--){var g=o.rg[j];g.a+=dt/g.l;if(g.a>=1)o.rg.splice(j,1);}}
-    var wa=pal.water,wr=Math.round(255*wa[0]*0.55),wg=Math.round(255*wa[1]*0.55),wb=Math.round(255*wa[2]*0.55);
-    for(var b=0;b<4;b++){var lo=b/4,hi=(b+1)/4,fa=Math.pow(1-(lo+hi)/2,1.7)*(dy?1:0.8);
-      for(var pass=0;pass<2;pass++){var any=false;c.beginPath();
-        for(j=0;j<o.rg.length;j++){g=o.rg[j];if(g.a<lo||g.a>=hi)continue;var rr=(g.r*Math.pow(g.a,0.55)+0.5)*(pass?0.80:1);c.moveTo(g.x+rr,g.y);
-          c.ellipse(g.x,g.y,rr,Math.max(0.35,rr*g.q),0,0,TAU);any=true;}
-        if(any){c.lineWidth=pass?1.2:0.9;c.strokeStyle=pass?"rgba("+wr+","+wg+","+wb+","+(0.16*fa).toFixed(3)+")":"rgba("+cr+","+cg+","+cb+","+(0.20*fa).toFixed(3)+")";c.stroke();}}}
+    for(j=0;j<o.rg.length;j++){g=o.rg[j];var rr=g.r*(0.6+0.8*g.a);c.globalAlpha=0.22*(1-g.a)*nk;c.drawImage(o.dot,g.x-rr,g.y-rr*Math.max(0.5,g.q*2.2),rr*2,rr*2*Math.max(0.5,g.q*2.2));}
     /* the drops */
-    for(var k=0;k<3;k++){var D=o.d[k],m=Math.round(RNN[k]*A*R);while(D.length<m)D.push(rnNew(k,false));if(!m)continue;c.beginPath();
-      for(var i=0;i<m;i++){var p=D[i];if(moving){p.y+=p.v*dt*sy;p.x+=p.v*dt*sx;if(p.y-p.L>H0||p.x-p.L*sx>W0*1.1){p=D[i]=rnNew(k,true);}}
-        c.moveTo(p.x,p.y);c.lineTo(p.x-p.L*sx,p.y-p.L*sy);}
-      c.lineWidth=RW[k];c.strokeStyle="rgba("+cr+","+cg+","+cb+","+(RA[k]*(0.55+0.45*R)*(dy?1:1.25)).toFixed(3)+")";c.stroke();}}
+    c.setTransform(o.px*cs,o.px*sn,-o.px*sn,o.px*cs,0,0);
+    for(var k=0;k<3;k++){var D=o.d[k],m=Math.round(RNN[k]*A*R),spr=o.sp[k];while(D.length<m)D.push(rnNew(k,u0,u1,v0,v1,false));if(!m)continue;
+      for(var i=0;i<m;i++){var p=D[i];if(moving){p.v+=p.s*dt;if(p.v-p.L>v1||p.u<u0-60||p.u>u1+60){p=D[i]=rnNew(k,u0,u1,v0,v1,true);}}
+        c.globalAlpha=p.a*(0.6+0.4*R)*nk;c.drawImage(spr,p.u-p.w*0.5,p.v-p.L,p.w,p.L);}}
+    c.globalAlpha=1;c.globalCompositeOperation="source-over";}
   function rnTick(){RN.raf=0;if(!RN.cv||!run||still||rest||document.hidden||!root||root.hidden||!(WX.r>0.003||RN.rg.length)){rnHide();return;}
     var t=now(),dt=Math.min(0.1,Math.max(0,(t-(RN.at||t))/1000));RN.at=t;RN.acc+=dt;
     if(RN.acc>=(TOUCH||slowDev()?0.045:0.030)){rnDraw(Math.min(0.1,RN.acc),clock,true);RN.acc=0;}RN.raf=requestAnimationFrame(rnTick);}

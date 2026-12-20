@@ -14,7 +14,7 @@ software drawing (the apps never do), so that it can be tested on a machine with
 import os, sys, json, base64
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import places as PL
+import places47 as PL
 mod = open(os.path.join(HERE, "qs47.html"), encoding="utf-8").read()
 pal = open(os.path.join(HERE, "palettes.js"), encoding="utf-8").read()
 def data(path, kind):
