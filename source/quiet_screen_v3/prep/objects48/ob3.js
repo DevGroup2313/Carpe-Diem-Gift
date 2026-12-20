@@ -16,7 +16,7 @@ var VS=[
 "attribute vec4 aP;attribute vec4 aN;attribute vec4 aC;attribute vec2 aT;",
 "uniform vec3 uQc,uQh;uniform mat3 uM;uniform vec4 uT;uniform vec3 uR,uU,uF,uCam;uniform vec4 uPr,uMap,uRf,uSw,uCl,uAn;uniform vec3 uCx;",
 "uniform vec4 uMa[8];uniform vec4 uMb[8];uniform vec4 uMc[8];",
-"varying vec3 vW,vN;varying vec4 vC,vMa,vMb;varying vec2 vT;varying float vE;",
+"varying vec3 vW,vN;varying vec4 vC,vMa,vMb;varying vec2 vT;varying float vE;varying float vBp;",
 "void main(){vec3 p=uQc+aP.xyz/32767.0*uQh;vec3 n=aN.xyz/127.0;int m=int(aP.w+0.5);vec4 mc=uMc[m];float wt=aN.w/127.0;",
 /* a flower touched folds its petals in toward its heart (their tips most), then opens them again (uCl.x: how far) */
 "  if(mc.z>0.0&&uCl.x!=0.0){vec3 d=p-uCl.yzw;float al=dot(d,uCx);vec3 rd=d-uCx*al;float r=length(rd),k=clamp(uCl.x*mc.z*wt*1.6,-0.7,0.9);",
@@ -31,12 +31,12 @@ var VS=[
 "  vec3 w=uM*(p*uT.w)+uT.xyz;vec3 nw=uM*n;",
 "  if(uRf.x>0.5){float dp=max(0.0,w.y);w.y=-w.y;nw.y=-nw.y;",
 "    float q=dp/max(uT.w,1e-4);w.x+=uRf.z*uT.w*q*(0.55*sin(q*9.0+uRf.y*2.7)+0.45*sin(q*15.0-uRf.y*3.9+w.z*20.0/max(uT.w,1e-4)));}",
-"  vW=w;vN=nw;vC=aC/255.0;vT=aT/65535.0;vMa=uMa[m];vMb=uMb[m];vE=mc.x>0.0?1.0:wt;",
+"  vW=w;vN=nw;vC=aC/255.0;vT=aT/65535.0;vMa=uMa[m];vMb=uMb[m];vE=mc.x>0.0?1.0:wt;vBp=mc.w;",
 "  vec3 d=w-uCam;float zc=dot(d,uF);",
 "  gl_Position=vec4(dot(d,uR)/uPr.x*uMap.x+uMap.y*zc,dot(d,uU)/uPr.y*uMap.z+uMap.w*zc,(zc*(uPr.w+uPr.z)-2.0*uPr.w*uPr.z)/(uPr.w-uPr.z),zc);}"
 ].join("\n");
 var FS=[
-"varying vec3 vW,vN;varying vec4 vC,vMa,vMb;varying vec2 vT;varying float vE;",
+"varying vec3 vW,vN;varying vec4 vC,vMa,vMb;varying vec2 vT;varying float vE;varying float vBp;",
 "uniform sampler2D tA;uniform samplerCube tE;",
 "uniform vec3 uCam,uSunD,uSunC,uWa,uLc;uniform vec4 uAmb,uLp,uWl,uGr,uGs,uFx,uT,uX,uPg;",
 "vec3 grade(vec3 c){float l=dot(c,vec3(0.299,0.587,0.114));return mix(vec3(l),c,uGr.w)*uGr.xyz*uGs.x;}",
@@ -50,6 +50,11 @@ var FS=[
 "  bool rf=uWl.w>0.5;if(!rf&&vW.y<wl)discard;if(rf&&vW.y>-wl)discard;",
 "  vec3 V=normalize(uCam-vW);vec3 N=normalize(vN);if(dot(N,V)<0.0)N=-N;",
 "  vec4 tx=texture2D(tA,vT);vec3 base=pow(tx.rgb,vec3(2.2))*vC.rgb;float ao=vC.a;",
+"#ifdef DERIV",
+"  if(vBp>0.0){float lum=dot(tx.rgb,vec3(0.299,0.587,0.114));vec3 dpx=dFdx(vW),dpy=dFdy(vW);float dlx=dFdx(lum),dly=dFdy(lum);",
+"    vec3 r1=cross(dpy,N),r2=cross(N,dpx);float det=dot(dpx,r1);vec3 gr=sign(det)*(dlx*r1+dly*r2);",
+"    N=normalize(abs(det)*N-gr*vBp*uT.w*0.009);}",
+"#endif",
 "  float emk=vMa.w,gm=emk>0.0?tx.a:1.0;float rough=clamp(emk>0.0?vMa.x:tx.a*vMa.x,0.035,1.0),metal=vMa.y,trans=vMa.z;",
 "  vec3 L=normalize(uSunD);float ndl=dot(N,L),nl=max(ndl,0.0),ndv=max(dot(N,V),0.03);",
 "  vec3 H=normalize(L+V);float ndh=max(dot(N,H),0.0);",
@@ -58,7 +63,8 @@ var FS=[
 "  vec3 spec=ggx(ndh,rough)*G*0.25*Fs*uSunC*nl;",
 "  vec3 irr=envc(N,6.0)*uAmb.x;",
 "  float kd=1.0-metal;",
-"  vec3 diff=base*kd*(irr*ao+uSunC*nl*mix(1.0,ao,0.4));",
+"  float wr=trans*0.45;float nlw=max((ndl+wr)/(1.0+wr),0.0);",
+"  vec3 diff=base*kd*(irr*ao+uSunC*mix(nl,nlw,min(1.0,trans))*mix(1.0,ao,0.4));",
 /* light through thin things: a petal or a leaf with the sun behind it glows with its own colour, deeper */
 "  float bk=max(-ndl,0.0);diff+=base*sqrt(base)*uSunC*trans*(bk*0.8+0.18*pow(max(dot(-V,L),0.0),4.0))*mix(1.0,ao,0.5);",
 "  diff+=base*sqrt(base)*envc(-N,6.0)*uAmb.x*trans*0.55;",
@@ -126,13 +132,14 @@ var PFS=[
 ].join("\n");
 
 function sh(g,t,s){var o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))throw new Error("ob3 shader: "+g.getShaderInfoLog(o));return o;}
-function prog(g,vs,fs,at){var p=g.createProgram();g.attachShader(p,sh(g,g.VERTEX_SHADER,vs));g.attachShader(p,sh(g,g.FRAGMENT_SHADER,fs));
+function prog(g,vs,fs,at,ext){var p=g.createProgram();g.attachShader(p,sh(g,g.VERTEX_SHADER,vs));g.attachShader(p,sh(g,g.FRAGMENT_SHADER,(ext||"")+fs));
   for(var i=0;i<at.length;i++)g.bindAttribLocation(p,i,at[i]);g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))throw new Error("ob3 link: "+g.getProgramInfoLog(p));return p;}
 function locs(g,p,names){var u={};names.forEach(function(k){u[k]=g.getUniformLocation(p,k);});return u;}
 function bytes(b64){var s=atob(b64),n=s.length,a=new Uint8Array(n);for(var i=0;i<n;i++)a[i]=s.charCodeAt(i);return a;}
 
 function make(g){var pre="precision "+(function(){try{var hp=g.getShaderPrecisionFormat(g.FRAGMENT_SHADER,g.HIGH_FLOAT);return hp&&hp.precision>0?"highp":"mediump";}catch(e){return "mediump";}})()+" float;\n";
-  var P=prog(g,VS,pre+FS,["aP","aN","aC","aT"]),Q=prog(g,PVS,pre+PFS,["aQ","aP","aC"]);
+  var dv=null;try{dv=g.getExtension("OES_standard_derivatives");}catch(e){dv=null;}
+  var P=prog(g,VS,pre+FS,["aP","aN","aC","aT"],dv?"#extension GL_OES_standard_derivatives : enable\n#define DERIV 1\n":""),Q=prog(g,PVS,pre+PFS,["aQ","aP","aC"]);
   var R={g:g,P:P,U:locs(g,P,["uQc","uQh","uM","uT","uR","uU","uF","uCam","uPr","uMap","uRf","uSw","uCl","uAn","uCx","uPg","uMa[0]","uMb[0]","uMc[0]","tA","tE","uSunD","uSunC","uWa","uLc","uAmb","uLp","uWl","uGr","uGs","uFx","uX"]),
     Q:Q,QU:locs(g,Q,["uR","uU","uF","uCam","uPr","uMap","uRf"]),pb:g.createBuffer(),pi:g.createBuffer(),pa:new Float32Array(160*4*12),pn:0,E:null};
   g.useProgram(P);g.uniform1i(R.U.tA,0);g.uniform1i(R.U.tE,1);

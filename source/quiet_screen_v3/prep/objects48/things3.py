@@ -276,7 +276,7 @@ def mf_face_tex(glow):
         col = lerp(hexc("#efe9cf"), hexc("#fdfdf8"), smoothstep(0.02, 0.30, v))
         d = np.abs(((u * 5.0) % 1.0) - 0.5)                 # 0.5 on a band, 0 between bands
         band = np.exp(-((0.5 - d) / (0.07 * (1.2 - 0.7 * v))) ** 2)
-        col = lerp(col, hexc("#e2e8c8"), band * 0.65 * (1 - smoothstep(0.85, 1.0, v)))
+        col = lerp(col, hexc("#d5e0b0"), band * 0.85 * (1 - smoothstep(0.88, 1.0, v)))
         ph = np.abs(((u * 60.0) % 1.0) - 0.5)
         col = col * (1 - 0.03 * np.exp(-(ph / 0.1) ** 2) * smoothstep(0.2, 0.8, v))[..., None] * (0.985 + 0.03 * n)[..., None]
         if glow:
@@ -291,7 +291,7 @@ def build_moonflower(glow=False):
     A.paint(MF_TUBE, lambda u, v: (lerp(hexc("#dfe6c6"), hexc("#f5f6ea"), smoothstep(0.0, 1.0, u)), 0.45 + 0 * u))
     A.paint(MF_LEAF, leaf_tex("#26491f", "#4a7a35", 263))
     parts = []
-    fc = np.array([0.0, 0.05, 0.02]); tilt = rot_x(0.62)
+    fc = np.array([0.0, 0.31, 0.02]); tilt = rot_x(0.95)
     R = 0.36
 
     def face(U, V):
@@ -305,7 +305,7 @@ def build_moonflower(glow=False):
     V, F, UV = grid(80, 22, face, wrap_u=True)
     fl = [Part(V + fc, F, UV=UV, mat=0, w=UV[:, 1] ** 1.4 * 0.7).rect(MF_FACE)]
     # the long tube behind the face, going down into the water; five little stamens' tips in the throat
-    tb = [fc + np.array([0, -0.045 - 0.20 * t, -0.03 * t]) for t in np.linspace(0, 1, 10)]
+    tb = [fc + np.array([0, -0.045 - 0.42 * t, -0.03 * t]) for t in np.linspace(0, 1, 10)]
     Vt, Ft, UVt = tube(tb, np.linspace(0.024, 0.010, 10), seg=12)
     fl.append(Part(Vt, Ft, UV=UVt, mat=2, w=0.2).rect(MF_TUBE))
     for i in range(5):
@@ -322,7 +322,7 @@ def build_moonflower(glow=False):
     meta = {"kind": "flower", "mats": mats, "anch": {"heart": [float(fc[0]), float(fc[1]), float(fc[2]), 0.0], "axc": [float(x) for x in ax]},
             "float": {"rock": 0.35, "lap": 0.4, "sway": 1.0}, "draw": 2.0}
     if glow:
-        T2.glowify(meta, mats, (0,), ([0.62, 0.68, 0.80],), [0.72, 0.80, 1.0], fc + np.array([0, 0.04, 0]), 0.55)
+        T2.glowify(meta, mats, (0,), ([0.42, 0.47, 0.56],), [0.62, 0.70, 0.90], fc + np.array([0, 0.04, 0]), 0.50)
     return parts, meta, A
 
 
@@ -355,7 +355,7 @@ def build_cereus(glow=False):
     A.paint(CR_ST, lambda u, v: (lerp(hexc("#f3eedb"), hexc("#efe1a8"), smoothstep(0.8, 1.0, v)), 0.5 + 0 * u))
     A.paint(CR_TUBE, lambda u, v: (lerp(hexc("#7a4a2e"), hexc("#a9785a"), vnoise(u, v, 4, 16, seed=275)), 0.5 + 0 * u))
     parts = []
-    fc = np.array([0.0, 0.16, 0.0]); tilt = rot_x(0.55)
+    fc = np.array([0.0, 0.10, 0.0]); tilt = rot_x(0.62)
     fl = []
     for i in range(16):                             # the outer tepals: narrow, amber, spreading and bending back
         az = TAU * i / 16 + RNG.normal(0, 0.05)
@@ -387,9 +387,9 @@ def build_cereus(glow=False):
             [1.0, 0.0, 0.25, 0.0, 0, 0, 0, 0.0, 0, 0, 0, 0]]          # 3 the tube
     ax = tilt @ np.array([0.0, 1.0, 0.0])
     meta = {"kind": "flower", "mats": mats, "anch": {"heart": [float(fc[0]), float(fc[1]), float(fc[2]), 0.0], "axc": [float(x) for x in ax]},
-            "float": {"rock": 0.35, "lap": 0.4, "sway": 1.0}, "draw": 2.0}
+            "float": {"rock": 0.35, "lap": 0.4, "sway": 1.0}, "draw": 1.6}
     if glow:
-        T2.glowify(meta, mats, (0, 2), ([0.70, 0.70, 0.64], [0.9, 0.84, 0.6]), [1.0, 0.95, 0.85], fc + np.array([0, 0.04, 0]), 0.55)
+        T2.glowify(meta, mats, (0, 2), ([0.52, 0.52, 0.47], [0.9, 0.84, 0.6]), [1.0, 0.95, 0.85], fc + np.array([0, 0.04, 0]), 0.50)
     return parts, meta, A
 
 
@@ -475,6 +475,9 @@ if __name__ == "__main__":
     rec = json.load(open(out)) if os.path.exists(out) else {}
     for k in only:
         parts, meta, A = BUILD[k]()
+        for row in meta.get("mats", []):        # petals and leaves: the fine relief of their sheets catches the light
+            if len(row) >= 12 and row[8] > 0:
+                row[11] = 1.0
         r = export(parts, meta, A, ao=(36, 0.20, 0.38))
         rec[k] = r
         print(k, r["n"], "vertices", r["t"], "triangles", "texture", r.get("texb"), "bytes")

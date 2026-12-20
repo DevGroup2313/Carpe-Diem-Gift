@@ -1064,6 +1064,9 @@ if __name__ == "__main__":
     rec = json.load(open(out)) if os.path.exists(out) else {}
     for k in only:
         parts, meta, A = BUILD[k]()
+        for row in meta.get("mats", []):        # petals and leaves: the fine relief of their sheets catches the light
+            if len(row) >= 12 and row[8] > 0:
+                row[11] = 1.0
         r = export(parts, meta, A, ao=(40, 0.22, {"lotus": 0.45, "lotus_glow": 0.45, "barque": 0.7}.get(k, 0.40)))
         rec[k] = r
         print(k, r["n"], "vertices", r["t"], "triangles", "texture", r.get("texb"), "bytes")
