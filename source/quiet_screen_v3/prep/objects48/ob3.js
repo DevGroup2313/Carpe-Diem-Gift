@@ -14,10 +14,13 @@
 var OB3=(function(){"use strict";
 var VS=[
 "attribute vec4 aP;attribute vec4 aN;attribute vec4 aC;attribute vec2 aT;",
-"uniform vec3 uQc,uQh;uniform mat3 uM;uniform vec4 uT;uniform vec3 uR,uU,uF,uCam;uniform vec4 uPr,uMap,uRf,uSw;",
+"uniform vec3 uQc,uQh;uniform mat3 uM;uniform vec4 uT;uniform vec3 uR,uU,uF,uCam;uniform vec4 uPr,uMap,uRf,uSw,uCl;uniform vec3 uCx;",
 "uniform vec4 uMa[8];uniform vec4 uMb[8];uniform vec4 uMc[8];",
 "varying vec3 vW,vN;varying vec4 vC,vMa,vMb;varying vec2 vT;varying float vE;",
 "void main(){vec3 p=uQc+aP.xyz/32767.0*uQh;vec3 n=aN.xyz/127.0;int m=int(aP.w+0.5);vec4 mc=uMc[m];float wt=aN.w/127.0;",
+/* a flower touched folds its petals in toward its heart (their tips most), then opens them again (uCl.x: how far) */
+"  if(mc.z>0.0&&uCl.x>0.0){vec3 d=p-uCl.yzw;float al=dot(d,uCx);vec3 rd=d-uCx*al;float r=length(rd),k=clamp(uCl.x*mc.z*wt*1.6,0.0,0.9);",
+"    p=uCl.yzw+uCx*(al+r*0.62*k)+rd*(1.0-0.70*k);n=normalize(mix(n,normalize(uCx*0.4-rd/max(r,1e-4)),0.35*k));}",
 /* a plant's parts stir in the air: each by its own weight, out of step with its neighbours; more after a press */
 "  if(mc.x>0.0){float ph=dot(p,vec3(23.0,11.0,17.0));float t=uSw.x*mc.y;float a=wt*mc.x*uSw.y*(1.0+uSw.z*(0.6+0.4*sin(t*9.0+ph)));",
 "    p+=a*vec3(sin(t*1.31+ph)+0.5*sin(t*2.9+ph*1.7),0.45*sin(t*1.93+ph*1.3),cos(t*1.07+ph*0.8)+0.5*sin(t*2.3+ph*0.6))+wt*mc.x*uSw.w*vec3(0.6,0.0,0.3);}",
@@ -31,7 +34,7 @@ var VS=[
 var FS=[
 "varying vec3 vW,vN;varying vec4 vC,vMa,vMb;varying vec2 vT;varying float vE;",
 "uniform sampler2D tA;uniform samplerCube tE;",
-"uniform vec3 uCam,uSunD,uSunC,uWa,uLc;uniform vec4 uAmb,uLp,uWl,uGr,uGs,uFx,uT,uX;",
+"uniform vec3 uCam,uSunD,uSunC,uWa,uLc;uniform vec4 uAmb,uLp,uWl,uGr,uGs,uFx,uT,uX,uPg;",
 "vec3 grade(vec3 c){float l=dot(c,vec3(0.299,0.587,0.114));return mix(vec3(l),c,uGr.w)*uGr.xyz*uGs.x;}",
 /* the land's own curve (its pictures pass through it): Hable's, at the scene's exposure */
 "vec3 hb(vec3 x){return (x*(0.15*x+0.05)+0.004)/(x*(0.15*x+0.50)+0.06)-0.0666667;}",
@@ -55,6 +58,8 @@ var FS=[
 /* light through thin things: a petal or a leaf with the sun behind it glows with its own colour, deeper */
 "  float bk=max(-ndl,0.0);diff+=base*sqrt(base)*uSunC*trans*(bk*0.8+0.18*pow(max(dot(-V,L),0.0),4.0))*mix(1.0,ao,0.5);",
 "  diff+=base*sqrt(base)*envc(-N,6.0)*uAmb.x*trans*0.55;",
+/* thin petals light one another and let light through: their folds are never dark (the more, the thinner they are) */
+"  diff+=base*kd*irr*trans*0.45*(1.0-0.6*ao)+base*kd*uSunC*trans*0.10*(1.0-ao);",
 "  vec3 R=reflect(-V,N);float fr=pow(1.0-ndv,5.0);vec3 Fe=F0+(max(vec3(1.0-rough),F0)-F0)*fr;",
 "  vec3 ec=envc(R,rough*7.0);",
 /* gilding and polished metal under an open sky: the sky's blue is muted in them and they keep their own warmth */
@@ -68,6 +73,8 @@ var FS=[
 /* metal near a lit lamp mirrors the lamp's own glowing body (not in the sky round it): it shines warm */
 "  if(metal>0.5)lamp+=lc*F0*(0.30+0.70*fr)*mix(ao,1.0,0.5)*0.55;",
 "  vec3 col=diff+spec+envs+sheen+lamp+em;",
+/* touched, it glows softly in its own colours for a moment */
+"  col+=base*uPg.x*(0.35+0.65*vE)*kd;",
 "  float wet=1.0-0.30*kd*(1.0-smoothstep(0.0,0.05*uT.w,abs(vW.y)-abs(wl)));col*=wet;",
 "  col=grade(col);",
 "  if(rf){float a=uFx.z;vec3 c=tone(col*mix(vec3(1.0),uWa*2.0+0.3,0.25))*a;",
@@ -122,7 +129,7 @@ function bytes(b64){var s=atob(b64),n=s.length,a=new Uint8Array(n);for(var i=0;i
 
 function make(g){var pre="precision "+(function(){try{var hp=g.getShaderPrecisionFormat(g.FRAGMENT_SHADER,g.HIGH_FLOAT);return hp&&hp.precision>0?"highp":"mediump";}catch(e){return "mediump";}})()+" float;\n";
   var P=prog(g,VS,pre+FS,["aP","aN","aC","aT"]),Q=prog(g,PVS,pre+PFS,["aQ","aP","aC"]);
-  var R={g:g,P:P,U:locs(g,P,["uQc","uQh","uM","uT","uR","uU","uF","uCam","uPr","uMap","uRf","uSw","uMa[0]","uMb[0]","uMc[0]","tA","tE","uSunD","uSunC","uWa","uLc","uAmb","uLp","uWl","uGr","uGs","uFx","uX"]),
+  var R={g:g,P:P,U:locs(g,P,["uQc","uQh","uM","uT","uR","uU","uF","uCam","uPr","uMap","uRf","uSw","uCl","uCx","uPg","uMa[0]","uMb[0]","uMc[0]","tA","tE","uSunD","uSunC","uWa","uLc","uAmb","uLp","uWl","uGr","uGs","uFx","uX"]),
     Q:Q,QU:locs(g,Q,["uR","uU","uF","uCam","uPr","uMap","uRf"]),pb:g.createBuffer(),pi:g.createBuffer(),pa:new Float32Array(160*4*12),pn:0,E:null};
   g.useProgram(P);g.uniform1i(R.U.tA,0);g.uniform1i(R.U.tE,1);
   /* until the scene gives its sky: a plain one */
@@ -191,6 +198,8 @@ function draw(R,m,S){var g=R.g,u=R.U;
   g.uniform3fv(u.uSunD,S.sunD);g.uniform3fv(u.uSunC,S.sunC);g.uniform3fv(u.uWa,S.wa);
   g.uniform3fv(u.uLc,S.lc);g.uniform4fv(u.uAmb,S.amb);g.uniform4fv(u.uLp,S.lp);g.uniform4fv(u.uGr,S.gr);g.uniform4fv(u.uGs,S.gs);
   g.uniform4fv(u.uX,S.x);g.uniform4fv(u.uSw,S.sw);
+  var hc=m.anch&&m.anch.heart?m.anch.heart:[0,0,0],ax=m.anch&&m.anch.axc?m.anch.axc:[0,1,0];
+  g.uniform4f(u.uCl,S.close||0,hc[0],hc[1],hc[2]);g.uniform3f(u.uCx,ax[0],ax[1],ax[2]);g.uniform4f(u.uPg,S.pglow||0,0,0,0);
   g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,m.tx);g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_CUBE_MAP,R.E);g.activeTexture(g.TEXTURE0);
   on(R,m);
   g.enable(g.DEPTH_TEST);g.depthFunc(g.LEQUAL);g.depthMask(true);g.disable(g.CULL_FACE);

@@ -36,7 +36,10 @@ def rep(old, new, count=1):
 rep('var OBS={},OBIDS=["lily","float","boat"];',
     'var OBS={},OBIDS=["lily","float","boat"];\n' + OB3JS + '''
 /* each place's thing by day and by night (4.8; a place without one yet keeps the lantern) */
-var PLACE3={angkor:{day:"lotus",night:""},thebes:{day:"barque",night:"alabaster"},city:{day:"",night:"starlight"},citadelle:{day:"hibiscus",night:"hibiscus_glow"}};
+var PLACE3={citadelle:{day:"hibiscus",night:"hibiscus_glow"},angkor:{day:"lotus",night:"lotus_glow"},thebes:{day:"wl_blue",night:"wl_blue_glow"},
+  tenochtitlan:{day:"dahlia",night:"dahlia_glow"},minoan:{day:"mlily",night:"mlily_glow"},alexandria:{day:"wl_white",night:"wl_white_glow"},
+  elven:{day:"wl_white",night:"wl_white_glow"},vale:{day:"wl_white",night:"wl_white_glow"},starlit:{day:"wl_blue",night:"wl_blue_glow"},
+  babylon:{day:"wl_white",night:"wl_white_glow"}};
 var O3D=null;
 function o3Rec(id){if(!id)return null;if(O3D===null){try{var e=document.getElementById("qsc-ob3-data");O3D=e?JSON.parse(e.textContent):{};}catch(x){O3D={};}}return O3D[id]||null;}
 function o3Has(id){return !!o3Rec(id);}''')
@@ -99,11 +102,13 @@ rep('  function init(){if(gl&&PM)return true;if(broken)return false;', r'''  /* 
       return [Math.min(255,Math.round(Math.pow(Math.max(0,c[0]),1)*255)),Math.min(255,Math.round(c[1]*255)),Math.min(255,Math.round(c[2]*255))];});
     try{OB3.envPix(R,faces);}catch(e){}}
   function o3Cur(){return OB.cur&&OB.v>0.3&&o3Has(OB.cur)?OB.cur:"";}
-  function o3Hold(x,y){if(!ok||!W0||!o3Cur()||!lampAt(x,y))return false;var tn=now();
-    if(still){flareAt=clk(tn);if(!(burstTo>0)){burstBase=stillT;burstFrom=tn;}burstTo=tn+2400;if(!run){run=true;kick();}return true;}
-    P3.hold=true;P3.tr=0.6;var A=OA,T=(tn-t0)/1000;rings[ri]=[orbX,orbZ,T,0.05];ri=(ri+1)%3;
-    if(A){var dx=(x-(A.x0+A.x1)/2)/Math.max(8,(A.x1-A.x0)/2);P3.vz-=0.25*Math.max(-1,Math.min(1,dx));P3.vx+=0.18;}
-    navWake(3200);return true;}
+  /* 4.8, her words (20 December 2026): "I don't like the sound or the animation that comes with clicking the flower, please redo it";
+     her answers: the petals close and reopen, with a slow turn and a soft glow; the sound a soft harp note. Nothing happens on
+     the way down: the press itself (let go without moving) is answered, in touch() */
+  function o3Hold(x,y){return false;}
+  function o3Touch(T){var tn=(now()-t0)/1000,pa=tn-(P3.at==null?-99:P3.at),yo=P3.to!=null?P3.from+(P3.to-P3.from)*o3Ease(Math.min(1,Math.max(0,pa/2.6))):0;
+    P3.from=yo;P3.to=yo+0.55;P3.at=tn;navWake(3400);}
+  function o3Ease(x){return x*x*(3-2*x);}
   /* let go: it comes back up gently, a little past where it rests, and settles */
   function o3Unhold(fl){if(!P3.hold)return;P3.hold=false;navWake(fl?3400:2400);}
   function o3Step(dt,st){if(st||!(dt>0)){P3.y=P3.hold?-0.06:0;P3.v=0;P3.wy=0;P3.vx=P3.vz=0;P3.rx=P3.rz=0;return;}
@@ -125,7 +130,10 @@ rep('  function init(){if(gl&&PM)return true;if(broken)return false;', r'''  /* 
     var lx=0,lz=0;if(HV.v>0.01&&OA){var cx=(OA.x0+OA.x1)/2,hw=Math.max(8,(OA.x1-OA.x0)/2);
       lz=-0.10*HV.v*Math.max(-1,Math.min(1,(HP[0]-cx)/hw));lx=0.07*HV.v*Math.max(-1,Math.min(1,(HP[1]-OA.y)/hw));}
     var rx=rk*(st?0:0.035*Math.sin(T*TAU/6.3+0.4))+P3.rx+lx,rz=rk*(st?0:0.03*Math.sin(T*TAU/4.4+0.2))+P3.rz+lz;
-    var yaw=(f3.yaw||0)+(st?0:(lite?T*0.30:0.22*Math.sin(T*TAU/41)))+P3.yaw;
+    var tnow=(now()-t0)/1000,pa=tnow-(P3.at==null?-99:P3.at),cl=0,pg=0,yo=P3.to!=null?P3.from+(P3.to-P3.from)*o3Ease(Math.min(1,Math.max(0,pa/2.6))):0;
+    if(pa>=0&&pa<3.4){cl=st?0:pa<0.55?o3Ease(pa/0.55):pa<0.9?1:pa<2.5?1-o3Ease((pa-0.9)/1.6):0;pg=pa<0.6?o3Ease(pa/0.6):pa<1.0?1:Math.max(0,1-(pa-1.0)/1.9);}
+    if(st)yo=P3.to||0;
+    var yaw=(f3.yaw||0)+(st?0:(lite?T*0.30:0.22*Math.sin(T*TAU/41)))+P3.yaw+yo;
     var Mx=o3Rot(yaw,rx,rz),Tw=[orbX,y,orbZ,s];
     function W(p){return [Mx[0]*p[0]*s+Mx[3]*p[1]*s+Mx[6]*p[2]*s+Tw[0],Mx[1]*p[0]*s+Mx[4]*p[1]*s+Mx[7]*p[2]*s+Tw[1],Mx[2]*p[0]*s+Mx[5]*p[1]*s+Mx[8]*p[2]*s+Tw[2]];}
     /* where it is on the screen: its box, its reflection's, its flames' and glows' */
@@ -187,7 +195,7 @@ rep('  function init(){if(gl&&PM)return true;if(broken)return false;', r'''  /* 
       sunD:sun,sunC:sc,wa:LC.wa,amb:dy?[1.0,1.0,1-ov,0]:[0.8,0.9,0,0],lp:[lp[0],lp[1],lp[2],li],lc:lc,
       wl:[0,st?0:0.010*s*(f3.lap!=null?f3.lap:0.3),T,0],gr:[GRD.t[0],GRD.t[1],GRD.t[2],GRD.s],gs:[0.5+0.5*GRD.x,0,0,0],
       fx:[flare,(lamp?(dy?0.30:1.6*fk*(1+0.5*flare)):lite?(dy?0.8:2.0*fk*(1+0.6*flare)):gfl?(dy?0.35:0.95*fk*(1+0.25*flare)):0),0,s*1.6],refl:dy?0.50:0.58,wob:st?0:0.05+0.12*WX.r,t:st?7:T%600,parts:parts};
-    S3.x=[dy?1.0:1.0,dy?1.35:1.0,0,0];S3.sw=[st?0:T%600,st?0:0.011*(0.6+0.4*Math.min(2.4,CS)),st?0:P3.tr*2.2,st?0:0.006];
+    S3.x=[dy?1.0:1.0,dy?1.35:1.0,0,0];S3.close=cl;S3.pglow=pg*(dy?0.22:0.12);if(gfl||lamp||lite)S3.fx[1]*=1+0.6*pg;S3.sw=[st?0:T%600,st?0:0.011*(0.6+0.4*Math.min(2.4,CS)),st?0:P3.tr*2.2,st?0:0.006];
     o3Env(o.r3.R,dy);
     var g=o.gl,cvv=o.cv;g.viewport(0,0,cvv.width,cvv.height);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);
     try{OB3.draw(o.r3.R,m,S3);}catch(e){try{window.__qscErr=String(e&&e.message||e);}catch(x){}}
@@ -197,7 +205,8 @@ rep('  function init(){if(gl&&PM)return true;if(broken)return false;', r'''  /* 
 # ---- the thud, in the screen's own sound: a deep tone falling a little, a second above it, under a soft knock (as the seal's)
 rep('''    touch:function(kind,x){if(!ctx||!live)return;var t=ctx.currentTime+0.02;if(t<lastTouch+0.25)return;lastTouch=t;var p=Math.max(-0.8,Math.min(0.8,x||0));''',
     '''    touch:function(kind,x){if(!ctx||!live)return;var t=ctx.currentTime+0.02;var p=Math.max(-0.8,Math.min(0.8,x||0));
-      if(kind==="plop"){plop(t,p);return;}if(kind==="object3")return;if(t<lastTouch+0.25)return;lastTouch=t;''')
+      if(kind==="object3"){if(t<lastTouch+0.12)return;lastTouch=t;var Bh=BELL[Math.max(ci,0)];pluck(t,Bh[0]/2,0.075,p,true);return;}
+      if(t<lastTouch+0.25)return;lastTouch=t;''')
 rep('''  function drop(at,p){''', '''  function plop(at,p){[[330+R()*40,2.0,0.045,0.075,0],[520+R()*60,1.7,0.018,0.05,0.04],[240+R()*20,1.5,0.016,0.06,0.075]].forEach(function(b){
       var o=ctx.createOscillator(),g=ctx.createGain(),t=at+b[4];o.type="sine";o.frequency.setValueAtTime(b[0],t);o.frequency.exponentialRampToValueAtTime(b[0]*b[1],t+b[3]);
       g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(b[2],t+0.004);g.gain.exponentialRampToValueAtTime(0.0001,t+b[3]*1.6);o.connect(g);out(g,p,0.8,0.35);o.start(t);o.stop(t+b[3]*1.7);});
@@ -247,7 +256,7 @@ rep('''waterL:"Water",middle:"In the middle",lantern:"Lantern",nothing:"Nothing"
 
 # ---- a press let go on a thing in 3D makes no second sound (its plop was the press's own)
 rep('''    if(lampAt(x,y)){kickAt=T;flareAt=T;ring(T);rings[ri]=[orbX,orbZ,T+0.45,0.015];ri=(ri+1)%3;navWake(2800);return CFG.ob==="lantern"?"lantern":"object";}''',
-    '''    if(lampAt(x,y)){kickAt=T;flareAt=T;ring(T);rings[ri]=[orbX,orbZ,T+0.45,0.015];ri=(ri+1)%3;navWake(2800);return CFG.ob==="lantern"?"lantern":o3Cur()?"object3":"object";}''')
+    '''    if(lampAt(x,y)){kickAt=T;flareAt=T;ring(T);rings[ri]=[orbX,orbZ,T+0.45,0.015];ri=(ri+1)%3;navWake(2800);if(o3Cur()){o3Touch(T);return "object3";}return CFG.ob==="lantern"?"lantern":"object";}''')
 
 # ---- her words (20 December 2026): "I hate the white noise in the background": the water's murmur under the music (a noise
 #      darkened to a sea, a river, a brook or a lake) is gone; the music, the birds, the crickets and the rain stay

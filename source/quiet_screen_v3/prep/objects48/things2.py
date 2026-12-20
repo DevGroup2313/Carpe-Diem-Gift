@@ -621,18 +621,24 @@ H_PETAL, H_LEAF, H_COLUMN, H_CALYX = (0, 0, 0.5, 0.5), (0.5, 0, 1.0, 0.5), (0, 0
 
 
 def hib_petal_tex(u, v):
-    """u across the petal, v from its foot (0) to its rim (1): deep red, a crimson eye at the foot, darker veins fanning out"""
+    """u across the petal, v from its foot (0) to its rim (1): a deep red, darker crimson toward the foot where the flower's eye
+    is, dark streaks running out from it along the veins, fine veins fanning to the rim, the rim a little lighter and warmer"""
     a = np.abs(u - 0.5) * 2
     n = vnoise(u, v, 8, 8, seed=131, octaves=4)
-    col = lerp(hexc("#c8141f"), hexc("#e2283a"), n * 0.8)
-    col = lerp(col, hexc("#f04a4a"), smoothstep(0.75, 1.0, v) * 0.35)
-    col = lerp(col, hexc("#6d0618"), 1 - smoothstep(0.08, 0.26, v))
-    ang = (u - 0.5) * (0.6 + 0.8 * v)
-    ph = np.abs(((ang * 34.0) % 1.0) - 0.5)
-    vein = np.exp(-(ph / 0.07) ** 2) * smoothstep(0.1, 0.4, v) * (1 - smoothstep(0.85, 1.0, v))
-    col = col * (1 - 0.12 * vein)[..., None]
-    col = col * (1 - 0.15 * smoothstep(0.92, 1.0, a))[..., None]
-    return col, 0.48 + 0.08 * n
+    n2 = vnoise(u, v, 30, 30, seed=133, octaves=3)
+    col = lerp(hexc("#b8101c"), hexc("#dc2234"), n * 0.7 + 0.3 * smoothstep(0.3, 0.9, v))
+    col = lerp(col, hexc("#ef4a40"), smoothstep(0.78, 1.0, v) * 0.30)
+    ang = (u - 0.5) * (0.55 + 0.9 * v)
+    ph = np.abs(((ang * 46.0 + 0.04 * np.sin(v * 31.0)) % 1.0) - 0.5)
+    fine = np.exp(-(ph / 0.06) ** 2)
+    eye = 1 - smoothstep(0.10, 0.24, v)
+    streak = fine * (1 - smoothstep(0.18, 0.40 + 0.08 * n, v))
+    col = lerp(col, hexc("#560513"), np.clip(eye + 0.85 * streak, 0, 1))
+    vein = fine * smoothstep(0.25, 0.45, v) * (1 - smoothstep(0.88, 1.0, v))
+    col = col * (1 - 0.14 * vein)[..., None]
+    col = col * (0.97 + 0.06 * n2)[..., None]
+    col = col * (1 - 0.18 * smoothstep(0.95, 1.0, a) * smoothstep(0.5, 1.0, v))[..., None]
+    return col, 0.42 + 0.08 * n
 
 
 def hib_leaf_tex(u, v):
@@ -667,23 +673,23 @@ def build_hibiscus(glow=False):
     A.paint(H_CALYX, lambda u, v: (lerp(hexc("#3d6b2a"), hexc("#5a8a3a"), vnoise(u, v, 6, 6, seed=161)), 0.4 + 0 * u))
     parts = []
     fc = np.array([0.0, 0.05, 0.0])
-    tilt = rot_x(0.34)                     # the flower lies open on the water, its face a little toward the eye
+    tilt = rot_x(0.46)                     # the flower lies open on the water, its face turned toward the eye
     for i in range(5):
         az = TAU * i / 5 + 0.3
-        L, W = 0.50, 0.50
+        L, W = 0.50, 0.60
         radial = np.array([math.sin(az), 0, math.cos(az)]); tang = np.array([math.cos(az), 0, -math.sin(az)]); up = np.array([0, 1.0, 0])
         def fn(U, V, az=az, radial=radial, tang=tang):
             v = 2 * V - 1
             Uc = np.clip(U, 0, 1)
             w = np.where(Uc < 0.58, W * (Uc / 0.58) ** 0.65, W * np.sqrt(np.clip(1 - ((Uc - 0.58) / 0.42) ** 2, 0, 1)) ** 0.8)
-            lean = 0.50 + 1.02 * U ** 0.6                       # a trumpet at the foot, opening almost flat toward the rim
+            lean = 0.62 + 0.95 * U ** 0.5                       # a shallow trumpet at the foot, opening flat toward the rim
             r = U * L * np.sin(lean) * 0.95 + 0.02
             y = U * L * np.cos(lean) * 0.55
             ruff = 0.020 * np.sin(v * 6.0 + az * 3.0) * smoothstep(0.55, 1.0, U) * (0.4 + 0.6 * np.abs(v)) + 0.012 * np.sin(v * 15.0 + az) * smoothstep(0.82, 1.0, U)
-            cup = 0.10 * W * v * v * (1 - U)
+            cup = 0.05 * W * v * v * (1 - U) - 0.025 * W * np.abs(v) ** 3 * U
             P = fc + r[..., None] * radial + (y + ruff + cup)[..., None] * up + (v * w * 1.05)[..., None] * tang
             return P[..., 0], P[..., 1], P[..., 2]
-        V, F, UV = grid(22, 19, fn)
+        V, F, UV = grid(28, 23, fn)
         p = Part(V, F, UV=np.stack([UV[:, 1], UV[:, 0]], 1), mat=0, w=UV[:, 0] ** 1.5 * 0.7).rect(H_PETAL)
         p.V = (p.V - fc) @ tilt.T + fc
         parts.append(p)
@@ -691,13 +697,13 @@ def build_hibiscus(glow=False):
     col = [fc + (tilt @ np.array([0.0, 0.02 + 0.36 * t, 0.12 * t ** 2])) for t in np.linspace(0, 1, 14)]
     Vc, Fc, UVc = tube(col, np.linspace(0.013, 0.008, 14), seg=12)
     parts.append(Part(Vc, Fc, UV=UVc, mat=0, w=0.6).rect(H_COLUMN))
-    for k in range(40):
-        t = 0.58 + 0.34 * RNG.random(); base = fc + tilt @ np.array([0.0, 0.02 + 0.36 * t, 0.12 * t ** 2])
+    for k in range(62):
+        t = 0.55 + 0.37 * RNG.random(); base = fc + tilt @ np.array([0.0, 0.02 + 0.36 * t, 0.12 * t ** 2])
         d = tilt @ np.array([math.cos(k * 2.4), 0.6, math.sin(k * 2.4)]); d /= np.linalg.norm(d)
         Vs, Fs, UVs = tube([base, base + d * 0.028], 0.0018, seg=5)
         parts.append(Part(Vs, Fs, UV=UVs * 0.1 + 0.02, mat=0, w=0.6).rect(H_COLUMN))
-        Va, Fa, UVa = lathe([(0.0, -0.005), (0.005, -0.002), (0.005, 0.002), (0.0, 0.005)], 6)
-        pa = Part(Va + base + d * 0.03, Fa, UV=UVa, mat=1, w=0.6).rect((0.5, 0.75, 0.5625, 0.8125))
+        Va, Fa, UVa = lathe([(0.0, -0.006), (0.0065, -0.0025), (0.0065, 0.0025), (0.0, 0.006)], 7)
+        pa = Part(Va * np.array([1.0, 1.0, 0.6]) + base + d * 0.03, Fa, UV=UVa, mat=1, w=0.6).rect((0.5, 0.75, 0.5625, 0.8125))
         parts.append(pa)
     tipc = fc + tilt @ np.array([0.0, 0.39, 0.12])
     for k in range(5):
@@ -720,20 +726,22 @@ def build_hibiscus(glow=False):
         parts.append(Part(V, F, UV=np.stack([UV[:, 1], UV[:, 0]], 1), mat=4, w=UV[:, 0] ** 2 * 0.3).rect(H_LEAF).xf(R=rot_y(yaw), t=(cx, 0, cz)))
     A.paint((0.5, 0.75, 0.5625, 0.8125), lambda u, v: (lerp(hexc("#f2b41e"), hexc("#ffd34a"), vnoise(u, v, 4, 4, seed=171)), 0.6 + 0 * u))
     A.paint((0.5625, 0.75, 0.625, 0.8125), lambda u, v: (lerp(hexc("#b0101c"), hexc("#d01c2a"), vnoise(u, v, 4, 4, seed=172)), 0.7 + 0 * u))
-    mats = [[1.0, 0.0, 0.75, 0.0, 0, 0, 0, 0.30, 1.0, 1.0, 0, 0],    # 0 petals and column, velvety, the light through them
+    mats = [[1.0, 0.0, 0.80, 0.0, 0, 0, 0, 0.36, 1.0, 1.0, 1.0, 0],  # 0 petals and column, satiny, the light through them (they fold in when touched)
             [1.0, 0.0, 0.30, 0.0, 0, 0, 0, 0.0, 1.0, 1.0, 0, 0],     # 1 pollen
             [1.0, 0.0, 0.40, 0.0, 0, 0, 0, 0.4, 1.0, 1.0, 0, 0],     # 2 stigma pads
             [1.0, 0.0, 0.30, 0.0, 0, 0, 0, 0.0, 0, 0, 0, 0],         # 3 calyx
             [1.0, 0.0, 0.35, 0.0, 0, 0, 0, 0.0, 1.0, 0.8, 0, 0]]     # 4 leaves, glossy
-    meta = {"kind": "flower", "mats": mats, "anch": {}, "float": {"rock": 0.5, "lap": 0.4, "dip": 0.22, "sway": 1.0}, "draw": 1.25}
+    ax = tilt @ np.array([0.0, 1.0, 0.0])
+    meta = {"kind": "flower", "mats": mats, "anch": {"heart": [float(fc[0]), float(fc[1]), float(fc[2]), 0.0], "axc": [float(x) for x in ax]},
+            "float": {"rock": 0.5, "lap": 0.4, "dip": 0.22, "sway": 1.0}, "draw": 2.3}
     if glow:
         # by night it glows from within (her words, 20 December: "keep the same flower in Night mode and make it glow"): its petals
         # a deep rose light, strongest at the heart; the pollen gold; the leaves and the water lit by it
-        mats[0] = [0.5, 0.0, 0.75, 1.0, 1.00, 0.12, 0.15, 0.30, 1.0, 1.0, 0, 0]
+        mats[0] = [0.5, 0.0, 0.80, 1.0, 1.00, 0.12, 0.15, 0.36, 1.0, 1.0, 1.0, 0]
         mats[1] = [0.6, 0.0, 0.30, 1.0, 1.00, 0.72, 0.30, 0.0, 1.0, 1.0, 0, 0]
         mats[2] = [0.7, 0.0, 0.40, 1.0, 1.00, 0.30, 0.36, 0.4, 1.0, 1.0, 0, 0]
         meta["kind"] = "glow"
-        meta["anch"] = {"light": [0.0, 0.16, 0.05, 1.0], "lightc": [1.0, 0.22, 0.26], "glow": [[0.0, 0.12, 0.04, 0.62]], "pool": [[0.0, 0.0, 0.0, 1.25]]}
+        meta["anch"].update({"light": [0.0, 0.16, 0.05, 1.0], "lightc": [1.0, 0.22, 0.26], "glow": [[0.0, 0.12, 0.04, 0.62]], "pool": [[0.0, 0.0, 0.0, 1.25]]})
     return parts, meta, A
 
 
@@ -748,9 +756,307 @@ def build_fireflies():
     meta = {"kind": "light", "mats": mats, "anch": anch, "float": {"rock": 0.0, "lap": 0.0, "hover": 1, "dip": 0.30}, "draw": 1.0, "normR": 0.55}
     return parts, meta, A
 
+# ================================================================ water lilies, the Minoan lily, the dahlia (20 December, her choices)
+def glowify(meta, mats, which, colours, lightc, centre, radius):
+    """the night's version of a flower: the materials `which` glow in `colours` (their sheet's fourth channel how much), the
+    flower's own light on its leaves and on the water"""
+    for i, c in zip(which, colours):
+        m = list(mats[i]); m[0] = min(m[0], 0.6); m[3] = 1.0; m[4:7] = c; mats[i] = m
+    meta["kind"] = "glow"
+    an = dict(meta.get("anch") or {})
+    an.update({"light": [centre[0], centre[1] + 0.06, centre[2], 1.0], "lightc": lightc, "glow": [[centre[0], centre[1], centre[2], radius]],
+               "pool": [[centre[0], 0.0, centre[2], radius * 2.1]]})
+    meta["anch"] = an
+    return meta
+
+
+WL_PETAL, WL_SEPAL_IN, WL_SEPAL_OUT, WL_PAD, WL_STAMEN, WL_DISC = (0, 0, 0.5, 0.5), (0.5, 0, 0.75, 0.25), (0.75, 0, 1.0, 0.25), \
+    (0.5, 0.25, 1.0, 0.75), (0, 0.5, 0.25, 0.75), (0.25, 0.5, 0.5, 0.75)
+
+
+def wl_petal_tex(colour, glow):
+    def f(u, v):
+        a = np.abs(u - 0.5) * 2
+        n = vnoise(u, v, 6, 12, seed=181, octaves=4)
+        if colour == "blue":
+            col = lerp(hexc("#f1f6fb"), hexc("#a8cdee"), smoothstep(0.12, 0.55, v))
+            col = lerp(col, hexc("#6f9fdc"), smoothstep(0.55, 1.0, v) ** 1.2 * (0.7 + 0.3 * a))
+        else:
+            col = lerp(hexc("#e6ecd0"), hexc("#fcfbf6"), smoothstep(0.04, 0.30, v))
+            col = lerp(col, hexc("#ffffff"), smoothstep(0.5, 1.0, v) * 0.6)
+        ph = np.abs((((u - 0.5) * (1.2 - 0.5 * v) * 22.0) % 1.0) - 0.5)
+        vein = np.exp(-(ph / 0.07) ** 2) * smoothstep(0.1, 0.5, v) * (1 - smoothstep(0.85, 1.0, v))
+        col = col * (1 - 0.06 * vein)[..., None] * (0.975 + 0.05 * n)[..., None]
+        if glow:
+            return col, np.clip(0.55 + 0.30 * (1 - smoothstep(0.0, 0.8, v)) + 0.1 * n, 0, 1)
+        return col, 0.46 + 0.08 * n
+    return f
+
+
+def wl_sepal_out(u, v):
+    n = vnoise(u, v, 6, 10, seed=191, octaves=4)
+    col = lerp(hexc("#3d6a31"), hexc("#5b8a45"), n)
+    col = lerp(col, hexc("#7a3b2e"), smoothstep(0.85, 1.0, v) * 0.25)
+    return col, 0.40 + 0.08 * n
+
+
+def wl_pad_tex(u, v):
+    """the floating pad: u round it (from one side of its notch to the other), v from its middle to its rim; glossy, its veins
+    running out from the middle, branching, its rim a little darker and reddened"""
+    n1 = vnoise(u, v, 14, 6, seed=201, octaves=5); n2 = vnoise(u, v, 50, 20, seed=203, octaves=3)
+    col = lerp(hexc("#2f5a2a"), hexc("#4a7a39"), n1 * 0.8)
+    k = 24.0
+    ph = np.abs(((u * k) % 1.0) - 0.5)
+    main = np.exp(-(ph / (0.05 * (1.2 - 0.6 * v))) ** 2) * smoothstep(0.03, 0.12, v)
+    ph2 = np.abs(((u * k * 2 + 0.5) % 1.0) - 0.5)
+    sec = np.exp(-(ph2 / 0.05) ** 2) * smoothstep(0.45, 0.65, v)
+    col = lerp(col, hexc("#6f9d55"), np.clip(main * 0.55 + sec * 0.35, 0, 1))
+    col = lerp(col, hexc("#5a3326"), smoothstep(0.90, 1.0, v) * 0.45)
+    col = lerp(col, hexc("#7fa06a"), 1 - smoothstep(0.0, 0.05, v))
+    return col, 0.24 + 0.06 * n2
+
+
+def wl_stamen_tex(u, v):
+    col = lerp(hexc("#e9c23c"), hexc("#f6d860"), smoothstep(0.0, 1.0, v))
+    col = lerp(col, hexc("#fff0a6"), smoothstep(0.85, 1.0, v))
+    return col, 0.55 + 0 * u
+
+
+def wl_disc_tex(u, v):
+    ang = np.arctan2(v - 0.5, u - 0.5); r = np.hypot(u - 0.5, v - 0.5) * 2
+    ray = 0.5 + 0.5 * np.cos(ang * 14)
+    col = lerp(hexc("#d9a521"), hexc("#f1cf4a"), ray * smoothstep(0.2, 0.9, r))
+    return col, 0.5 + 0 * u
+
+
+def lance_petal(fc, az, a0, da, L, W, cup, r0, rect, mat, nu=16, nv=9, tw=0.0, sway=0.8, lift=0.0, two=None, round_tip=False):
+    """a lanceolate petal (or sepal): narrow, pointed, a little cupped, rising from a ring of radius r0 about fc"""
+    s_ = np.linspace(0, 1, 160)
+    th = a0 - da * s_ ** 1.3
+    rr = r0 + np.concatenate([[0], np.cumsum(np.sin(th[:-1]) * L / 159)])
+    yy = np.concatenate([[0], np.cumsum(np.cos(th[:-1]) * L / 159)])
+    radial = np.array([math.sin(az), 0, math.cos(az)]); tang = np.array([math.cos(az), 0, -math.sin(az)]); up = np.array([0, 1.0, 0])
+
+    def fn(U, V, off=0.0):
+        v = 2 * V - 1
+        t = np.interp(U, s_, th); r = np.interp(U, s_, rr); y = np.interp(U, s_, yy)
+        Uc = np.clip(U, 0, 1)
+        w = (W * np.where(Uc < 0.62, (Uc / 0.62) ** 0.6, np.sqrt(np.clip(1 - ((Uc - 0.62) / 0.38) ** 2, 0, 1)) ** 0.9) if round_tip
+             else W * np.sin(np.pi * Uc ** 0.75) ** 0.8 * (1 - 0.25 * U ** 3))
+        nr_, ny_ = -np.cos(t), np.sin(t)
+        c = cup * W * v * v * np.sin(np.pi * np.clip(U, 0, 1)) + off
+        P = (fc + (r[..., None] + c[..., None] * nr_[..., None]) * radial + (y + lift * U * U + c * ny_ + tw * U * v * w)[..., None] * up
+             + (v * w)[..., None] * tang)
+        return P[..., 0], P[..., 1], P[..., 2]
+    V, F, UV = grid(nu, nv, fn)
+    out = [Part(V, F, UV=np.stack([UV[:, 1], UV[:, 0]], 1), mat=mat, w=UV[:, 0] ** 1.4 * sway).rect(rect)]
+    if two is not None:                    # its other face (a sepal: green outside), a hair's breadth behind
+        V2, F2, UV2 = grid(nu, nv, lambda U, V: fn(U, V, off=-0.0025))
+        out.append(Part(V2, F2[:, ::-1], UV=np.stack([UV2[:, 1], UV2[:, 0]], 1), mat=two[1], w=UV2[:, 0] ** 1.4 * sway).rect(two[0]))
+    return out
+
+
+def pad(center, R, notch, yaw, rings=12, seg=60):
+    def fn(U, V):
+        ph = notch / 2 + U * (TAU - notch); rho = V
+        r = rho * R * (1 + 0.025 * np.sin(7 * ph + 1.0) * rho)
+        y = 0.004 + 0.012 * rho ** 8 + 0.006 * np.sin(5 * ph) * rho ** 4
+        return r * np.sin(ph + yaw), y, r * np.cos(ph + yaw)
+    V, F, UV = grid(seg, rings, fn)
+    return Part(V + np.asarray(center), F, UV=UV, mat=3, w=UV[:, 1] ** 3 * 0.25).rect(WL_PAD)
+
+
+def build_waterlily(colour="white", glow=False):
+    A = Atlas(1024)
+    A.paint(WL_PETAL, wl_petal_tex(colour, glow)); A.paint(WL_SEPAL_IN, wl_petal_tex(colour, glow)); A.paint(WL_SEPAL_OUT, wl_sepal_out)
+    A.paint(WL_PAD, wl_pad_tex); A.paint(WL_STAMEN, wl_stamen_tex); A.paint(WL_DISC, wl_disc_tex)
+    parts = []
+    hold = 0.10 if colour == "blue" else 0.03          # the blue lotus of the Nile holds its flower a little over the water
+    fc = np.array([0.02, hold, 0.04])
+    tilt = rot_x(0.30)
+    fl = []
+    for i in range(4):                                  # the sepals, green outside
+        fl += lance_petal(fc, TAU * i / 4 + 0.39, 1.50, 0.30, 0.33, 0.115, 0.30, 0.045, WL_SEPAL_IN, 0, two=(WL_SEPAL_OUT, 4), sway=0.5)
+    for (n, a0, da, L, W, cup, ph) in ((8, 1.36, 0.32, 0.34, 0.118, 0.38, 0.0), (8, 1.02, 0.42, 0.33, 0.112, 0.42, 0.5), (7, 0.66, 0.40, 0.29, 0.100, 0.46, 0.25)):
+        for i in range(n):
+            az = TAU * (i + ph) / n + RNG.normal(0, 0.05)
+            fl += lance_petal(fc, az, a0 + RNG.normal(0, 0.05), da, L * (1 + RNG.normal(0, 0.04)), W, cup, 0.040, WL_PETAL, 0,
+                              tw=RNG.normal(0, 0.15), sway=0.7)
+    # the stamens: yellow straps curving in about the centre, the outer ones broader
+    for i in range(46):
+        az = TAU * i / 46 + RNG.normal(0, 0.04)
+        k = i % 3
+        fl += lance_petal(fc, az, 0.55 - 0.15 * k + RNG.normal(0, 0.05), 0.65, 0.075 - 0.010 * k, 0.012 - 0.002 * k, 0.2, 0.030 - 0.004 * k,
+                          WL_STAMEN, 1, nu=6, nv=3, sway=0.4)
+    Vd, Fd, UVd = lathe([(0.0, 0.0), (0.012, -0.0005), (0.026, -0.002), (0.034, -0.0035)], 28)
+    UVd2 = np.stack([0.5 + 0.5 * Vd[:, 0] / 0.034, 0.5 + 0.5 * Vd[:, 2] / 0.034], 1)
+    fl.append(Part(Vd + fc + np.array([0, 0.018, 0]), Fd[:, ::-1], UV=UVd2, mat=2, w=0.3).rect(WL_DISC))
+    for p_ in fl:
+        p_.V = (p_.V - fc) @ tilt.T + fc
+    parts += fl
+    if hold > 0.05:                                     # its stalk, out of the water
+        Vs, Fs, UVs = tube([(0.06, -0.10, 0.10), (0.04, hold * 0.5, 0.06), fc + np.array([0, -0.02, 0])], 0.012, seg=8)
+        parts.append(Part(Vs, Fs, UV=UVs * 0.05 + np.array([0.5, 0.75]), mat=3, w=0.3).rect(WL_PAD))
+    parts.append(pad((-0.40, 0.0, 0.10), 0.46, 0.33, 2.2))
+    parts.append(pad((0.42, 0.0, -0.22), 0.30, 0.38, -0.7))
+    mats = [[1.0, 0.0, 0.70, 0.0, 0, 0, 0, 0.30, 1.0, 1.0, 1.0, 0],   # 0 petals (and the sepals' inner faces), they fold in when touched
+            [1.0, 0.0, 0.40, 0.0, 0, 0, 0, 0.0, 1.0, 1.0, 0.6, 0],    # 1 stamens
+            [1.0, 0.0, 0.30, 0.0, 0, 0, 0, 0.0, 0, 0, 0, 0],          # 2 the centre's disc
+            [1.0, 0.0, 0.30, 0.0, 0, 0, 0, 0.0, 1.0, 0.8, 0, 0],      # 3 pads, glossy
+            [1.0, 0.0, 0.40, 0.0, 0, 0, 0, 0.0, 1.0, 1.0, 1.0, 0]]    # 4 the sepals' outer faces
+    ax = tilt @ np.array([0.0, 1.0, 0.0])
+    meta = {"kind": "flower", "mats": mats, "anch": {"heart": [float(fc[0]), float(fc[1]), float(fc[2]), 0.0], "axc": [float(x) for x in ax]},
+            "float": {"rock": 0.4, "lap": 0.4, "sway": 1.0}, "draw": 2.0}
+    if glow:
+        g = [0.62, 0.64, 0.70] if colour == "white" else [0.40, 0.58, 0.85]
+        glowify(meta, mats, (0, 1, 2), (g, [1.0, 0.78, 0.32], [1.0, 0.70, 0.30]), [0.80, 0.86, 1.0] if colour == "white" else [0.50, 0.72, 1.0],
+                fc + np.array([0, 0.05, 0]), 0.52)
+    return parts, meta, A
+
+
+ML_TEPAL, ML_STEM, ML_LEAF, ML_ANTHER = (0, 0, 0.5, 0.5), (0.5, 0, 0.75, 0.25), (0.5, 0.25, 1.0, 0.5), (0.75, 0, 1.0, 0.25)
+
+
+def ml_tepal_tex(glow):
+    def f(u, v):
+        n = vnoise(u, v, 6, 12, seed=211, octaves=4)
+        col = lerp(hexc("#d9e2b4"), hexc("#fcfbf4"), smoothstep(0.02, 0.28, v))
+        mid = np.exp(-((u - 0.5) / 0.03) ** 2) * (1 - smoothstep(0.15, 0.5, v))
+        col = lerp(col, hexc("#c6d48c"), mid * 0.6)
+        ph = np.abs((((u - 0.5) * 18.0) % 1.0) - 0.5)
+        col = col * (1 - 0.04 * np.exp(-(ph / 0.08) ** 2))[..., None] * (0.98 + 0.04 * n)[..., None]
+        if glow:
+            return col, np.clip(0.5 + 0.4 * (1 - smoothstep(0.0, 0.7, v)) + 0.1 * n, 0, 1)
+        return col, 0.42 + 0.06 * n
+    return f
+
+
+def build_madonna_lily(glow=False):
+    """the white lily of the Minoan wall paintings (Lilium candidum): a stem lying on the water, two open trumpets and a bud on
+    it, its narrow leaves along it"""
+    A = Atlas(1024)
+    A.paint(ML_TEPAL, ml_tepal_tex(glow))
+    A.paint(ML_STEM, lambda u, v: (lerp(hexc("#4f7a35"), hexc("#6b9446"), vnoise(u, v, 4, 20, seed=221)), 0.45 + 0 * u))
+    A.paint(ML_LEAF, lambda u, v: (lerp(hexc("#3c6a2c"), hexc("#5d8c40"), vnoise(u, v, 6, 20, seed=223) * 0.7 + 0.3 * np.exp(-((u - 0.5) / 0.04) ** 2)), 0.35 + 0 * u))
+    A.paint(ML_ANTHER, lambda u, v: (lerp(hexc("#d88a12"), hexc("#f0b030"), vnoise(u, v, 4, 4, seed=227)), 0.6 + 0 * u))
+    parts = []
+    # the stem, lying on the water from left to right, rising a little at its tip
+    stem = [np.array([-0.75 + 1.5 * t, 0.012 + 0.10 * max(0.0, t - 0.6) ** 2, 0.04 * math.sin(t * 3.0)]) for t in np.linspace(0, 1, 14)]
+    Vs, Fs, UVs = tube(stem, 0.014, seg=8)
+    parts.append(Part(Vs, Fs, UV=UVs, mat=1, w=0.15).rect(ML_STEM))
+    for k in range(12):                                      # narrow leaves along it
+        t = 0.05 + 0.85 * k / 11; base = np.array([-0.75 + 1.5 * t, 0.014, 0.04 * math.sin(t * 3.0)])
+        ang = (1 if k % 2 else -1) * (0.9 + 0.2 * RNG.random()); L = 0.16 + 0.06 * RNG.random()
+        def lf(U, V, L=L):
+            v = 2 * V - 1; w = 0.022 * np.sin(np.pi * np.clip(U, 0, 1) ** 0.7)
+            return U * L, 0.004 + 0.01 * U + 0.008 * v * v, v * w
+        V, F, UV = grid(10, 5, lf)
+        parts.append(Part(V, F, UV=np.stack([UV[:, 1], UV[:, 0]], 1), mat=2, w=UV[:, 0] * 0.4).rect(ML_LEAF).xf(R=rot_y(ang + 0.3), t=base))
+    heads = [(np.array([-0.05, 0.05, 0.0]), rot_z(0.95) @ rot_y(0.3), 1.0), (np.array([0.42, 0.07, 0.05]), rot_z(1.15) @ rot_x(-0.5) @ rot_y(1.2), 0.92)]
+    first = None
+    for (c, R, sc) in heads:
+        fl = []
+        for i in range(6):                                # six tepals, a trumpet flaring out, their tips turned back
+            az = TAU * i / 6 + (0.0 if i % 2 == 0 else 0.05)
+            L = 0.30 * sc * (1.0 if i % 2 else 0.96); W = 0.085 * sc * (1.0 if i % 2 else 0.86)
+            fl += lance_petal(np.zeros(3), az, 0.18, -1.55, L, W, 0.35, 0.018 * sc, ML_TEPAL, 0, nu=18, nv=9, sway=0.6)
+        for i in range(6):                                # six stamens with their anthers, and the pistil
+            az = TAU * (i + 0.5) / 6
+            d = np.array([math.sin(az) * 0.35, 1.0, math.cos(az) * 0.35]); d /= np.linalg.norm(d)
+            P = [d * 0.20 * sc * t + np.array([0, 0.01, 0]) for t in np.linspace(0, 1, 6)]
+            Vf, Ff, UVf = tube(P, 0.0022 * sc, seg=5)
+            fl.append(Part(Vf, Ff, UV=UVf * 0.02 + np.array([0.1, 0.1]), mat=0, w=0.5).rect(ML_TEPAL))
+            Va, Fa, UVa = lathe([(0.0, -0.012), (0.004, -0.008), (0.004, 0.008), (0.0, 0.012)], 6)
+            fl.append(Part((Va * sc) @ rot_x(1.2).T + P[-1], Fa, UV=UVa, mat=3, w=0.5).rect(ML_ANTHER))
+        Vp, Fp, UVp = tube([np.array([0, 0.01, 0]) + np.array([0, 1.0, 0.05]) * 0.22 * sc * t for t in np.linspace(0, 1, 6)], 0.0035 * sc, seg=6)
+        fl.append(Part(Vp, Fp, UV=UVp * 0.02 + np.array([0.12, 0.12]), mat=0, w=0.5).rect(ML_TEPAL))
+        for p_ in fl:
+            p_.V = p_.V @ R.T + c
+        parts += fl
+        if first is None:
+            first = (c, R @ np.array([0.0, 1.0, 0.0]))
+    # a bud at the stem's tip
+    Vb, Fb, UVb = lathe([(0.0, 0.0), (0.02, 0.02), (0.032, 0.06), (0.030, 0.10), (0.018, 0.14), (0.0, 0.165)], 18)
+    parts.append(Part(Vb @ rot_z(1.35).T + np.array([0.76, 0.07, 0.04]), Fb, UV=UVb, mat=0, w=0.4).rect(ML_TEPAL))
+    mats = [[1.0, 0.0, 0.75, 0.0, 0, 0, 0, 0.30, 1.0, 1.0, 1.0, 0],   # 0 tepals, white and waxy
+            [1.0, 0.0, 0.25, 0.0, 0, 0, 0, 0.0, 0, 0, 0, 0],          # 1 stem
+            [1.0, 0.0, 0.35, 0.0, 0, 0, 0, 0.0, 1.0, 0.8, 0, 0],      # 2 leaves
+            [1.0, 0.0, 0.20, 0.0, 0, 0, 0, 0.0, 1.0, 1.0, 0, 0]]      # 3 anthers
+    meta = {"kind": "flower", "mats": mats, "anch": {"heart": [float(first[0][0]), float(first[0][1]), float(first[0][2]), 0.0],
+            "axc": [float(x) for x in first[1]]}, "float": {"rock": 0.35, "lap": 0.4, "sway": 1.0}, "draw": 1.9}
+    if glow:
+        glowify(meta, mats, (0, 3), ([1.0, 0.97, 0.88], [1.0, 0.62, 0.18]), [1.0, 0.92, 0.78], first[0], 0.45)
+    return parts, meta, A
+
+
+DH_PETAL, DH_LEAF = (0, 0, 0.5, 0.5), (0.5, 0, 1.0, 0.5)
+
+
+def dh_petal_tex(glow):
+    def f(u, v):
+        n = vnoise(u, v, 6, 10, seed=231, octaves=4)
+        col = lerp(hexc("#7c0714"), hexc("#bf1424"), smoothstep(0.0, 0.5, v))
+        col = lerp(col, hexc("#d8243a"), smoothstep(0.55, 1.0, v) * (0.6 + 0.4 * n))
+        ph = np.abs((((u - 0.5) * 9.0) % 1.0) - 0.5)
+        col = col * (1 - 0.07 * np.exp(-(ph / 0.08) ** 2))[..., None]
+        if glow:
+            return col, np.clip(0.45 + 0.45 * (1 - smoothstep(0.0, 0.8, v)) + 0.1 * n, 0, 1)
+        return col, 0.40 + 0.08 * n
+    return f
+
+
+def build_dahlia(glow=False):
+    """a red dahlia, double, its many florets in a spiral from a tight heart to a wide, flat rim; two leaves beside it"""
+    A = Atlas(1024)
+    A.paint(DH_PETAL, dh_petal_tex(glow))
+    A.paint(DH_LEAF, lambda u, v: (lerp(hexc("#24451d"), hexc("#3a6a2a"), vnoise(u, v, 6, 10, seed=233) * 0.7 + 0.3 * np.exp(-((u - 0.5) / 0.03) ** 2)), 0.28 + 0 * u))
+    parts = []
+    fc = np.array([0.0, 0.06, 0.0]); tilt = rot_x(0.42)
+    N = 150
+    fl = []
+    for i in range(N):
+        t = (i + 1) / N
+        az = i * 2.39996323
+        r0 = 0.010 + 0.10 * math.sqrt(t)
+        L = 0.045 + 0.25 * t ** 0.8; W = L * (0.50 - 0.12 * t)
+        lean = 0.12 + 1.42 * t ** 0.9
+        fl += lance_petal(fc + np.array([0, 0.05 * (1 - t), 0]), az, lean, 0.30 - 0.60 * t, L, W, 1.45 - 0.75 * t, r0, DH_PETAL, 0, nu=8, nv=6,
+                          sway=0.3 + 0.4 * t, round_tip=True)
+    for p_ in fl:
+        p_.V = (p_.V - fc) @ tilt.T + fc
+    parts += fl
+    for (cx, cz, yaw, L) in ((-0.48, 0.16, 2.6, 0.42), (0.44, -0.18, -0.5, 0.38)):
+        for j, (dl, da) in enumerate(((0.0, 0.0), (0.18, 0.7), (0.18, -0.7))):
+            def lf(U, V, L=L):
+                v = 2 * V - 1; w = 0.38 * L * np.sin(np.pi * np.clip(U, 0, 1) ** 0.8) ** 0.8 * 0.5
+                serr = 0.006 * np.abs(np.sin(U * 30.0)) * smoothstep(0.1, 0.3, U)
+                return U * L * (0.9 if j else 1.0), 0.010 + 0.02 * v * v * (1 - U), v * (w + serr * np.abs(v))
+            V, F, UV = grid(12, 7, lf)
+            off = np.array([math.cos(yaw), 0, -math.sin(yaw)]) * dl
+            parts.append(Part(V, F, UV=np.stack([UV[:, 1], UV[:, 0]], 1), mat=1, w=UV[:, 0] ** 2 * 0.3).rect(DH_LEAF).xf(R=rot_y(yaw + da), t=(cx + off[0], 0, cz + off[2])))
+    mats = [[1.0, 0.0, 0.65, 0.0, 0, 0, 0, 0.35, 1.0, 1.0, 0.8, 0],   # 0 florets, velvety, they fold in when touched
+            [1.0, 0.0, 0.30, 0.0, 0, 0, 0, 0.0, 1.0, 0.8, 0, 0]]      # 1 leaves
+    ax = tilt @ np.array([0.0, 1.0, 0.0])
+    meta = {"kind": "flower", "mats": mats, "anch": {"heart": [float(fc[0]), float(fc[1]), float(fc[2]), 0.0], "axc": [float(x) for x in ax]},
+            "float": {"rock": 0.4, "lap": 0.4, "sway": 1.0}, "draw": 2.0}
+    if glow:
+        glowify(meta, mats, (0,), ([1.0, 0.14, 0.18],), [1.0, 0.24, 0.26], fc + np.array([0, 0.05, 0]), 0.55)
+    return parts, meta, A
+
 
 BUILD = {"lotus": build_lotus, "alabaster": build_alabaster, "barque": build_barque, "starlight": build_starlight,
-         "hibiscus": build_hibiscus, "hibiscus_glow": lambda: build_hibiscus(True), "fireflies": build_fireflies}
+         "hibiscus": build_hibiscus, "hibiscus_glow": lambda: build_hibiscus(True), "fireflies": build_fireflies,
+         "wl_white": lambda: build_waterlily("white"), "wl_white_glow": lambda: build_waterlily("white", True),
+         "wl_blue": lambda: build_waterlily("blue"), "wl_blue_glow": lambda: build_waterlily("blue", True),
+         "mlily": build_madonna_lily, "mlily_glow": lambda: build_madonna_lily(True),
+         "dahlia": build_dahlia, "dahlia_glow": lambda: build_dahlia(True), "lotus_glow": lambda: lotus_glow()}
+
+
+def lotus_glow():
+    parts, meta, A = build_lotus()
+    mats = meta["mats"]
+    glowify(meta, mats, (0, 3, 4), ([1.0, 0.55, 0.70], [1.0, 0.80, 0.35], [1.0, 0.78, 0.30]), [1.0, 0.62, 0.74], [0.03, 0.40, 0.02], 0.55)
+    return parts, meta, A
 
 if __name__ == "__main__":
     out = sys.argv[1]
@@ -758,7 +1064,7 @@ if __name__ == "__main__":
     rec = json.load(open(out)) if os.path.exists(out) else {}
     for k in only:
         parts, meta, A = BUILD[k]()
-        r = export(parts, meta, A, ao=(40, 0.22, {"lotus": 0.62, "barque": 0.7}.get(k, 0.5)))
+        r = export(parts, meta, A, ao=(40, 0.22, {"lotus": 0.45, "lotus_glow": 0.45, "barque": 0.7}.get(k, 0.40)))
         rec[k] = r
         print(k, r["n"], "vertices", r["t"], "triangles", "texture", r.get("texb"), "bytes")
     json.dump(rec, open(out, "w"), separators=(",", ":"))
