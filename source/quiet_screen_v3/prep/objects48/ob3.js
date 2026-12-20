@@ -14,13 +14,17 @@
 var OB3=(function(){"use strict";
 var VS=[
 "attribute vec4 aP;attribute vec4 aN;attribute vec4 aC;attribute vec2 aT;",
-"uniform vec3 uQc,uQh;uniform mat3 uM;uniform vec4 uT;uniform vec3 uR,uU,uF,uCam;uniform vec4 uPr,uMap,uRf,uSw,uCl;uniform vec3 uCx;",
+"uniform vec3 uQc,uQh;uniform mat3 uM;uniform vec4 uT;uniform vec3 uR,uU,uF,uCam;uniform vec4 uPr,uMap,uRf,uSw,uCl,uAn;uniform vec3 uCx;",
 "uniform vec4 uMa[8];uniform vec4 uMb[8];uniform vec4 uMc[8];",
 "varying vec3 vW,vN;varying vec4 vC,vMa,vMb;varying vec2 vT;varying float vE;",
 "void main(){vec3 p=uQc+aP.xyz/32767.0*uQh;vec3 n=aN.xyz/127.0;int m=int(aP.w+0.5);vec4 mc=uMc[m];float wt=aN.w/127.0;",
 /* a flower touched folds its petals in toward its heart (their tips most), then opens them again (uCl.x: how far) */
-"  if(mc.z>0.0&&uCl.x>0.0){vec3 d=p-uCl.yzw;float al=dot(d,uCx);vec3 rd=d-uCx*al;float r=length(rd),k=clamp(uCl.x*mc.z*wt*1.6,0.0,0.9);",
-"    p=uCl.yzw+uCx*(al+r*0.62*k)+rd*(1.0-0.70*k);n=normalize(mix(n,normalize(uCx*0.4-rd/max(r,1e-4)),0.35*k));}",
+"  if(mc.z>0.0&&uCl.x!=0.0){vec3 d=p-uCl.yzw;float al=dot(d,uCx);vec3 rd=d-uCx*al;float r=length(rd),k=clamp(uCl.x*mc.z*wt*1.6,-0.7,0.9);",
+"    p=uCl.yzw+uCx*(al+r*0.62*k)+rd*(1.0-0.70*k);n=normalize(mix(n,normalize(uCx*0.4-rd/max(r,1e-4)),0.35*max(k,0.0)));}",
+/* a wave running round the petals after a press: each lifts and falls in turn, dying away (uAn: time since, -, how strong) */
+"  if(mc.z>0.0&&uAn.z>0.0){vec3 d=p-uCl.yzw;float al=dot(d,uCx);vec3 rd=d-uCx*al;float r=length(rd);vec3 bx=normalize(cross(uCx,vec3(0.0,0.0,1.0)+uCx.yzx*0.01));vec3 by=cross(uCx,bx);",
+"    float az=atan(dot(rd,by),dot(rd,bx)),t=uAn.x;float f=uAn.z*exp(-t*2.3)*sin(t*12.5-2.0*az)*smoothstep(0.0,0.06,t);",
+"    p+=n*f*wt*0.075*mc.z+rd/max(r,1e-4)*f*wt*0.03*mc.z;}",
 /* a plant's parts stir in the air: each by its own weight, out of step with its neighbours; more after a press */
 "  if(mc.x>0.0){float ph=dot(p,vec3(23.0,11.0,17.0));float t=uSw.x*mc.y;float a=wt*mc.x*uSw.y*(1.0+uSw.z*(0.6+0.4*sin(t*9.0+ph)));",
 "    p+=a*vec3(sin(t*1.31+ph)+0.5*sin(t*2.9+ph*1.7),0.45*sin(t*1.93+ph*1.3),cos(t*1.07+ph*0.8)+0.5*sin(t*2.3+ph*0.6))+wt*mc.x*uSw.w*vec3(0.6,0.0,0.3);}",
@@ -129,7 +133,7 @@ function bytes(b64){var s=atob(b64),n=s.length,a=new Uint8Array(n);for(var i=0;i
 
 function make(g){var pre="precision "+(function(){try{var hp=g.getShaderPrecisionFormat(g.FRAGMENT_SHADER,g.HIGH_FLOAT);return hp&&hp.precision>0?"highp":"mediump";}catch(e){return "mediump";}})()+" float;\n";
   var P=prog(g,VS,pre+FS,["aP","aN","aC","aT"]),Q=prog(g,PVS,pre+PFS,["aQ","aP","aC"]);
-  var R={g:g,P:P,U:locs(g,P,["uQc","uQh","uM","uT","uR","uU","uF","uCam","uPr","uMap","uRf","uSw","uCl","uCx","uPg","uMa[0]","uMb[0]","uMc[0]","tA","tE","uSunD","uSunC","uWa","uLc","uAmb","uLp","uWl","uGr","uGs","uFx","uX"]),
+  var R={g:g,P:P,U:locs(g,P,["uQc","uQh","uM","uT","uR","uU","uF","uCam","uPr","uMap","uRf","uSw","uCl","uAn","uCx","uPg","uMa[0]","uMb[0]","uMc[0]","tA","tE","uSunD","uSunC","uWa","uLc","uAmb","uLp","uWl","uGr","uGs","uFx","uX"]),
     Q:Q,QU:locs(g,Q,["uR","uU","uF","uCam","uPr","uMap","uRf"]),pb:g.createBuffer(),pi:g.createBuffer(),pa:new Float32Array(160*4*12),pn:0,E:null};
   g.useProgram(P);g.uniform1i(R.U.tA,0);g.uniform1i(R.U.tE,1);
   /* until the scene gives its sky: a plain one */
@@ -199,7 +203,7 @@ function draw(R,m,S){var g=R.g,u=R.U;
   g.uniform3fv(u.uLc,S.lc);g.uniform4fv(u.uAmb,S.amb);g.uniform4fv(u.uLp,S.lp);g.uniform4fv(u.uGr,S.gr);g.uniform4fv(u.uGs,S.gs);
   g.uniform4fv(u.uX,S.x);g.uniform4fv(u.uSw,S.sw);
   var hc=m.anch&&m.anch.heart?m.anch.heart:[0,0,0],ax=m.anch&&m.anch.axc?m.anch.axc:[0,1,0];
-  g.uniform4f(u.uCl,S.close||0,hc[0],hc[1],hc[2]);g.uniform3f(u.uCx,ax[0],ax[1],ax[2]);g.uniform4f(u.uPg,S.pglow||0,0,0,0);
+  g.uniform4f(u.uCl,S.close||0,hc[0],hc[1],hc[2]);g.uniform4f(u.uAn,S.an?S.an[0]:0,0,S.an?S.an[1]:0,0);g.uniform3f(u.uCx,ax[0],ax[1],ax[2]);g.uniform4f(u.uPg,S.pglow||0,0,0,0);
   g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,m.tx);g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_CUBE_MAP,R.E);g.activeTexture(g.TEXTURE0);
   on(R,m);
   g.enable(g.DEPTH_TEST);g.depthFunc(g.LEQUAL);g.depthMask(true);g.disable(g.CULL_FACE);
