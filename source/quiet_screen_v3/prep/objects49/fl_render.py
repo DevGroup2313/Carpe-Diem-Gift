@@ -98,7 +98,7 @@ def lamp(look, az, el):
     if look == "day":
         ld.energy = SUNK; ld.color = (1.0, 0.955, 0.90); ld.angle = math.radians(0.8)
     else:
-        ld.energy = MOONK.get(CUR, 0.32); ld.color = (0.70, 0.80, 1.0); ld.angle = math.radians(0.6)
+        ld.energy = 0.32; ld.color = (0.70, 0.80, 1.0); ld.angle = math.radians(0.6)
     d = Vector((math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)))     # toward the light
     o.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
     return o
@@ -195,8 +195,6 @@ def profile(sc, co, pts, flip):
 
 SKYK = 0.30
 SUNK = 3.6
-MOONK = {"mship": 0.95, "reedboat": 0.95, "whiteship": 0.80}     # 4.10: a boat by night is seen by the moon (a flower glows by its own)
-CUR = ""
 
 
 # ---------------------------------------------------------------- the lotus (Nelumbo nucifera), pink, as at Angkor's ponds
@@ -1087,10 +1085,6 @@ BUILD.update({"moonflower": lambda look: build_moonflower(look), "cereus": lambd
               "mship": lambda look: build_mship(look), "reedboat": lambda look: build_reedboat(look), "whiteship": lambda look: build_whiteship(look)})
 for _k in ("mship", "reedboat", "whiteship"):
     LIGHT[_k] = (math.radians(-60), math.radians(30))
-# 21 December 2026: the boats made anew (fl_boats.py)
-import fl_boats as BT
-BT.K = sys.modules[__name__]
-BUILD.update({"mship": BT.build_mship, "reedboat": BT.build_reedboat, "whiteship": BT.build_whiteship})
 
 
 def render(path):
@@ -1098,7 +1092,6 @@ def render(path):
 
 
 for oid in WHICH:
-    CUR = oid
     meta = {"slab": SLAB}
     for look in LOOKS:
         reset()

@@ -11,19 +11,13 @@ leaves, then the reflection, then the flower, and adds by night the glow about i
 A press is answered as before (Vesta's stones, 4.8): the flower sinks a little under the finger, its foot going under the water,
 and the water rings; let go, it springs back; then the way's own further answer (a second ring, a hop, rings turning about it as it
 sways, a skip of rings away, a deeper dip, or every seventh a chain of rings), with the same sounds. Every change replaces text that
-occurs exactly once.
-
-4.10 (21 December 2026): the boats, made the same way (fl_boats.py): the Minoan ship (the Minoan town's second choice), the reed
-boat (Babylon's third) and the white sailing ship (Numenor's own). Her words: "I approve of the previews, please build them into the
-app, commit and push them everywhere". By Night a boat is seen by the moon and its own lanterns; its pool of light on the water is
-small (OWN: poolR, halo). Each a key of its own in the panel's Water part, where its place offers it (PLACE3X)."""
+occurs exactly once."""
 import base64, io, json, os, sys
 from PIL import Image
 
 src, dst, rdir = sys.argv[1:4]
 MAP = {"lotus": ["angkor"], "wl_blue": ["thebes", "starlit"], "wl_white": ["alexandria", "elven", "vale"], "hibiscus": ["citadelle"],
-       "dahlia": ["tenochtitlan"], "mlily": ["minoan"], "moonflower": ["city"], "cereus": [], "pomegranate": ["babylon"],
-       "mship": [], "reedboat": [], "whiteship": []}     # 4.10: the boats, each a choice of its place (PLACE3X)
+       "dahlia": ["tenochtitlan"], "mlily": ["minoan"], "moonflower": ["city"], "cereus": [], "pomegranate": ["babylon"]}
 for a in sys.argv[4:]:
     k, v = a.split("=")
     if k == "only":
@@ -88,9 +82,9 @@ OWN = {"lotus": dict(s=0.080, rock=0.5, lap=0.0010, dayL=1.0, nightL=1.0, hourL=
        "mlily": dict(s=0.066, rock=0.5, lap=0.0010, dayL=1.0, nightL=1.0, hourL=1.25, glowR=0.060, poolR=0.13),
        "pomegranate": dict(s=0.070, rock=0.5, lap=0.0008, dayL=1.0, nightL=1.0, hourL=1.25, glowR=0.045, poolR=0.10),
        # the boats: rocking more, their lamps by night (their dip and hop measured on 6 cm, not on their length)
-       "mship": dict(s=0.068, r=0.06, rock=1.0, lap=0.0010, dayL=1.0, nightL=1.0, hourL=1.25, glowR=0.020, poolR=0.050, halo=0.022),
-       "reedboat": dict(s=0.060, r=0.06, rock=1.0, lap=0.0010, dayL=1.0, nightL=1.0, hourL=1.25, glowR=0.020, poolR=0.045, halo=0.020),
-       "whiteship": dict(s=0.074, r=0.06, rock=1.0, lap=0.0010, dayL=1.0, nightL=1.0, hourL=1.25, glowR=0.020, poolR=0.050, halo=0.022),
+       "mship": dict(s=0.085, r=0.06, rock=1.0, lap=0.0010, dayL=1.0, nightL=1.0, hourL=1.25, glowR=0.030, poolR=0.12, halo=0.05),
+       "reedboat": dict(s=0.080, r=0.06, rock=1.0, lap=0.0010, dayL=1.0, nightL=1.0, hourL=1.25, glowR=0.030, poolR=0.12, halo=0.05),
+       "whiteship": dict(s=0.085, r=0.06, rock=1.0, lap=0.0010, dayL=1.0, nightL=1.0, hourL=1.25, glowR=0.030, poolR=0.12, halo=0.05),
        "wl_blue": dict(s=0.068, rock=0.5, lap=0.0010, dayL=1.0, nightL=1.0, hourL=1.25, glowR=0.065, poolR=0.14, halo=0.045),
        "wl_white": dict(s=0.068, rock=0.5, lap=0.0010, dayL=1.0, nightL=1.0, hourL=1.25, glowR=0.065, poolR=0.14, halo=0.035)}
 REC, total = {}, 0
