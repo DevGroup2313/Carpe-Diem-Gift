@@ -7,10 +7,18 @@ distributed copy carries a build marker.
 
 # Carpe Diem for Windows — standalone app
 
-**Build 1101, 20 December 2026.** The About panel in the app ends with
-"Build 1101 · 528171101".
+**Build 1102, 21 December 2026.** The About panel in the app ends with
+"Build 1102 · 528171102".
 
-## New in build 1101
+## New in build 1102
+
+On the Quiet Screen, three places now have a boat among their own things on the water, made as the flowers were, by
+following the light: the Minoan town a Minoan ship, its hull painted with running spirals, its sail of linen and a
+cabin of hide at its stern; Babylon a reed boat of the marshes, its bundles of reeds bound with cord and drawn up into
+curled horns; and Númenor a white sailing ship with a gilded prow. By Night each is lit by the moon and its own
+lanterns. The Quiet Screen's panel offers them in its Water part, beside each place's flowers.
+
+## Earlier, in build 1101
 
 On the Quiet Screen, each place now has its own real flower on the water, made as films are made, by following the
 light: thin petals with the light passing through them, their fine veins, and the sky and the sun on them; by Night

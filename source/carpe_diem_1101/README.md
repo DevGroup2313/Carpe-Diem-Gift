@@ -6,7 +6,7 @@ Build 1101 is made from build 1100 by `cd1101.py IN_1100.html OUT.html LAND_DIR`
 into the repositories by `release.py` (`notes.json`). LAND_DIR is the cities as Ingenium carries them (its
 `source/build/thoughts/quiet_v3/lands`).
 
-The owner's words (20 and 21 December 2026): "The flowers still look fake and cartoonish"; "I want the same sound the rocks on
+The owner's words (20 December 2026): "The flowers still look fake and cartoonish"; "I want the same sound the rocks on
 the water from the Vesta page makes for the flower in the water"; "I want the flower to sink a little under my finger when I
 press it and spring back when I let go and I also want rings rippling on the water when I press it as well as a secondary
 effect"; "I hate the white noise in the background"; and, of the previews, "I approve of the previews, please build them into

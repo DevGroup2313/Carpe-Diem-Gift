@@ -8,9 +8,9 @@ distributed copy carries a build marker.
 CARPE DIEM FOR THE FIRE TABLET
 ==============================
 
-Build 1101, 20 December 2026. The About panel inside the app ends with
-"Build 1101 · 528171101".
-The app's own version is 1101 too; Android usually shows it on the
+Build 1102, 21 December 2026. The About panel inside the app ends with
+"Build 1102 · 528171102".
+The app's own version is 1102 too; Android usually shows it on the
 app's information page (on a Fire tablet: Settings, then Apps &
 Notifications).
 
@@ -22,7 +22,15 @@ whenever something in it can make use of a connection. It needs no app
 store, no account and no browser.
 
 
-NEW IN BUILD 1101
+NEW IN BUILD 1102
+  On the Quiet Screen, three places now have a boat among their own things on the water, made as the flowers were, by
+  following the light: the Minoan town a Minoan ship, its hull painted with running spirals, its sail of linen and a
+  cabin of hide at its stern; Babylon a reed boat of the marshes, its bundles of reeds bound with cord and drawn up into
+  curled horns; and Númenor a white sailing ship with a gilded prow. By Night each is lit by the moon and its own
+  lanterns. The Quiet Screen's panel offers them in its Water part, beside each place's flowers.
+
+
+EARLIER, IN BUILD 1101
   On the Quiet Screen, each place now has its own real flower on the water, made as films are made, by following the
   light: thin petals with the light passing through them, their fine veins, and the sky and the sun on them; by Night
   the same flower glows from within. A press on the flower is answered as the stones on Vesta's water answer, with their

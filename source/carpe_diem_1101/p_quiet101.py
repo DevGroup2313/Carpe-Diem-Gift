@@ -1,6 +1,6 @@
 """1101 · the Quiet Screen 4.9 in Carpe Diem, as Ingenium 8.63, Phaistos 3.57 and Clavis 205 carry it.
 
-The owner's words (20 and 21 December 2026): "The flowers still look fake and cartoonish"; "I want the same sound the rocks on the
+The owner's words (20 December 2026): "The flowers still look fake and cartoonish"; "I want the same sound the rocks on the
 water from the Vesta page makes for the flower in the water"; "I want the flower to sink a little under my finger when I press it
 and spring back when I let go and I also want rings rippling on the water when I press it as well as a secondary effect"; "I hate
 the white noise in the background"; and, of the previews, "I approve of the previews, please build them into the app and commit
