@@ -1,6 +1,6 @@
-# Quiet Screen 4.9 (in preparation): the flowers as path-traced pictures
+# Quiet Screen 4.9: the flowers as path-traced pictures
 
-Her words (21 December 2026): "The sounds is too sharp, loud and echoey... It does not sound like the Vesta page in the
+Her words (20 December 2026): "The sounds is too sharp, loud and echoey... It does not sound like the Vesta page in the
 slightest. The flowers still look fake and cartoonish."
 
 ## The sound
@@ -29,6 +29,13 @@ by Day; by Night the same flower is lit from within.
   by Night a soft halo and its light on the water. A press is answered as in 4.8 (Vesta's stones).
 * `comp.py`: a quick look at a flower as the screen lays it. `ob3shot.js`: close shots of the screen.
 
-Done: the pink lotus (Angkor), the blue water lily (Thebes, the starlit city), the white water lily (Alexandria, the elven
-valley); pictures in `pictures/` (WebP; the JSON as the screen reads it). Next in the same way: the dahlia, the hibiscus, the
-Minoan lily, the moonflower, the cereus, the pomegranate blossom (their builders are written), then the boats.
+Done and released (Clavis 205, Carpe Diem 1101 and The Forge 664 on 20 December 2026; Ingenium 8.63 and Phaistos 3.57 on
+21 December 2026): the pink lotus (Angkor), the blue water lily (Thebes, the starlit city), the white water lily
+(Alexandria, the elven valley, the vale; one of Babylon's three), the red hibiscus (La Citadelle), the red dahlia
+(Tenochtitlan), the Madonna lily (the Minoan town), the moonflower and the night-blooming cereus (Velaris), the pomegranate
+blossom (Babylon). Pictures in `pictures/` (WebP; the JSON as the screen reads it). Next: the boats (the Minoan ship, the reed
+boat, the white sailing ship), whose builders are written in `fl_render.py` but not yet good enough to show.
+
+A page that keeps the pictures in a file beside it (Ingenium's and Phaistos's, `carried.py`) fetches them the first time they
+are wanted. While they come, the water is left empty (not the lantern), and the scene is drawn again once they are in, also
+when it is held still (`o4Wait`, `O4CB` in `apply_ob4.py`; added on 21 December 2026 after a check of Phaistos 3.57).

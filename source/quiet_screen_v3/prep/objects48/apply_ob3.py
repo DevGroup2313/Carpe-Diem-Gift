@@ -43,7 +43,7 @@ var PLACE3={citadelle:{day:"hibiscus",night:"hibiscus_glow"},angkor:{day:"lotus"
 var O3D=null;
 function o3Rec(id){if(!id)return null;if(O3D===null){try{var e=document.getElementById("qsc-ob3-data");O3D=e?JSON.parse(e.textContent):{};}catch(x){O3D={};}}return O3D[id]||null;}
 function o3Has(id){return !!o3Rec(id);}
-/* how a press is answered (her words, 21 December 2026: "I want the same sound the rocks on the water from the Vesta page makes for
+/* how a press is answered (her words, 20 December 2026: "I want the same sound the rocks on the water from the Vesta page makes for
    the flower in the water"; "I want the flower to sink a little under my finger when I press it and spring back when I let go and I
    also want rings rippling on the water when I press it as well as a secondary effect"): as Vesta's stones answer theirs (Ingenium's
    r291 and r295, Carpe Diem's Vesta), in one of six ways, never the same twice running, every seventh a chain; a preview may give

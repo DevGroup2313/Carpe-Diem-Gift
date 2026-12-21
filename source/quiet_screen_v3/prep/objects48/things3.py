@@ -1,4 +1,4 @@
-"""The flowers made more real (21 December 2026; her words: "Make the dahlia and flowers look more realistic"), and the new ones:
+"""The flowers made more real (20 December 2026; her words: "Make the dahlia and flowers look more realistic"), and the new ones:
   dahlia2    Tenochtitlan: a red decorative dahlia, its broad velvety florets in a spiral, each folded along its midrib, the inner
              ones curled over a tight heart, the outer ones bent back
   wl2_white, wl2_blue    water lilies with broader, softly pointed petals and a full golden crown of stamens

@@ -22,12 +22,12 @@ var VS=[
 "  if(mc.z>0.0&&uCl.x!=0.0){vec3 d=p-uCl.yzw;float al=dot(d,uCx);vec3 rd=d-uCx*al;float r=length(rd),k=clamp(uCl.x*mc.z*wt*1.6,-0.7,0.9);",
 "    p=uCl.yzw+uCx*(al+r*0.62*k)+rd*(1.0-0.70*k);n=normalize(mix(n,normalize(uCx*0.4-rd/max(r,1e-4)),0.35*max(k,0.0)));}",
 /* a wave running round the petals after a press: each lifts and falls in turn, dying away (uAn: time since, -, how strong) */
-"  if(mc.z>0.0&&uAn.z>0.0){vec3 d=p-uCl.yzw;float al=dot(d,uCx);vec3 rd=d-uCx*al;float r=length(rd);vec3 bx=normalize(cross(uCx,vec3(0.0,0.0,1.0)+uCx.yzx*0.01));vec3 by=cross(uCx,bx);",
+"  if(mc.z>0.0&&uAn.z>0.0){vec3 d=p-uCl.yzw;float al=dot(d,uCx);vec3 rd=d-uCx*al;float r=length(rd);vec3 bx=normalize(cross(uCx,vec3(0.0,0.0,2.0)*0.5+uCx.yzx*0.01));vec3 by=cross(uCx,bx);",
 "    float az=atan(dot(rd,by),dot(rd,bx)),t=uAn.x;float f=uAn.z*exp(-t*2.3)*sin(t*12.5-2.0*az)*smoothstep(0.0,0.06,t);",
 "    p+=n*f*wt*0.075*mc.z+rd/max(r,1e-4)*f*wt*0.03*mc.z;}",
 /* a plant's parts stir in the air: each by its own weight, out of step with its neighbours; more after a press */
 "  if(mc.x>0.0){float ph=dot(p,vec3(23.0,11.0,17.0));float t=uSw.x*mc.y;float a=wt*mc.x*uSw.y*(1.0+uSw.z*(0.6+0.4*sin(t*9.0+ph)));",
-"    p+=a*vec3(sin(t*1.31+ph)+0.5*sin(t*2.9+ph*1.7),0.45*sin(t*1.93+ph*1.3),cos(t*1.07+ph*0.8)+0.5*sin(t*2.3+ph*0.6))+wt*mc.x*uSw.w*vec3(0.6,0.0,0.3);}",
+"    p+=a*vec3(sin(t*1.31+ph)+0.5*sin(t*2.9+ph*1.7),0.45*sin(t*1.93+ph*1.3),cos(t*1.07+ph*0.8)+0.5*sin(t*2.3+ph*0.6))+wt*mc.x*uSw.w*0.3*vec3(2.0,0.0,1.0);}",
 "  vec3 w=uM*(p*uT.w)+uT.xyz;vec3 nw=uM*n;",
 "  if(uRf.x>0.5){float dp=max(0.0,w.y);w.y=-w.y;nw.y=-nw.y;",
 "    float q=dp/max(uT.w,1e-4);w.x+=uRf.z*uT.w*q*(0.55*sin(q*9.0+uRf.y*2.7)+0.45*sin(q*15.0-uRf.y*3.9+w.z*20.0/max(uT.w,1e-4)));}",
@@ -118,7 +118,7 @@ var PFS=[
 "    float core=smoothstep(0.60,0.0,d)*smoothstep(0.55,0.10,h)*smoothstep(-0.05,0.10,h);",
 "    col=mix(vec3(1.0,0.26,0.04),vec3(1.0,0.66,0.22),smoothstep(0.05,0.75,1.0-h))*body*0.95;",
 "    col+=vec3(1.0,0.92,0.76)*core*1.55;",
-"    col+=vec3(0.10,0.22,0.95)*smoothstep(0.17,0.0,h)*smoothstep(0.9,0.2,d)*0.32;",
+"    col+=vec3(0.10,0.26,0.95)*smoothstep(0.17,0.0,h)*smoothstep(0.9,0.2,d)*0.32;",
 "    col*=vC.rgb;",
 "  }else if(kd==1){float r=length(q);col=vC.rgb*(exp(-r*r*5.0)*0.55+exp(-r*r*22.0)*0.45)*smoothstep(1.0,0.82,r);",
 "  }else if(kd==2){float r=length(q);float tw=0.65+0.35*sin(t*(4.0+sd*3.0)+sd*31.0);col=vC.rgb*exp(-r*r*14.0)*tw;",

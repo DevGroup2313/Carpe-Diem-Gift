@@ -98,7 +98,7 @@ def lamp(look, az, el):
     if look == "day":
         ld.energy = SUNK; ld.color = (1.0, 0.955, 0.90); ld.angle = math.radians(0.8)
     else:
-        ld.energy = 0.32; ld.color = (0.70, 0.80, 1.0); ld.angle = math.radians(0.6)
+        ld.energy = MOONK.get(CUR, 0.32); ld.color = (0.70, 0.80, 1.0); ld.angle = math.radians(0.6)
     d = Vector((math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)))     # toward the light
     o.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
     return o
@@ -195,6 +195,8 @@ def profile(sc, co, pts, flip):
 
 SKYK = 0.30
 SUNK = 3.6
+MOONK = {"mship": 0.95, "reedboat": 0.95, "whiteship": 0.80}     # 4.10: a boat by night is seen by the moon (a flower glows by its own)
+CUR = ""
 
 
 # ---------------------------------------------------------------- the lotus (Nelumbo nucifera), pink, as at Angkor's ponds
@@ -566,9 +568,9 @@ def moon_mat(name, look, glow_col=(0.86, 0.93, 1.0)):
     x, y, _ = t.uv(); geo = t.n("ShaderNodeNewGeometry")
     # its five pale bands (the folds from its throat to its five points) and its green-gold throat
     d = t.math("ABSOLUTE", t.math("SUBTRACT", t.math("FRACT", t.math("ADD", t.math("MULTIPLY", x, 5.0), 0.5)), 0.5))
-    band = t.math("MULTIPLY", t.maprange(d, 0.07, 0.0), t.maprange(y, 1.0, 0.55, 0.15, 1.0))
-    col = t.ramp(y, [(0.0, (0.80, 0.86, 0.52)), (0.10, (0.90, 0.93, 0.70)), (0.22, (0.97, 0.98, 0.95)), (1.0, (0.985, 0.985, 0.975))])
-    col = t.mix(t.math("MULTIPLY", band, 0.75), col, M.lin((0.88, 0.93, 0.74)))
+    band = t.math("MULTIPLY", t.maprange(d, 0.10, 0.0), t.maprange(y, 1.0, 0.50, 0.25, 1.0))
+    col = t.ramp(y, [(0.0, (0.86, 0.90, 0.56)), (0.12, (0.92, 0.95, 0.74)), (0.26, (0.97, 0.98, 0.94)), (1.0, (0.985, 0.985, 0.975))])
+    col = t.mix(t.math("MULTIPLY", band, 0.90), col, M.lin((0.84, 0.91, 0.64)))
     col = t.mix(geo.outputs["Backfacing"], col, t.mix(0.35, col, M.lin((0.85, 0.90, 0.72))))
     nz = t.n("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 140.0; nz.inputs["Detail"].default_value = 4.0
     tc = t.n("ShaderNodeTexCoord"); t.ln(tc.outputs["Object"], nz.inputs["Vector"])
@@ -599,11 +601,12 @@ def build_moonflower(look, seed=81):
     rad = R * (0.06 + 0.94 * RR) * lobe
     X, Y = rad * np.cos(TH), rad * np.sin(TH)
     dth = np.abs(((TH * 5 / math.tau + 0.5) % 1.0) - 0.5) * math.tau / 5
-    Z = 0.016 * RR ** 1.7 + 0.0016 * RR * np.exp(-(dth / 0.05) ** 2) - 0.010 * np.clip(1 - RR / 0.14, 0, 1) ** 2
+    Z = 0.030 * RR ** 1.45 + 0.0034 * RR * np.exp(-(dth / 0.06) ** 2) - 0.0012 * RR * (1 - np.exp(-(dth / 0.30) ** 2)) \
+        - 0.012 * np.clip(1 - RR / 0.16, 0, 1) ** 2 - 0.005 * G.ss(0.86, 1.0, RR)
     Z += 0.0030 * np.sin(5 * TH + 1.3) * RR ** 3 + 0.0012 * np.sin(13 * TH + 0.4) * RR ** 4
     V = np.stack([X, Y, Z], -1).reshape(-1, 3); UV = np.stack([TH / math.tau, RR], -1).reshape(-1, 2)
     F = G.grid_faces(nr, na, flip=True)
-    tilt = math.radians(52)
+    tilt = math.radians(38)
     limb.add(tilt_x(V, tilt, 0.044), F, UV)
     # its long green tube, back and down into the water
     t = np.linspace(0, 1, 20); path = np.stack([0 * t, 0.10 * t, -0.010 - 0.050 * t], -1)
@@ -747,7 +750,7 @@ def build_pomegranate(look, seed=89):
         xx /= np.linalg.norm(xx); yy = np.cross(ax, xx)
         def put(V):
             return base + s * (V[:, :1] * xx + V[:, 1:2] * yy + V[:, 2:3] * ax)
-        pr = np.array([0.0040, 0.0075, 0.0100, 0.0105, 0.0095, 0.0080, 0.0078, 0.0085]); pz = np.array([0.0, 0.003, 0.008, 0.012, 0.016, 0.019, 0.021, 0.023])
+        pr = np.array([0.0035, 0.0062, 0.0080, 0.0083, 0.0078, 0.0070, 0.0071, 0.0082]); pz = np.array([0.0, 0.003, 0.008, 0.012, 0.016, 0.019, 0.021, 0.023])
         V, F, UV = G.lathe(pr, pz, seg=36); (cal if True else bud).add(put(V), F, UV, rnd=rnd0)
         for i in range(6):
             a = math.tau * i / 6
@@ -767,9 +770,10 @@ def build_pomegranate(look, seed=89):
             V, F, UV = G.tube(put(path), 0.00018 * s, seg=4); sta.add(V, F, UV)
             V, F, UV = G.sphere(0.0005 * s, 6, 4, c=tuple(put(path[-1:])[0])); sta.add(V, F, UV, rnd=0.95)
         return put
-    s = 1.55
-    blossom(np.array([0.0, 0.0, 0.010]), [0.25, -0.55, 0.80], s, True, 0.3)
-    blossom(np.array([0.040, 0.030, 0.010]), [0.6, 0.2, 0.75], s * 0.85, False, 0.7)
+    s = 1.45
+    # both lie on the water, the open one turned toward the eye, the foot of each a little under the surface
+    blossom(np.array([0.0, 0.0, -0.003]), [0.30, -0.72, 0.55], s, True, 0.3)
+    blossom(np.array([0.040, 0.030, -0.003]), [0.75, 0.25, 0.45], s * 0.85, False, 0.7)
     for k in range(6):
         rr = np.random.default_rng(97 + k)
         V, F, UV = G.petal(0.055, 0.016, "lily", nu=8, nv=24, cup=0.25, bend=(0.0, 0.0), rib=0.08, wob=0.008, rng=rr)
@@ -785,10 +789,289 @@ def build_pomegranate(look, seed=89):
                                                   glow=dict(stops=[(0, (1, 0.7, 0.3)), (1, (1, 0.85, 0.4))], k=1.0) if look == "night" else None), "flower"),
             "leaves": leaves.obj("leaves", M.pad_mat("pom_leaf", [(0, (0.24, 0.40, 0.12)), (1, (0.26, 0.42, 0.13))], (0.99, (0.26, 0.38, 0.12)),
                                                      (0.30, 0.42, 0.22), rough=0.25, spec=0.5, veins=6, vein_col=(0.34, 0.50, 0.20), vein_k=0.3), "pads")}
-    hc = [0.006, -0.012, 0.040]
+    hc = [0.010, -0.022, 0.026]
     anch = {"heart": hc, "light": hc, "lightc": [1.0, 0.45, 0.20]}
     if look == "night":
         point(tuple(hc), (1.0, 0.50, 0.25), 0.10, 0.008)
+    return objs, anch, {}
+
+
+# ---------------------------------------------------------------- the boats: the Minoan ship, the reed boat, the white ship
+def hull(L, beam, depth, n=64, m=28, sheer=None, keel=None, bfun=None, flare=1.0, close=0.0):
+    """a hull lofted along x (stern at -L/2, bow at +L/2): its half beam b(t), its keel line, its sheer line (t from stern 0 to bow 1);
+    each section a U (the sides flaring out at the top); UV: x along it (0 stern .. 1 bow), y round it (0 one sheer, 0.5 keel, 1 other)"""
+    t = np.linspace(0, 1, n + 1); u = np.linspace(-1, 1, m + 1)
+    T, U = np.meshgrid(t, u, indexing="ij")
+    b = bfun(T) if bfun else beam * np.sin(np.pi * np.clip(T, 0, 1)) ** 0.6
+    kz = keel(T) if keel else -depth * np.sin(np.pi * T) ** 0.4
+    sz = sheer(T) if sheer else 0.0 * T + 0.02
+    X = (T - 0.5) * L
+    Y = b * np.sign(U) * np.abs(U) ** (1.0 / (1.0 + 0.8 * flare)) * (1 - close * (1 - np.abs(U)))
+    Z = kz + (sz - kz) * np.abs(U) ** 2.2
+    V = np.stack([X, Y, Z], -1).reshape(-1, 3); UV = np.stack([T, (U + 1) / 2], -1).reshape(-1, 2)
+    return V, G.grid_faces(n, m, flip=True), UV
+
+
+def deck(L, bfun, sheer, n=48, m=8, inset=0.96, drop=0.004):
+    t = np.linspace(0.02, 0.98, n + 1); u = np.linspace(-1, 1, m + 1)
+    T, U = np.meshgrid(t, u, indexing="ij")
+    X = (T - 0.5) * L; Y = bfun(T) * U * inset; Z = sheer(T) - drop - 0.002 * (1 - U * U)
+    V = np.stack([X, Y, Z], -1).reshape(-1, 3); UV = np.stack([T, (U + 1) / 2], -1).reshape(-1, 2)
+    return V, G.grid_faces(n, m), UV
+
+
+def sail(w, h, billow, rng, n=24, m=20):
+    """a square sail hanging from its yard, filled a little by the wind (toward -y)"""
+    u = np.linspace(-1, 1, n + 1); v = np.linspace(0, 1, m + 1)
+    U, Vv = np.meshgrid(u, v)
+    X = U * w / 2 * (1 - 0.04 * Vv); Z = -Vv * h
+    Y = -billow * (1 - U * U) * np.sin(np.pi * np.clip(Vv * 0.92 + 0.04, 0, 1)) - 0.08 * billow * G.Wob(rng, 4, 1.0, 3.0)(U, Vv)
+    V = np.stack([X, Y, Z], -1).reshape(-1, 3); UV = np.stack([(U + 1) / 2, Vv], -1).reshape(-1, 2)
+    return V, G.grid_faces(m, n), UV
+
+
+def place_boat(V, yaw, x0=0.0, y0=0.0):
+    return G.rotz(V, yaw) + np.array([x0, y0, 0.0])
+
+
+def paint_mat(name, look, bands, wood=(0.45, 0.30, 0.18), rough=0.62, glow=None):
+    """a painted hull: bands of colour by height round it (UV y: 0 and 1 at the sheer, 0.5 at the keel), a little worn, wood grain"""
+    t = M.NT(name)
+    x, y, _ = t.uv()
+    h = t.math("ABSOLUTE", t.math("SUBTRACT", t.math("MULTIPLY", y, 2.0), 1.0))       # 0 at the keel, 1 at the sheer
+    col = t.ramp(h, bands, interp="CONSTANT")
+    nz = t.n("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 60.0; nz.inputs["Detail"].default_value = 6.0
+    tc = t.n("ShaderNodeTexCoord"); t.ln(tc.outputs["Object"], nz.inputs["Vector"])
+    gr = t.n("ShaderNodeTexWave", wave_type="BANDS", bands_direction="Z", wave_profile="SIN"); gr.inputs["Scale"].default_value = 120.0
+    gr.inputs["Distortion"].default_value = 6.0; t.ln(tc.outputs["Object"], gr.inputs["Vector"])
+    col = t.mix(1.0, col, M._grey(t, t.math("ADD", 0.90, t.math("MULTIPLY", nz.outputs["Fac"], 0.20))), "MULTIPLY")
+    col = t.mix(t.math("MULTIPLY", t.maprange(nz.outputs["Fac"], 0.62, 0.75), 0.35), col, M.lin(wood))
+    b = t.n("ShaderNodeBump"); b.inputs["Strength"].default_value = 0.15; b.inputs["Distance"].default_value = 0.0005
+    t.ln(gr.outputs["Fac"], b.inputs["Height"])
+    pb = t.principled(col, rough, 0.35, 0.0, normal=b.outputs["Normal"])
+    return t.done(pb)
+
+
+def cloth_mat(name, look, stripes, n=7, trans=0.35, glow=None):
+    """sailcloth: woven, the light through it, in stripes (UV x across it)"""
+    t = M.NT(name)
+    x, y, _ = t.uv()
+    s = t.math("FRACT", t.math("MULTIPLY", x, n / 2.0))
+    col = t.mix(t.math("GREATER_THAN", s, 0.5), M.lin(stripes[0]), M.lin(stripes[1]))
+    nz = t.n("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 30.0; nz.inputs["Detail"].default_value = 3.0
+    tc = t.n("ShaderNodeTexCoord"); t.ln(tc.outputs["Object"], nz.inputs["Vector"])
+    col = t.mix(1.0, col, M._grey(t, t.math("ADD", 0.92, t.math("MULTIPLY", nz.outputs["Fac"], 0.16))), "MULTIPLY")
+    wv = t.n("ShaderNodeTexWave", wave_type="BANDS", bands_direction="X", wave_profile="SIN"); wv.inputs["Scale"].default_value = 900.0
+    t.ln(tc.outputs["Object"], wv.inputs["Vector"])
+    b = t.n("ShaderNodeBump"); b.inputs["Strength"].default_value = 0.05; t.ln(wv.outputs["Fac"], b.inputs["Height"])
+    emis = emis_k = None
+    if glow:
+        emis = col; emis_k = glow
+    pb = t.principled(col, 0.8, 0.2, 0.3, normal=b.outputs["Normal"], emis=emis, emis_k=emis_k)
+    tr = t.n("ShaderNodeBsdfTranslucent"); t.ln(col, tr.inputs["Color"])
+    mx = t.n("ShaderNodeMixShader"); mx.inputs["Fac"].default_value = trans; t.ln(pb, mx.inputs[1]); t.ln(tr.outputs[0], mx.inputs[2])
+    return t.done(mx.outputs[0])
+
+
+def lantern(acc_glass, acc_frame, pos, r=0.006, h=0.012):
+    V, F, UV = G.lathe(np.array([0.0, r * 0.8, r, r, r * 0.8, 0.0]), pos[2] + np.array([0, 0.001, 0.003, h - 0.003, h - 0.001, h]), seg=12)
+    acc_glass.add(V + np.array([pos[0], pos[1], 0]), F, UV)
+    V, F, UV = G.lathe(np.array([0.0, r * 0.6, r * 1.05, r * 0.3, 0.0]), pos[2] + h + np.array([0, 0.0, 0.0015, 0.004, 0.005]), seg=12)
+    acc_frame.add(V + np.array([pos[0], pos[1], 0]), F, UV)
+
+
+def build_mship(look, seed=101):
+    """the Minoan ship, after the ships painted on the walls of Akrotiri (Thera): long and low, its stern sweeping up high, a spur at
+    its bow; a cabin with an awning at the stern; one mast, a square striped sail; oars along its side (an original model)"""
+    rng = np.random.default_rng(seed)
+    hl, dk, cab, sl, mast, rope, oars, lamps_g, lamps_f = (Acc() for _ in range(9))
+    L = 0.30
+    bfun = lambda T: 0.030 * np.clip(np.sin(np.pi * np.clip(T, 0, 1)), 0, 1) ** 0.55
+    sheer = lambda T: 0.018 + 0.070 * np.clip(1 - T / 0.16, 0, 1) ** 2.2 + 0.010 * np.clip((T - 0.88) / 0.12, 0, 1) ** 2
+    keel = lambda T: -0.010 * np.sin(np.pi * np.clip(T, 0, 1)) ** 0.5 + 0.060 * np.clip(1 - T / 0.12, 0, 1) ** 2.4
+    V, F, UV = hull(L, 0.030, 0.010, n=80, m=30, sheer=sheer, keel=keel, bfun=bfun); hl.add(V, F, UV)
+    V, F, UV = deck(L, bfun, sheer); dk.add(V, F, UV)
+    # the spur at the bow: a horizontal beam running forward low over the water
+    t = np.linspace(0, 1, 10); path = np.stack([L / 2 - 0.01 + 0.06 * t, 0 * t, 0.004 + 0.004 * t], -1)
+    V, F, UV = G.tube(path, np.linspace(0.0040, 0.0018, 10), seg=8); hl.add(V, F, UV)
+    # the stern ornament: a curl at the top of the stern post
+    a = np.linspace(0, 1.5 * math.pi, 16); path = np.stack([-L / 2 + 0.010 + 0.012 * np.sin(a), 0 * a, 0.088 + 0.012 * (1 - np.cos(a))], -1)
+    V, F, UV = G.tube(path, 0.0022, seg=8); hl.add(V, F, UV)
+    # the cabin (ikrion) at the stern: four posts and an awning
+    cx0, cx1, cw = -0.10, -0.055, 0.020
+    for (px_, py_) in ((cx0, -cw), (cx0, cw), (cx1, -cw), (cx1, cw)):
+        V, F, UV = G.tube(np.array([[px_, py_, 0.024], [px_, py_, 0.052]]), 0.0012, seg=6); cab.add(V, F, UV)
+    u = np.linspace(-1, 1, 12); v = np.linspace(0, 1, 12); U, Vv = np.meshgrid(u, v)
+    X = cx0 + (cx1 - cx0) * Vv; Y = U * cw * 1.15; Z = 0.052 + 0.006 * (1 - U * U)
+    V = np.stack([X, Y, Z], -1).reshape(-1, 3); UV = np.stack([(U + 1) / 2, Vv], -1).reshape(-1, 2); cab.add(V, G.grid_faces(11, 11), UV)
+    # the mast, its yard and boom, the sail
+    mx = 0.010
+    V, F, UV = G.tube(np.array([[mx, 0, 0.014], [mx, 0, 0.165]]), 0.0022, seg=8); mast.add(V, F, UV)
+    V, F, UV = G.tube(np.array([[mx, -0.072, 0.150], [mx, 0.072, 0.150]]), 0.0014, seg=6); mast.add(V, F, UV)
+    V, F, UV = G.tube(np.array([[mx, -0.066, 0.062], [mx, 0.066, 0.062]]), 0.0012, seg=6); mast.add(V, F, UV)
+    V, F, UV = sail(0.140, 0.086, 0.020, rng); V = G.rotz(V, math.pi / 2) + np.array([mx - 0.003, 0, 0.149]); sl.add(V, F, UV)
+    # the rigging: forestay and backstay
+    for q in ((0.15, 0, 0.012), (-0.13, 0, 0.040)):
+        V, F, UV = G.tube(np.linspace([mx, 0, 0.162], q, 12), 0.0005, seg=5); rope.add(V, F, UV)
+    # the oars: along both sides, dipping into the water
+    for side in (-1, 1):
+        for k in range(9):
+            x = -0.040 + 0.017 * k; y0 = side * 0.027; z0 = 0.020
+            tip = np.array([x - 0.010, side * 0.090, -0.010])
+            V, F, UV = G.tube(np.linspace([x, y0, z0], tip, 6), 0.0010, seg=5); oars.add(V, F, UV)
+            d = tip - np.array([x, y0, z0]); d /= np.linalg.norm(d)
+            w = np.cross(d, [0, 0, 1.0]); w /= np.linalg.norm(w); nn = np.cross(w, d)
+            Vb, Fb, UVb = G.petal(0.016, 0.0065, "sepal", nu=4, nv=6, cup=0.0, rng=rng)
+            oars.add(tip - d * 0.006 + Vb[:, :1] * w + Vb[:, 1:2] * d + Vb[:, 2:3] * nn, Fb, UVb)
+    if look == "night":
+        for (lx, lz) in ((-0.128, 0.098), (0.155, 0.020)):
+            lantern(lamps_g, lamps_f, np.array([lx, 0.0, lz]))
+    bands = [(0.0, (0.56, 0.22, 0.14)), (0.62, (0.90, 0.86, 0.76)), (0.74, (0.22, 0.36, 0.62)), (0.80, (0.90, 0.86, 0.76)), (0.93, (0.30, 0.20, 0.13))]
+    yaw = math.radians(16)
+    objs = {}
+    for k, acc in (("hull", hl), ("deck", dk), ("cab", cab), ("sail", sl), ("mast", mast), ("rope", rope), ("oars", oars), ("lg", lamps_g), ("lf", lamps_f)):
+        for i in range(len(acc.V)):
+            acc.V[i] = place_boat(acc.V[i], yaw)
+    objs["hull"] = hl.obj("hull", paint_mat("mship_hull", look, bands), "flower")
+    objs["deck"] = dk.obj("deck", M.plain_mat("mship_deck", (0.52, 0.38, 0.24), 0.7, 0.3, noise=0.15, nscale=80), "flower")
+    objs["cab"] = cab.obj("cabin", cloth_mat("mship_awning", look, ((0.90, 0.84, 0.70), (0.66, 0.24, 0.14)), n=9, trans=0.2), "flower")
+    objs["sail"] = sl.obj("sail", cloth_mat("mship_sail", look, ((0.92, 0.86, 0.72), (0.70, 0.30, 0.16)), n=9, trans=0.40,
+                                           glow=0.10 if look == "night" else None), "flower")
+    objs["mast"] = mast.obj("mast", M.plain_mat("mship_wood", (0.42, 0.28, 0.16), 0.6, 0.3, noise=0.15, nscale=120), "flower")
+    objs["rope"] = rope.obj("rope", M.plain_mat("mship_rope", (0.40, 0.32, 0.22), 0.8, 0.2), "flower")
+    objs["oars"] = oars.obj("oars", M.plain_mat("mship_oar", (0.55, 0.40, 0.24), 0.6, 0.3, noise=0.12, nscale=150), "flower")
+    if look == "night":
+        objs["lg"] = lamps_g.obj("lamp_glass", M.plain_mat("lamp_glass", (1.0, 0.80, 0.50), 0.3, 0.5, glow=dict(col=(1.0, 0.72, 0.38), k=9.0)), "flower")
+        objs["lf"] = lamps_f.obj("lamp_frame", M.plain_mat("lamp_bronze", (0.55, 0.40, 0.20), 0.35, 0.6), "flower")
+        for (lx, lz) in ((-0.128, 0.098), (0.155, 0.020)):
+            p = place_boat(np.array([[lx, 0.0, lz + 0.006]]), yaw)[0]; point(tuple(p), (1.0, 0.72, 0.40), 0.05, 0.004)
+    hc = list(place_boat(np.array([[-0.12, 0.0, 0.10]]), yaw)[0])
+    anch = {"heart": hc, "light": hc, "lightc": [1.0, 0.72, 0.40]}
+    return objs, anch, {}
+
+
+def build_reedboat(look, seed=103):
+    """a reed boat of the Mesopotamian marshes: bundles of reeds bound tight, both ends drawn up high and curled; a few reeds loose"""
+    rng = np.random.default_rng(seed)
+    body, binds, lamps_g, lamps_f, pole = (Acc() for _ in range(5))
+    L = 0.30
+    t = np.linspace(0, 1, 90)
+    xs = (t - 0.5) * L
+    lift = 0.085 * np.clip(np.abs(t - 0.5) / 0.5, 0, 1) ** 4.0
+    zc = 0.006 + lift
+    # the ends curl back inward at their tops
+    curl = np.clip((np.abs(t - 0.5) - 0.42) / 0.08, 0, 1)
+    xs = xs - np.sign(t - 0.5) * 0.020 * curl ** 2
+    path = np.stack([xs, 0 * t, zc], -1)
+    rad = 0.026 * np.sin(np.pi * np.clip(t, 0.0, 1.0)) ** 0.45 + 0.004
+    # the body: a fat bundle, flattened a little (wider than deep), each part of it many reeds (their lines along it in the shader)
+    V, F, UV = G.tube(path, rad, seg=36)
+    V[:, 2] = zc.repeat(37) + (V[:, 2] - zc.repeat(37)) * 0.62
+    body.add(V, F, UV)
+    # a hollow along its top (where one sits): a second, lower bundle on each side makes the gunwales
+    for side in (-1, 1):
+        p2 = path + np.array([0, side * 0.016, 0.010]); r2 = rad * 0.42
+        V, F, UV = G.tube(p2, r2, seg=16); body.add(V, F, UV, rnd=0.6)
+    # the bindings: bands of cord round it every few centimetres
+    for k in range(1, 22):
+        f = k / 22; i = int(f * 89)
+        r = rad[i] * 1.03 + 0.0007; c = path[i]
+        d = path[min(89, i + 1)] - path[max(0, i - 1)]; d /= np.linalg.norm(d)
+        ring = []
+        nrm = np.cross(d, [0, 1.0, 0]); nrm /= np.linalg.norm(nrm) + 1e-9; bi = np.cross(d, nrm)
+        a = np.linspace(0, math.tau, 25)
+        pts = c + r * (np.outer(np.cos(a), nrm) * 0.62 + np.outer(np.sin(a), bi))
+        V, F, UV = G.tube(pts, 0.0011, seg=5); binds.add(V, F, UV)
+    # a punting pole lying along it
+    V, F, UV = G.tube(np.array([[-0.10, 0.010, 0.030], [0.12, -0.012, 0.034]]), 0.0016, seg=6); pole.add(V, F, UV)
+    if look == "night":
+        lantern(lamps_g, lamps_f, np.array([0.02, 0.0, 0.026]), r=0.0065, h=0.013)
+    yaw = math.radians(14)
+    for acc in (body, binds, lamps_g, lamps_f, pole):
+        for i in range(len(acc.V)):
+            acc.V[i] = place_boat(acc.V[i], yaw)
+    # reed: golden, its many stalks as fine lines along it, darker where wet near the water
+    t_ = M.NT("reed")
+    x, y, _ = t_.uv()
+    wv = t_.n("ShaderNodeTexWave", wave_type="BANDS", bands_direction="X", wave_profile="SIN")
+    cx = t_.n("ShaderNodeCombineXYZ"); t_.put(cx.inputs["X"], y); t_.put(cx.inputs["Y"], t_.math("MULTIPLY", x, 0.05))
+    t_.ln(cx.outputs[0], wv.inputs["Vector"]); wv.inputs["Scale"].default_value = 26.0; wv.inputs["Distortion"].default_value = 2.0
+    wv.inputs["Detail"].default_value = 3.0
+    tc = t_.n("ShaderNodeTexCoord"); pos = t_.n("ShaderNodeSeparateXYZ"); t_.ln(tc.outputs["Object"], pos.inputs[0])
+    col = t_.ramp(wv.outputs["Fac"], [(0.0, (0.48, 0.38, 0.20)), (0.5, (0.72, 0.60, 0.36)), (1.0, (0.80, 0.68, 0.42))])
+    wet = t_.maprange(pos.outputs["Z"], 0.010, 0.002)
+    col = t_.mix(t_.math("MULTIPLY", wet, 0.55), col, M.lin((0.30, 0.26, 0.16)))
+    b = t_.n("ShaderNodeBump"); b.inputs["Strength"].default_value = 0.35; b.inputs["Distance"].default_value = 0.0006; t_.ln(wv.outputs["Fac"], b.inputs["Height"])
+    reed = t_.done(t_.principled(col, 0.72, 0.30, 0.15, normal=b.outputs["Normal"]))
+    objs = {"body": body.obj("reeds", reed, "flower"),
+            "binds": binds.obj("cords", M.plain_mat("reed_cord", (0.36, 0.28, 0.17), 0.85, 0.2, noise=0.2, nscale=600, bump=0.3), "flower"),
+            "pole": pole.obj("pole", M.plain_mat("reed_pole", (0.50, 0.42, 0.26), 0.6, 0.3, noise=0.15, nscale=200), "flower")}
+    if look == "night":
+        objs["lg"] = lamps_g.obj("lamp_glass", M.plain_mat("lamp_glass", (1.0, 0.80, 0.50), 0.3, 0.5, glow=dict(col=(1.0, 0.70, 0.36), k=9.0)), "flower")
+        objs["lf"] = lamps_f.obj("lamp_frame", M.plain_mat("lamp_clay", (0.55, 0.36, 0.22), 0.7, 0.3), "flower")
+        p = place_boat(np.array([[0.02, 0.0, 0.033]]), yaw)[0]; point(tuple(p), (1.0, 0.70, 0.38), 0.05, 0.004)
+    hc = list(place_boat(np.array([[0.02, 0.0, 0.035]]), yaw)[0])
+    anch = {"heart": hc, "light": hc, "lightc": [1.0, 0.70, 0.38]}
+    return objs, anch, {}
+
+
+def build_whiteship(look, seed=107):
+    """a white sailing ship (an original design for Númenor, the sea-kingdom): a slender white hull, its prow rising in a swept curve,
+    a gilded line along it; one tall mast with a great white sail and a smaller sail before it; by night lamps at prow and stern"""
+    rng = np.random.default_rng(seed)
+    hl, dk, sl, mast, rope, trim, lamps_g, lamps_f = (Acc() for _ in range(8))
+    L = 0.32
+    bfun = lambda T: 0.034 * np.clip(np.sin(np.pi * np.clip(T, 0, 1)), 0, 1) ** 0.5
+    sheer = lambda T: 0.026 + 0.010 * np.clip(1 - T / 0.2, 0, 1) ** 2 + 0.050 * np.clip((T - 0.80) / 0.20, 0, 1) ** 2.2
+    keel = lambda T: -0.016 * np.sin(np.pi * np.clip(T, 0, 1)) ** 0.5 + 0.040 * np.clip((T - 0.88) / 0.12, 0, 1) ** 2
+    V, F, UV = hull(L, 0.034, 0.016, n=90, m=30, sheer=sheer, keel=keel, bfun=bfun); hl.add(V, F, UV)
+    V, F, UV = deck(L, bfun, sheer); dk.add(V, F, UV)
+    # the prow's curve: rising and sweeping back, ending in a scroll
+    a = np.linspace(0, 1, 24); path = np.stack([L / 2 + 0.006 + 0.030 * np.sin(a * 1.2), 0 * a, 0.060 + 0.060 * a - 0.020 * a ** 3], -1)
+    V, F, UV = G.tube(path, np.linspace(0.0045, 0.0020, 24), seg=10); hl.add(V, F, UV)
+    s = np.linspace(0, 1.6 * math.pi, 18); end = path[-1]
+    path2 = np.stack([end[0] - 0.008 * (1 - np.cos(s)), 0 * s, end[2] + 0.008 * np.sin(s)], -1)
+    V, F, UV = G.tube(path2, 0.0018, seg=8); trim.add(V, F, UV)
+    # the gilded line along the hull, just under the sheer
+    tt = np.linspace(0.03, 0.97, 60)
+    for side in (-1, 1):
+        pts = np.stack([(tt - 0.5) * L, side * bfun(tt) * 1.005, sheer(tt) - 0.006], -1)
+        V, F, UV = G.tube(pts, 0.0011, seg=6); trim.add(V, F, UV)
+    # the masts and sails
+    for (mx, mh, sw, shh, bil) in ((0.0, 0.235, 0.150, 0.150, 0.026), (0.085, 0.165, 0.090, 0.095, 0.018)):
+        V, F, UV = G.tube(np.array([[mx, 0, 0.020], [mx, 0, mh]]), 0.0022, seg=8); mast.add(V, F, UV)
+        V, F, UV = G.tube(np.array([[mx, -sw / 2 - 0.004, mh - 0.010], [mx, sw / 2 + 0.004, mh - 0.010]]), 0.0013, seg=6); mast.add(V, F, UV)
+        V, F, UV = sail(sw, shh, bil, rng); V = G.rotz(V, math.pi / 2) + np.array([mx - 0.003, 0, mh - 0.011]); sl.add(V, F, UV)
+    for q in ((L / 2 + 0.03, 0, 0.11), (-L / 2, 0, 0.036), (0.0, 0.034, 0.026), (0.0, -0.034, 0.026)):
+        V, F, UV = G.tube(np.linspace([0.0, 0, 0.232], q, 14), 0.0005, seg=5); rope.add(V, F, UV)
+    if look == "night":
+        for (lx, lz) in ((-0.150, 0.046), (0.170, 0.115)):
+            lantern(lamps_g, lamps_f, np.array([lx, 0.0, lz]), r=0.0055, h=0.011)
+    yaw = math.radians(-18)
+    for acc in (hl, dk, sl, mast, rope, trim, lamps_g, lamps_f):
+        for i in range(len(acc.V)):
+            acc.V[i] = place_boat(acc.V[i], yaw)
+    bands = [(0.0, (0.80, 0.82, 0.84)), (0.30, (0.93, 0.93, 0.92)), (0.94, (0.86, 0.80, 0.64))]
+    objs = {"hull": hl.obj("hull", paint_mat("ship_hull", look, bands, wood=(0.80, 0.78, 0.74), rough=0.45), "flower"),
+            "deck": dk.obj("deck", M.plain_mat("ship_deck", (0.62, 0.52, 0.38), 0.6, 0.3, noise=0.12, nscale=90), "flower"),
+            "sail": sl.obj("sails", cloth_mat("ship_sail", look, ((0.96, 0.95, 0.92), (0.93, 0.92, 0.89)), n=12, trans=0.45,
+                                               glow=0.06 if look == "night" else None), "flower"),
+            "mast": mast.obj("masts", M.plain_mat("ship_mast", (0.70, 0.62, 0.50), 0.55, 0.3, noise=0.1, nscale=150), "flower"),
+            "rope": rope.obj("rigging", M.plain_mat("ship_rope", (0.62, 0.58, 0.50), 0.8, 0.2), "flower"),
+            "trim": trim.obj("gilding", M.plain_mat("ship_gold", (0.86, 0.68, 0.32), 0.30, 0.9), "flower")}
+    try:
+        b = objs["trim"].data.materials[0].node_tree.nodes["Principled BSDF"]; b.inputs["Metallic"].default_value = 1.0
+    except Exception:
+        for nd in objs["trim"].data.materials[0].node_tree.nodes:
+            if nd.type == "BSDF_PRINCIPLED":
+                nd.inputs["Metallic"].default_value = 1.0
+    if look == "night":
+        objs["lg"] = lamps_g.obj("lamp_glass", M.plain_mat("lamp_glass", (0.95, 0.92, 0.80), 0.3, 0.5, glow=dict(col=(0.90, 0.92, 1.0), k=9.0)), "flower")
+        objs["lf"] = lamps_f.obj("lamp_frame", M.plain_mat("lamp_silver", (0.80, 0.80, 0.82), 0.3, 0.8), "flower")
+        for (lx, lz) in ((-0.150, 0.046), (0.170, 0.115)):
+            p = place_boat(np.array([[lx, 0.0, lz + 0.006]]), yaw)[0]; point(tuple(p), (0.86, 0.90, 1.0), 0.05, 0.004)
+    hc = list(place_boat(np.array([[0.0, 0.0, 0.10]]), yaw)[0])
+    anch = {"heart": hc, "light": hc, "lightc": [0.86, 0.90, 1.0]}
     return objs, anch, {}
 
 
@@ -800,7 +1083,14 @@ LIGHT = {"lotus": (math.radians(-78), math.radians(32)), "wl_white": (math.radia
 for _k in ("moonflower", "cereus", "mlily", "pomegranate"):
     LIGHT[_k] = (math.radians(-78), math.radians(32))
 BUILD.update({"moonflower": lambda look: build_moonflower(look), "cereus": lambda look: build_cereus(look),
-              "mlily": lambda look: build_mlily(look), "pomegranate": lambda look: build_pomegranate(look)})
+              "mlily": lambda look: build_mlily(look), "pomegranate": lambda look: build_pomegranate(look),
+              "mship": lambda look: build_mship(look), "reedboat": lambda look: build_reedboat(look), "whiteship": lambda look: build_whiteship(look)})
+for _k in ("mship", "reedboat", "whiteship"):
+    LIGHT[_k] = (math.radians(-60), math.radians(30))
+# 21 December 2026: the boats made anew (fl_boats.py)
+import fl_boats as BT
+BT.K = sys.modules[__name__]
+BUILD.update({"mship": BT.build_mship, "reedboat": BT.build_reedboat, "whiteship": BT.build_whiteship})
 
 
 def render(path):
@@ -808,6 +1098,7 @@ def render(path):
 
 
 for oid in WHICH:
+    CUR = oid
     meta = {"slab": SLAB}
     for look in LOOKS:
         reset()
