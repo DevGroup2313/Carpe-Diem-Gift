@@ -7,10 +7,18 @@ distributed copy carries a build marker.
 
 # Carpe Diem for Windows — standalone app
 
-**Build 1102, 21 December 2026.** The About panel in the app ends with
-"Build 1102 · 528171102".
+**Build 1103, 22 December 2026.** The About panel in the app ends with
+"Build 1103 · 528171103".
 
-## New in build 1102
+## New in build 1103
+
+On the Quiet Screen, La Citadelle can now be visited up close. With the Citadelle chosen, the key Visit La Citadelle
+opens the fortress over the whole screen, as it stands on its mountain above Milot: two pictures made by following the
+light on the real ground of the mountain, by Day in the sunlight and by Night by moonlight under the stars. Its grass
+and leaves move in the wind, and by Night its stars twinkle. Drag to look around, scroll or pinch to come closer, and
+About La Citadelle tells its story.
+
+## Earlier, in build 1102
 
 On the Quiet Screen, three places now have a boat among their own things on the water, made as the flowers were, by
 following the light: the Minoan town a Minoan ship, its hull painted with running spirals, its sail of linen and a

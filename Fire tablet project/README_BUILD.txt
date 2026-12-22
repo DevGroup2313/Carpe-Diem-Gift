@@ -8,9 +8,9 @@ distributed copy carries a build marker.
 CARPE DIEM FOR THE FIRE TABLET
 ==============================
 
-Build 1102, 21 December 2026. The About panel inside the app ends with
-"Build 1102 · 528171102".
-The app's own version is 1102 too; Android usually shows it on the
+Build 1103, 22 December 2026. The About panel inside the app ends with
+"Build 1103 · 528171103".
+The app's own version is 1103 too; Android usually shows it on the
 app's information page (on a Fire tablet: Settings, then Apps &
 Notifications).
 
@@ -22,7 +22,15 @@ whenever something in it can make use of a connection. It needs no app
 store, no account and no browser.
 
 
-NEW IN BUILD 1102
+NEW IN BUILD 1103
+  On the Quiet Screen, La Citadelle can now be visited up close. With the Citadelle chosen, the key Visit La Citadelle
+  opens the fortress over the whole screen, as it stands on its mountain above Milot: two pictures made by following the
+  light on the real ground of the mountain, by Day in the sunlight and by Night by moonlight under the stars. Its grass
+  and leaves move in the wind, and by Night its stars twinkle. Drag to look around, scroll or pinch to come closer, and
+  About La Citadelle tells its story.
+
+
+EARLIER, IN BUILD 1102
   On the Quiet Screen, three places now have a boat among their own things on the water, made as the flowers were, by
   following the light: the Minoan town a Minoan ship, its hull painted with running spirals, its sail of linen and a
   cabin of hide at its stern; Babylon a reed boat of the marshes, its bundles of reeds bound with cord and drawn up into
