@@ -8,9 +8,9 @@ distributed copy carries a build marker.
 CARPE DIEM FOR THE FIRE TABLET
 ==============================
 
-Build 1109, 24 December 2026. The About panel inside the app ends with
-"Build 1109 · 528171109".
-The app's own version is 1109 too; Android usually shows it on the
+Build 1110, 24 December 2026. The About panel inside the app ends with
+"Build 1110 · 528171110".
+The app's own version is 1110 too; Android usually shows it on the
 app's information page (on a Fire tablet: Settings, then Apps &
 Notifications).
 
@@ -22,7 +22,13 @@ whenever something in it can make use of a connection. It needs no app
 store, no account and no browser.
 
 
-NEW IN BUILD 1109
+NEW IN BUILD 1110
+  The Library's shelf label, which names a book when the pointer rests on it, now has a Day look of its own: by Day it
+  is the book cards' cream page, with the title in deep ink, the author in sepia and the ornament in gold; by Night it
+  keeps its dark leather and gold. It follows the look at once.
+
+
+EARLIER, IN BUILD 1109
   The Library's Hidden Architecture card now stands above the side keys, as a book card does: on a phone the side keys
   no longer cover the end of its lines. In French the line under a companion book joins "de" to the title as French
   does: "Étudié aux côtés des Misérables", "du Rouge et le Noir" and "d’Histoires", in place of "de Les Misérables", "de
