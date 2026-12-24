@@ -8,9 +8,9 @@ distributed copy carries a build marker.
 CARPE DIEM FOR THE FIRE TABLET
 ==============================
 
-Build 1103, 22 December 2026. The About panel inside the app ends with
-"Build 1103 · 528171103".
-The app's own version is 1103 too; Android usually shows it on the
+Build 1104, 24 December 2026. The About panel inside the app ends with
+"Build 1104 · 528171104".
+The app's own version is 1104 too; Android usually shows it on the
 app's information page (on a Fire tablet: Settings, then Apps &
 Notifications).
 
@@ -22,7 +22,13 @@ whenever something in it can make use of a connection. It needs no app
 store, no account and no browser.
 
 
-NEW IN BUILD 1103
+NEW IN BUILD 1104
+  The About panel reads again as it was written before build 1060, each part in full, in English and in French: what
+  Carpe Diem is, the seal, what runs on your device, how Carpe Diem teaches, and about the creator. Build 1060 had cut
+  these paragraphs to about half their length; they are back word for word, as build 1059 had them.
+
+
+EARLIER, IN BUILD 1103
   On the Quiet Screen, La Citadelle can now be visited up close. With the Citadelle chosen, the key Visit La Citadelle
   opens the fortress over the whole screen, as it stands on its mountain above Milot: two pictures made by following the
   light on the real ground of the mountain, by Day in the sunlight and by Night by moonlight under the stars. Its grass

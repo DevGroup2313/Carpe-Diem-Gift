@@ -7,10 +7,16 @@ distributed copy carries a build marker.
 
 # Carpe Diem for Windows — standalone app
 
-**Build 1103, 22 December 2026.** The About panel in the app ends with
-"Build 1103 · 528171103".
+**Build 1104, 24 December 2026.** The About panel in the app ends with
+"Build 1104 · 528171104".
 
-## New in build 1103
+## New in build 1104
+
+The About panel reads again as it was written before build 1060, each part in full, in English and in French: what
+Carpe Diem is, the seal, what runs on your device, how Carpe Diem teaches, and about the creator. Build 1060 had cut
+these paragraphs to about half their length; they are back word for word, as build 1059 had them.
+
+## Earlier, in build 1103
 
 On the Quiet Screen, La Citadelle can now be visited up close. With the Citadelle chosen, the key Visit La Citadelle
 opens the fortress over the whole screen, as it stands on its mountain above Milot: two pictures made by following the
