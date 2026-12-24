@@ -6,7 +6,7 @@
 // paragraph and heading reads clearly by Day and by Night (its colour against the colour drawn behind it, read from a
 // photograph of the panel); the panel scrolls to its last paragraph, the closing line in view below it, with no scroll
 // bar showing; the close key shuts it; no page error.
-// usage: node t_about109.js PAGE [--shots DIR] [--size WxH]   (1440x900 unless given; 390x844 is an iPhone's screen)
+// usage: node t_about110.js PAGE [--shots DIR] [--size WxH]   (1440x900 unless given; 390x844 is an iPhone's screen)
 const { chromium } = require('playwright');
 const path = require('path'); const fs = require('fs');
 const file = process.argv[2];

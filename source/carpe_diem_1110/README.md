@@ -34,3 +34,10 @@ Tests (Playwright, invented data only):
   device from light to dark and back; the label stays inside the screen; no error on the page.
 * `tests/t_night110.js`, `tests/t_curric110.js`, `tests/t_about110.js`: the tests of passes 1109, 1108 and 1107, expecting
   build 1110 (`t_night110 --prev` compares every colour of every book card by Day with build 1109).
+
+Results (build 1110): `t_label110` with `--prev` (build 1109) 30 of 30 at 1440 by 900 and 30 of 30 at 390 by 844 (by Day
+only the label's colours differ from 1109's; by Night no value differs; the label follows Dark, Light and Auto at once);
+`t_night110` with `--prev` (build 1109) 57 of 57 at each size, every colour of the book cards by Day the same as 1109's and
+the faintest line by Night 4.89, as in 1109; `t_curric110` 168 of 168 at each size; `t_about110` 46 of 46 at each size.
+Builds: the install kits, the Fire tablet's APK, Windows and the Mac app passed at their first attempt; the iPhone and iPad
+app waited for one of GitHub's Apple silicon Macs.

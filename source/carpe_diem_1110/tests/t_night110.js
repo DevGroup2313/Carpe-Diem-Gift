@@ -1,7 +1,7 @@
 // Carpe Diem 1110: pass 1108's check of the book cards' own Night look, expecting build 1110 and compared with 1109
 // (the Studied alongside line's words change in French in this pass; the comparison by Day is of colours, not words).
 //
-// usage: node t_night109.js PAGE [--prev PREV_PAGE] [--shots DIR] [--size WxH]   (1440x900 unless given; 390x844 is an
+// usage: node t_night110.js PAGE [--prev PREV_PAGE] [--shots DIR] [--size WxH]   (1440x900 unless given; 390x844 is an
 //        iPhone's screen). With --prev (build 1109), every colour of every card by Day is compared with the build before.
 //
 // What it checks, by Day and by Night, in English and in French, for four cards drawn on the book card's page: a Marathon

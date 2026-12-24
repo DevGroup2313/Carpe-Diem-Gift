@@ -25,7 +25,7 @@
 //    the same room for the neighbouring module (Zola's; for the French edition's card, Le Rouge et le Noir's). The rooms' own
 //    labels below 4.5 (the same before this pass) are listed at the end, not failed; no page error.
 // Every entry of the new module has the same parts as Zola's, its neighbour (the data checks at the start).
-// usage: node t_curric109.js PAGE [--shots DIR] [--size WxH] [--only day-fr]   (1440x900 unless given; 390x844 is an iPhone's screen)
+// usage: node t_curric110.js PAGE [--shots DIR] [--size WxH] [--only day-fr]   (1440x900 unless given; 390x844 is an iPhone's screen)
 const { chromium } = require('playwright');
 const path = require('path'); const fs = require('fs');
 const file = process.argv[2];
