@@ -8,9 +8,9 @@ distributed copy carries a build marker.
 CARPE DIEM FOR THE FIRE TABLET
 ==============================
 
-Build 1106, 24 December 2026. The About panel inside the app ends with
-"Build 1106 · 528171106".
-The app's own version is 1106 too; Android usually shows it on the
+Build 1107, 24 December 2026. The About panel inside the app ends with
+"Build 1107 · 528171107".
+The app's own version is 1107 too; Android usually shows it on the
 app's information page (on a Fire tablet: Settings, then Apps &
 Notifications).
 
@@ -22,7 +22,14 @@ whenever something in it can make use of a connection. It needs no app
 store, no account and no browser.
 
 
-NEW IN BUILD 1106
+NEW IN BUILD 1107
+  In the Les Misérables module the French edition's book key now has a name of its own, "Open Les Misérables, French
+  edition book card", as Madame Bovary's has; until now both of the module's book keys read the same. In French the two
+  books read "Les Misérables (édition anglaise)" and "Les Misérables (édition française)". In French the week tabs and
+  week headings of every module now read "Semaine 1", with the space they had lost.
+
+
+EARLIER, IN BUILD 1106
   Les Misérables by Victor Hugo joins the curriculum, as the sixth of Term Four's nine modules, between Zola's Germinal
   and Dickens's A Tale of Two Cities: read whole in English, with the French edition beside it for set passages. It has
   everything a Term Four module has, in English and in French: the lecture for each of its four weeks, the guiding

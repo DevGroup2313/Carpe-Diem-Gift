@@ -7,11 +7,18 @@ distributed copy carries a build marker.
 
 # Carpe Diem for Mac
 
-**Build 1106, 24 December 2026.** The About panel in the app ends with
-"Build 1106 · 528171106". Finder's Get Info on the app shows
-version 1106.
+**Build 1107, 24 December 2026.** The About panel in the app ends with
+"Build 1107 · 528171107". Finder's Get Info on the app shows
+version 1107.
 
-## New in build 1106
+## New in build 1107
+
+In the Les Misérables module the French edition's book key now has a name of its own, "Open Les Misérables, French
+edition book card", as Madame Bovary's has; until now both of the module's book keys read the same. In French the two
+books read "Les Misérables (édition anglaise)" and "Les Misérables (édition française)". In French the week tabs and
+week headings of every module now read "Semaine 1", with the space they had lost.
+
+## Earlier, in build 1106
 
 Les Misérables by Victor Hugo joins the curriculum, as the sixth of Term Four's nine modules, between Zola's Germinal
 and Dickens's A Tale of Two Cities: read whole in English, with the French edition beside it for set passages. It has
