@@ -8,9 +8,9 @@ distributed copy carries a build marker.
 CARPE DIEM FOR THE FIRE TABLET
 ==============================
 
-Build 1110, 24 December 2026. The About panel inside the app ends with
-"Build 1110 · 528171110".
-The app's own version is 1110 too; Android usually shows it on the
+Build 1111, 24 December 2026. The About panel inside the app ends with
+"Build 1111 · 528171111".
+The app's own version is 1111 too; Android usually shows it on the
 app's information page (on a Fire tablet: Settings, then Apps &
 Notifications).
 
@@ -22,7 +22,15 @@ whenever something in it can make use of a connection. It needs no app
 store, no account and no browser.
 
 
-NEW IN BUILD 1110
+NEW IN BUILD 1111
+  By Day, the small gold labels on the book cards are now a deeper gold, so that they read clearly on the cards' cream
+  page: the line above each title, the names of the card's parts such as Theme and About, and the heading and numbers of
+  the questions. The source under each epigraph and the cards' small sepia lines are deeper too, as are the words of the
+  key that opens the full reading entry; the Hidden Architecture card's top line, which was a pale gold in both looks,
+  is now deep gold by Day. By Night they are as they were.
+
+
+EARLIER, IN BUILD 1110
   The Library's shelf label, which names a book when the pointer rests on it, now has a Day look of its own: by Day it
   is the book cards' cream page, with the title in deep ink, the author in sepia and the ornament in gold; by Night it
   keeps its dark leather and gold. It follows the look at once.
