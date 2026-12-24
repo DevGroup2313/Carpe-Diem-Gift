@@ -7,11 +7,17 @@ distributed copy carries a build marker.
 
 # Carpe Diem for Mac
 
-**Build 1111, 24 December 2026.** The About panel in the app ends with
-"Build 1111 · 528171111". Finder's Get Info on the app shows
-version 1111.
+**Build 1112, 24 December 2026.** The About panel in the app ends with
+"Build 1112 · 528171112". Finder's Get Info on the app shows
+version 1112.
 
-## New in build 1111
+## New in build 1112
+
+By Night, the Library's shelf label, which names a book when the pointer rests on its spine, is now deep navy instead
+of brown leather, with its gilt edge, its gold ornament and its gold words as they were; the short note under the
+author is a lighter gold, so that it reads clearly on the navy. By Day the label is the cream page it was.
+
+## Earlier, in build 1111
 
 By Day, the small gold labels on the book cards are now a deeper gold, so that they read clearly on the cards' cream
 page: the line above each title, the names of the card's parts such as Theme and About, and the heading and numbers of
