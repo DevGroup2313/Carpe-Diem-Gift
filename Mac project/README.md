@@ -7,11 +7,18 @@ distributed copy carries a build marker.
 
 # Carpe Diem for Mac
 
-**Build 1108, 24 December 2026.** The About panel in the app ends with
-"Build 1108 · 528171108". Finder's Get Info on the app shows
-version 1108.
+**Build 1109, 24 December 2026.** The About panel in the app ends with
+"Build 1109 · 528171109". Finder's Get Info on the app shows
+version 1109.
 
-## New in build 1108
+## New in build 1109
+
+The Library's Hidden Architecture card now stands above the side keys, as a book card does: on a phone the side keys
+no longer cover the end of its lines. In French the line under a companion book joins "de" to the title as French
+does: "Étudié aux côtés des Misérables", "du Rouge et le Noir" and "d’Histoires", in place of "de Les Misérables", "de
+Le Rouge et le Noir" and "de Histoires".
+
+## Earlier, in build 1108
 
 The book cards now have a Night look of their own. By Night a card's page is a dark page by lamplight, in the
 Library's dark academia colours: warm ivory words on a deep umber page, the headings, the rule and the stars in gold

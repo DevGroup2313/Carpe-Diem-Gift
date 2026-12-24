@@ -39,3 +39,6 @@ Tests (Playwright, invented data only):
 Results (build 1108): `t_night108` with `--prev` 57 of 57 at 1440 by 900 and 57 of 57 at 390 by 844. The faintest line by
 Night is 4.89 (the French edition's card); by Day the lines below 4.5 are those of build 1107, unchanged (the gold labels
 about 3.1 to 3.6, the empty stars about 1.7).
+`t_curric108` 168 of 168 at 1440 by 900 and 168 of 168 at 390 by 844; `t_about108` 46 of 46 at each size. Build 1108's pictures
+at 390 by 844 showed the side keys standing over the Hidden Architecture card by Day and by Night, as in the builds before;
+pass 1109 puts the card above them.
