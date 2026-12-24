@@ -26,7 +26,11 @@ permissions:
 
 jobs:
   mac:
-    runs-on: macos-latest
+    # macos-15, not macos-latest (macOS 26): from build 1104 to 1112 GitHub often gave this job no macOS 26 computer ("The
+    # job was not acquired by Runner of type hosted even after multiple attempts"), while its macOS 15 computers were given
+    # at once to other builds on 24 December 2026. The app is made the same way: python.org's universal Python 3.12 for
+    # macOS 11 and later, PyInstaller and pywebview. check-mac-newest.yml still runs the program on the newest macOS.
+    runs-on: macos-15
     timeout-minutes: 45
     steps:
       - name: Get the project
