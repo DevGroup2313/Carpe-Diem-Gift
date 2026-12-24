@@ -40,3 +40,9 @@ Tests (Playwright, invented data only):
   should.
 * `tests/t_night109.js`, `tests/t_curric109.js`, `tests/t_about109.js`: the tests of passes 1108 and 1107, expecting build
   1109 (`t_night109 --prev` compares every colour by Day with build 1108).
+
+Results (build 1109): `t_fix109` 22 of 22 at 1440 by 900 and 22 of 22 at 390 by 844 (run on build 1108 at 390 by 844, its
+side key checks fail, as they should); `t_night109` with `--prev` (build 1108) 57 of 57 at each size, every colour by Day
+the same as 1108's and the faintest line by Night 4.89, as in 1108; `t_curric109` 168 of 168 at each size; `t_about109` 46
+of 46 at each size. Builds: the install kits, the Fire tablet's APK, Windows, the Mac app (the first since build 1103: the
+Mac builds of 1104 to 1108 found none of GitHub's Apple silicon Macs free) and the iPhone and iPad app all passed.
