@@ -3,11 +3,12 @@
 // are as before; the build line names 1104; every paragraph and heading reads clearly by Day and by Night (its colour against
 // the colour drawn behind it, read from a photograph of the panel); the panel scrolls to its last paragraph, the closing line
 // in view below it, with no scroll bar showing; the close key shuts it; no page error.
-// usage: node t_about104.js PAGE [--shots DIR]
+// usage: node t_about104.js PAGE [--shots DIR] [--size WxH]   (1440x900 unless given; 390x844 is an iPhone's screen)
 const { chromium } = require('playwright');
 const path = require('path'); const fs = require('fs');
 const file = process.argv[2];
 const si = process.argv.indexOf('--shots'), shots = si > 0 ? process.argv[si + 1] : null;
+const zi = process.argv.indexOf('--size'), size = zi > 0 ? process.argv[zi + 1].split('x').map(Number) : [1440, 900];   // --size 390x844: an iPhone's screen
 if (shots) fs.mkdirSync(shots, { recursive: true });
 let pass = 0, fail = 0;
 function check(name, ok, info) { if (ok) { pass++; console.log('ok   ' + name); } else { fail++; console.log('FAIL ' + name + (info !== undefined ? '  ' + JSON.stringify(info).slice(0, 700) : '')); } }
@@ -48,7 +49,7 @@ const KEEP = {
 
 (async () => {
   const b = await chromium.launch();
-  const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+  const ctx = await b.newContext({ viewport: { width: size[0], height: size[1] }, hasTouch: size[0] < 600, isMobile: size[0] < 600 });
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', (e) => errs.push(String(e).slice(0, 300)));
   await p.goto('file://' + path.resolve(file), { waitUntil: 'load', timeout: 300000 });
@@ -133,7 +134,7 @@ const KEEP = {
     if (shots) {
       await p.evaluate(() => { const m = document.querySelector('#modal-root .modal'); const sc = m && [...m.querySelectorAll('div')].find((n) => getComputedStyle(n).overflowY === 'auto'); if (sc) sc.scrollTop = 0; });
       await wait(300);
-      await p.screenshot({ path: path.join(shots, 'about_' + theme + '_' + lang + '.jpg'), type: 'jpeg', quality: 82 });
+      await p.screenshot({ path: path.join(shots, 'about_' + size.join('x') + '_' + theme + '_' + lang + '.jpg'), type: 'jpeg', quality: 82 });
     }
     const closed = await p.evaluate(async () => { const m = document.querySelector('#modal-root .modal'); const x = [...m.querySelectorAll('button')].find((n) => n.textContent.trim() === '×'); x.click(); await new Promise((r) => setTimeout(r, 400)); return !document.querySelector('#modal-root .modal'); });
     check(tag + ', ' + L + ': the close key shuts the panel', closed);

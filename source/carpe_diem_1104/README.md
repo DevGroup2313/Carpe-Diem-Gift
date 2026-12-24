@@ -17,6 +17,12 @@ my app in my own words."
   leaves is that of 1059 (a56c7d496ec2e686...). The panel's Day and Night looks are unchanged: they are the panel's own, as in
   1059 and since.
 * `p_builders.py`: the install kits carry build 1104.
+* `repo_ios104.py notes.json REPO FULL_PAGE.html`: **the full edition into the iPhone and iPad repository** (offline-ios), in
+  place of the committee demonstration of build 1058 that it held since 19 October 2026, as the owner asked in October ("I
+  want the full version of the Carpe Diem for my iphone and ipad, not the demo version"; pass 1060 wrote the change, but no
+  session could reach the repository until now). The app's version is notes.json's ios_version (2026122401) in BUILD_INFO.txt,
+  the Xcode project and, through the project, Info.plist; README.txt takes the build line release.py's ios() reads, so every
+  later pass brings the repository up with `release.py notes.json ios REPO FULL_PAGE.html`.
 
 The other parts (`lib.py`, `selfsrc.py`, `p_minforge.py`'s `trust`, `qs_credit.py`, `repo_gift.py`, `release.py`) are those of
 pass 1103, unchanged. The public sample's evaluation copy and the committee demonstration are not made in this pass.
@@ -28,4 +34,5 @@ Test (Playwright):
   title, the headings, the quotation and the closing line are kept; the build line names 1104; every heading and paragraph,
   and the build line, reads at a contrast of 4.5 or more against the colour really drawn behind it (read from a photograph of
   the panel with its words made see-through); the panel scrolls to the end of the creator's paragraph with the closing line
-  in view below it, and no scroll bar shows; the close key shuts it; no page error. 38 of 38 pass on 1104.
+  in view below it, and no scroll bar shows; the close key shuts it; no page error. 38 of 38 pass on 1104, at 1440 by 900 and
+  at an iPhone's screen size (`--size 390x844`, on the iPhone and iPad project's page).
