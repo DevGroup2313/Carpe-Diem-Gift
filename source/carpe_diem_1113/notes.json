@@ -1,0 +1,12 @@
+{
+ "date": "2026-12-24",
+ "pass": "1113",
+ "stamp": "528171113",
+ "prev": "1112",
+ "when": "24 December 2026",
+ "prev_when": "24 December 2026",
+ "ios_version": "2026122410",
+ "en": "On a Mac and on Windows, Carpe Diem's window now opens at the size it was last left at, and the first time over most\nof the screen, so it need not be made larger at each start; a room opened in a window of its own opens at that size\ntoo. On a Mac with macOS 26, the shortcuts on the Desktop to Carpe Diem and to its rooms show the seal whole, with no\ngrey square around it, as the app itself does.",
+ "web": "On a Mac and on Windows, Carpe Diem's window now opens at the size it was last left at, and the first time over most\nof the screen, so it need not be made larger at each start; a room opened in a window of its own opens at that size\ntoo. On a Mac with macOS 26, the shortcuts on the Desktop to Carpe Diem and to its rooms show the seal whole, with no\ngrey square around it, as the app itself does.",
+ "ios": "Nothing changes on the iPhone and the iPad in this build: its changes are for the programs on a Mac and on Windows\n(the window kept at its size, and the seal of the Desktop's shortcuts on macOS 26)."
+}

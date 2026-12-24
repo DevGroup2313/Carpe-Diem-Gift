@@ -8,9 +8,9 @@ distributed copy carries a build marker.
 CARPE DIEM FOR THE FIRE TABLET
 ==============================
 
-Build 1112, 24 December 2026. The About panel inside the app ends with
-"Build 1112 · 528171112".
-The app's own version is 1112 too; Android usually shows it on the
+Build 1113, 24 December 2026. The About panel inside the app ends with
+"Build 1113 · 528171113".
+The app's own version is 1113 too; Android usually shows it on the
 app's information page (on a Fire tablet: Settings, then Apps &
 Notifications).
 
@@ -22,7 +22,14 @@ whenever something in it can make use of a connection. It needs no app
 store, no account and no browser.
 
 
-NEW IN BUILD 1112
+NEW IN BUILD 1113
+  On a Mac and on Windows, Carpe Diem's window now opens at the size it was last left at, and the first time over most
+  of the screen, so it need not be made larger at each start; a room opened in a window of its own opens at that size
+  too. On a Mac with macOS 26, the shortcuts on the Desktop to Carpe Diem and to its rooms show the seal whole, with no
+  grey square around it, as the app itself does.
+
+
+EARLIER, IN BUILD 1112
   By Night, the Library's shelf label, which names a book when the pointer rests on its spine, is now deep navy instead
   of brown leather, with its gilt edge, its gold ornament and its gold words as they were; the short note under the
   author is a lighter gold, so that it reads clearly on the navy. By Day the label is the cream page it was.

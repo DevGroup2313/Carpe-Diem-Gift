@@ -7,10 +7,17 @@ distributed copy carries a build marker.
 
 # Carpe Diem for Windows — standalone app
 
-**Build 1112, 24 December 2026.** The About panel in the app ends with
-"Build 1112 · 528171112".
+**Build 1113, 24 December 2026.** The About panel in the app ends with
+"Build 1113 · 528171113".
 
-## New in build 1112
+## New in build 1113
+
+On a Mac and on Windows, Carpe Diem's window now opens at the size it was last left at, and the first time over most
+of the screen, so it need not be made larger at each start; a room opened in a window of its own opens at that size
+too. On a Mac with macOS 26, the shortcuts on the Desktop to Carpe Diem and to its rooms show the seal whole, with no
+grey square around it, as the app itself does.
+
+## Earlier, in build 1112
 
 By Night, the Library's shelf label, which names a book when the pointer rests on its spine, is now deep navy instead
 of brown leather, with its gilt edge, its gold ornament and its gold words as they were; the short note under the
