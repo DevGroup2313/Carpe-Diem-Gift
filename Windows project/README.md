@@ -7,10 +7,17 @@ distributed copy carries a build marker.
 
 # Carpe Diem for Windows — standalone app
 
-**Build 1104, 24 December 2026.** The About panel in the app ends with
-"Build 1104 · 528171104".
+**Build 1105, 24 December 2026.** The About panel in the app ends with
+"Build 1105 · 528171105".
 
-## New in build 1104
+## New in build 1105
+
+The About panel's opening paragraph now says when Carpe Diem can show you a notice or ask you to sign in: there are no
+notifications unless you turn on desktop alerts, and nothing to sign in to unless you choose to protect your copy with a
+password of your own (the sign-in of build 1086). The sentence keeps the owner's words; the rest of the panel is as build
+1104 restored it, in English and in French.
+
+## Earlier, in build 1104
 
 The About panel reads again as it was written before build 1060, each part in full, in English and in French: what
 Carpe Diem is, the seal, what runs on your device, how Carpe Diem teaches, and about the creator. Build 1060 had cut

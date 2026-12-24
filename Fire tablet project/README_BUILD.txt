@@ -8,9 +8,9 @@ distributed copy carries a build marker.
 CARPE DIEM FOR THE FIRE TABLET
 ==============================
 
-Build 1104, 24 December 2026. The About panel inside the app ends with
-"Build 1104 · 528171104".
-The app's own version is 1104 too; Android usually shows it on the
+Build 1105, 24 December 2026. The About panel inside the app ends with
+"Build 1105 · 528171105".
+The app's own version is 1105 too; Android usually shows it on the
 app's information page (on a Fire tablet: Settings, then Apps &
 Notifications).
 
@@ -22,7 +22,14 @@ whenever something in it can make use of a connection. It needs no app
 store, no account and no browser.
 
 
-NEW IN BUILD 1104
+NEW IN BUILD 1105
+  The About panel's opening paragraph now says when Carpe Diem can show you a notice or ask you to sign in: there are no
+  notifications unless you turn on desktop alerts, and nothing to sign in to unless you choose to protect your copy with a
+  password of your own (the sign-in of build 1086). The sentence keeps the owner's words; the rest of the panel is as build
+  1104 restored it, in English and in French.
+
+
+EARLIER, IN BUILD 1104
   The About panel reads again as it was written before build 1060, each part in full, in English and in French: what
   Carpe Diem is, the seal, what runs on your device, how Carpe Diem teaches, and about the creator. Build 1060 had cut
   these paragraphs to about half their length; they are back word for word, as build 1059 had them.

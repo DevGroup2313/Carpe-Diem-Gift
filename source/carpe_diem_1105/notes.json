@@ -1,0 +1,12 @@
+{
+ "date": "2026-12-24",
+ "pass": "1105",
+ "stamp": "528171105",
+ "prev": "1104",
+ "when": "24 December 2026",
+ "prev_when": "24 December 2026",
+ "ios_version": "2026122402",
+ "en": "The About panel's opening paragraph now says when Carpe Diem can show you a notice or ask you to sign in: there are no\nnotifications unless you turn on desktop alerts, and nothing to sign in to unless you choose to protect your copy with a\npassword of your own (the sign-in of build 1086). The sentence keeps the owner's words; the rest of the panel is as build\n1104 restored it, in English and in French.",
+ "web": "The About panel's opening paragraph now says when Carpe Diem can show you a notice or ask you to sign in: there are no\nnotifications unless you turn on desktop alerts, and nothing to sign in to unless you choose to protect your copy with a\npassword of your own (the sign-in of build 1086). The sentence keeps the owner's words; the rest of the panel is as build\n1104 restored it, in English and in French.",
+ "ios": "The About panel's opening paragraph now says when Carpe Diem can show you a notice or ask you to sign in: there are no\nnotifications unless you turn on desktop alerts, and nothing to sign in to unless you choose to protect your copy with a\npassword of your own (the sign-in of build 1086). The sentence keeps the owner's words; the rest of the panel is as build\n1104 restored it, in English and in French."
+}
