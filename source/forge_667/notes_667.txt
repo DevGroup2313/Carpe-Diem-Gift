@@ -1,0 +1,1 @@
+On Windows and on the Mac, the Forge's window now opens at the size it was last left at, and the first time over most of the screen, so it need not be made larger at each start; a room opened in a window of its own opens at that size too. Nothing changes on the iPhone, the iPad or the Fire tablet.
