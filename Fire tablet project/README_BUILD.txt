@@ -8,9 +8,9 @@ distributed copy carries a build marker.
 CARPE DIEM FOR THE FIRE TABLET
 ==============================
 
-Build 1107, 24 December 2026. The About panel inside the app ends with
-"Build 1107 · 528171107".
-The app's own version is 1107 too; Android usually shows it on the
+Build 1108, 24 December 2026. The About panel inside the app ends with
+"Build 1108 · 528171108".
+The app's own version is 1108 too; Android usually shows it on the
 app's information page (on a Fire tablet: Settings, then Apps &
 Notifications).
 
@@ -22,7 +22,15 @@ whenever something in it can make use of a connection. It needs no app
 store, no account and no browser.
 
 
-NEW IN BUILD 1107
+NEW IN BUILD 1108
+  The book cards now have a Night look of their own. By Night a card's page is a dark page by lamplight, in the
+  Library's dark academia colours: warm ivory words on a deep umber page, the headings, the rule and the stars in gold
+  leaf, the Mark as read key edged in gold and the Close the book key in leather, in place of the cream page that stayed
+  bright against the dark Library. The Hidden Architecture card and the reading card at the head of a Marathon book's
+  study panel take the same Night look. By Day the cards are as they were.
+
+
+EARLIER, IN BUILD 1107
   In the Les Misérables module the French edition's book key now has a name of its own, "Open Les Misérables, French
   edition book card", as Madame Bovary's has; until now both of the module's book keys read the same. In French the two
   books read "Les Misérables (édition anglaise)" and "Les Misérables (édition française)". In French the week tabs and

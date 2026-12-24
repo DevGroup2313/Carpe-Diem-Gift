@@ -36,3 +36,9 @@ Tests (Playwright, invented data only):
   heading reads "Week 1 ·" ("Semaine 1 ·"); the French edition's card is titled with its own name.
 * `tests/t_about107.js PAGE [--shots DIR] [--size WxH]`: pass 1106's About test with the build it expects moved to 1107 (the
   About panel is unchanged by this pass).
+
+Results (build 1107): `t_about107` 46 of 46 at 1440 by 900 and 46 of 46 at 390 by 844. `t_curric107` 164 of 168 at each
+size; the four that failed at each size were the test's own: in French the Lesson room's subtitle now reads the two books'
+French titles, which the test did not yet count among the module's own words, so in French it measured none of the
+module's lines there (by Day and by Night). The test now counts the books' French titles; run again alone, the French
+checks pass 59 of 59 by Day and 59 of 59 by Night, at both sizes.

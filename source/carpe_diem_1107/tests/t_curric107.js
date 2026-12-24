@@ -194,7 +194,9 @@ const reported = [];   // the rooms' own labels below 4.5, the same for Zola's m
       const walk = (v) => { if (v == null) return; if (typeof v === 'string') { acc.push(v.replace(/\s+/g, ' ').trim()); return; } if (Array.isArray(v)) { v.forEach(walk); return; } if (typeof v === 'object') Object.values(v).forEach(walk); };
       [mod, MODULE_LECTURES[id], MODULE_LECTURES_FR[id], MODULE_TITLES_FR[id], MODULE_NOTES_FR[id], EPIGRAPHS[id], EPIGRAPHS_FR[id], LATER_QUIZZES[id], BOOK_META[id], FRENCH_MODULE_LESSONS[id], MODULE_GUIDING[id], MODULE_GUIDING_FR[id], BOOK_DEEP_Q_FR[id + '-b0']].forEach(walk);
       const titles = [mod.title, MODULE_TITLES_FR[id]].filter(Boolean);
-      mod.texts.concat(mod.companions || []).forEach((t) => { const pt = parseBookString(t).title; titles.push(pt); walk(COMPANION_META[pt]); });
+      // the books' French titles are the module's words too (pass 1107 gave Les Misérables's two editions theirs; the Lesson
+      // room's subtitle reads one of them in French)
+      mod.texts.concat(mod.companions || []).forEach((t) => { const pt = parseBookString(t).title; titles.push(pt); walk(COMPANION_META[pt]); if (typeof FR_BOOK_TITLES !== 'undefined' && FR_BOOK_TITLES[pt]) walk(FR_BOOK_TITLES[pt]); });
       window.__t106mineFor[id] = acc.filter((x) => x.length >= 3);
       window.__t106titlesFor[id] = titles;
     }
