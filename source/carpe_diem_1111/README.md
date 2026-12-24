@@ -45,3 +45,13 @@ Tests (Playwright, invented data only):
   the Library page: by Day every word at 4.5 to 1 or more, by Night every line; no error on the page.
 * `tests/t_label111.js`, `tests/t_curric111.js`, `tests/t_about111.js`: the tests of passes 1110 and 1107, expecting build
   1111 (`t_label111 --prev` compares the Library's shelf label with build 1110's, value for value, by Day and by Night).
+
+Results (build 1111): `t_night111` with `--prev` (build 1110) 73 of 73 at 1440 by 900 and 73 of 73 at 390 by 844: by
+Day every word of the four cards reads at 4.70 or more at 1440 by 900 and 4.67 or more at 390 by 844, and only the
+named labels and sepia lines differ from 1110's, each in its deeper colour (10, 11, 1 and 6 parts darker on the four
+cards); by Night every colour is 1110's, the faintest line 4.89 to 1. `t_shelves111` 22 of 22 at each size: on the
+first card of each of the ten shelves every word by Day reads at 4.67 or more and every line by Night at 4.84 or more.
+`t_label111` with `--prev` (build 1110) 29 of 29 at each size (the shelf label is 1110's, value for value, by Day and
+by Night). `t_curric111` 168 of 168 and `t_about111` 46 of 46 at each size. The empty rating stars, a drawing that
+this pass does not change, read at 1.69 to 1.75 by Day. Builds: the install kits, the Fire tablet's APK and Windows
+passed at their first attempt; the Mac app and the iPhone and iPad app waited for one of GitHub's Macs.
