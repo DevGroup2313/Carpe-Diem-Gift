@@ -8,9 +8,9 @@ distributed copy carries a build marker.
 CARPE DIEM FOR THE FIRE TABLET
 ==============================
 
-Build 1105, 24 December 2026. The About panel inside the app ends with
-"Build 1105 · 528171105".
-The app's own version is 1105 too; Android usually shows it on the
+Build 1106, 24 December 2026. The About panel inside the app ends with
+"Build 1106 · 528171106".
+The app's own version is 1106 too; Android usually shows it on the
 app's information page (on a Fire tablet: Settings, then Apps &
 Notifications).
 
@@ -22,7 +22,17 @@ whenever something in it can make use of a connection. It needs no app
 store, no account and no browser.
 
 
-NEW IN BUILD 1105
+NEW IN BUILD 1106
+  Les Misérables by Victor Hugo joins the curriculum, as the sixth of Term Four's nine modules, between Zola's Germinal
+  and Dickens's A Tale of Two Cities: read whole in English, with the French edition beside it for set passages. It has
+  everything a Term Four module has, in English and in French: the lecture for each of its four weeks, the guiding
+  questions, the reading notes, a quiz, the French lesson, its place on the Library's shelves, and its people known to
+  the tutor by name. Term Four's arc, Zola's thread and the term's closing review now pass through Hugo, and every count
+  of the curriculum reads forty-one modules. In French, the seminar room's slide for each module of every term now reads
+  in French too; until now it showed the English notes.
+
+
+EARLIER, IN BUILD 1105
   The About panel's opening paragraph now says when Carpe Diem can show you a notice or ask you to sign in: there are no
   notifications unless you turn on desktop alerts, and nothing to sign in to unless you choose to protect your copy with a
   password of your own (the sign-in of build 1086). The sentence keeps the owner's words; the rest of the panel is as build
