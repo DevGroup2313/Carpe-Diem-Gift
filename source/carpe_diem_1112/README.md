@@ -37,3 +37,15 @@ Tests (Playwright, invented data only):
   every colour of the four cards is 1111's (the cards are unchanged in this pass).
 * `tests/t_shelves112.js`, `tests/t_curric112.js`, `tests/t_about112.js`: the tests of passes 1111 and 1107, expecting
   build 1112.
+
+Results (build 1112): `t_label112` with `--prev` (build 1111) 33 of 33 at 1440 by 900 and 33 of 33 at 390 by 844: by
+Night the label is the deep navy (#1e2d4e to #131e37) with its arrow in the navy's colour above and below, and its
+words read on the paler end of the navy at 10.55 to 1 (the title), 6.59 (the author) and 5.14 (the note, in the
+lighter gold), the ornament at 7.83; by Day every value is 1111's (the title 12.82 to 1, the author 7.55, the note
+5.07, the ornament 3.25); the label turned navy at once when Dark was chosen by hand and when the device turned dark
+under Auto. `t_night112` with `--prev` (build 1111) 73 of 73 at each size: by Day and by Night every colour of the
+four cards is 1111's; by Day every word reads at 4.70 or more at 1440 by 900 and 4.67 or more at 390 by 844, by Night
+every line at 4.89 or more. `t_shelves112` 22 of 22 at each size (by Day every word at 4.67 or more, by Night every
+line at 4.84 or more). `t_curric112` 168 of 168 and `t_about112` 46 of 46 at each size. The empty rating stars, a
+drawing that this pass does not change, read at 1.69 to 1.75 by Day. Builds: the install kits, the Fire tablet's APK,
+Windows and the iPhone and iPad app passed at their first attempt; the Mac app waited for one of GitHub's Macs.
