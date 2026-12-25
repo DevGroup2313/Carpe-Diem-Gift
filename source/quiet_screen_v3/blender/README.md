@@ -18,10 +18,14 @@ or book.
 | `land_city.py` | the starlit world's city (Ingenium and Clavis) |
 | `land_vale.py` | the elven valley: halls on terraces, a great bridge, waterfalls (every app, as a choice); `skyline` prints its outline |
 | `land_ancient.py` | the ancient cities: alexandria, thebes, babylon, tenochtitlan, angkor, minoan |
+| `land_hidden.py` | in preparation: the hidden valley of the elves. Halls with swept roofs over a gorge of scanned cliffs, a gallery over falling water, two bridges, a snowy peak |
+| `elven_kit.py` | the shapes of its buildings: halls, galleries, towers, pavilions, bridges, stairs, lanterns |
+| `land_velaris.py` | in preparation: the city of starlight on its river, for the starlit world |
 | `land_elven.py` | the older elven landscape |
 | `land_look.py` | composites the channels into a picture, as the Quiet Screen will show it |
 | `land_preview.py` | the older preview of the grey channels |
 | `tools/fetch_assets.sh` | downloads the photo scans (see below) |
+| `tools/fetch_hidden.py` | downloads the further scans of the hidden valley |
 | `tools/sample.py` | frames a whole band as a 16:9 screen shows it, with a simple stand-in for the water |
 
 ## The photo scans
@@ -31,6 +35,13 @@ kept in this repository. To fetch them (about 600 MB) into `./assets`, run:
 
 ```bash
 bash tools/fetch_assets.sh
+```
+
+The hidden valley of the elves uses more of them (sea cliffs, rock faces, a jacaranda, slates). Fetch those too, into the same
+folder:
+
+```bash
+python3 -I tools/fetch_hidden.py ./assets
 ```
 
 Each file's MD5 is checked against Poly Haven's list. The downloads are treated as data: Blender opens the `.blend` files
@@ -54,12 +65,14 @@ The mode is `draft`, `test` or `final` (more samples each step); `check` builds 
 words.
 To render part of the band only, set `LAND_CROP=x0,x1,y0,y1` (fractions of the band; y is measured from the top).
 
-The render has four passes:
+The render has four passes, and a fifth for falling water:
 
 1. the moon and the night sky alone, in colour;
 2. what the lamps light, including the lamplight that falls from lit windows onto sills, reveals and streets;
 3. the lamps and lit windows themselves, as the eye sees them;
 4. the distance to each point, for the haze.
+5. where a land has falling water that its scene marks (the hidden valley), that water alone. `land_export.py` puts it in the
+   mask's blue channel, and the Quiet Screen sets it moving there.
 
 `land_look.py` adds them: the sky, the land in the moon's light, the lamplight, the haze with distance, the glow of the
 city's lights in the air, a small halo round each bright light, a film curve and a faint grain.

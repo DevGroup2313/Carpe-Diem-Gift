@@ -251,8 +251,8 @@ M_LAND = LR.ground('land', (0.060, 0.058, 0.050), soil=('dry_ground_01',), grass
                    snow_from=400.0, blend=('urb', (0.19, 0.18, 0.16), ('large_sandstone_blocks_01',)), relief=(5.0, 0.30))
 M_MOUNT = LR.ground('mount', (0.052, 0.053, 0.058), soil=('dry_ground_01',), grass=('aerial_grass_rock',), grass_col=(0.032, 0.040, 0.030),
                     grass_share=0.45, rock=('rock_face', 'cliff_side'), rock_col=(0.12, 0.12, 0.125), rock_scale=30.0,
-                    rock_var=(300.0, 0.35, 0.25), snow_from=430.0, snow_slope=(0.95, 1.65),
-                    macro=0.35, relief=(60.0, 0.35))
+                    rock_var=(300.0, 0.35, 0.25), snow_from=250.0, snow_slope=(1.25, 2.05), snow_col=(0.86, 0.89, 0.95),
+                    macro=0.35, relief=(60.0, 0.45))
 M_LOGGIA = loggia_mat('loggia', (0.50, 0.47, 0.42, 1.0))
 MATS = LR.materials('vel_', stone=('white_sandstone_blocks_02', 'large_sandstone_blocks_01', 'seaworn_sandstone_brick'))
 LEAD = (0.085, 0.095, 0.10)     # domes and spires: old lead and copper, dark
@@ -492,17 +492,29 @@ M_RIVER = L.new_mat('river')
 _N = L.Nodes(M_RIVER)
 _b = _N.n('ShaderNodeBsdfPrincipled')
 _b.inputs['Base Color'].default_value = (0.010, 0.016, 0.026, 1.0)
-_b.inputs['Roughness'].default_value = 0.16
-_N.link(_b.outputs[0], _N.out.inputs['Surface'])
-RV, RF = [], []
+_b.inputs['Roughness'].default_value = 0.10
+_fw, _fc = L.switches(_N)
+_geo = _N.n('ShaderNodeNewGeometry')
+_u = _N.n('ShaderNodeAttribute', attribute_name='across').outputs['Factor']
+_w = _N.n('ShaderNodeTexNoise', _N.vmath('MULTIPLY', _geo.outputs['Position'], (1.0 / 30.0, 1.0 / 95.0, 1.0)), None, 1.0, 4.0, 0.6).outputs['Factor']
+_mid = _N.math('SUBTRACT', 1.0, _N.math('POWER', _N.math('ABSOLUTE', _u), 2.5))
+_g = _N.math('MULTIPLY', _N.math('ADD', 0.35, _N.math('MULTIPLY', _mid, 0.65)), _N.math('ADD', 0.45, _N.math('MULTIPLY', _w, 1.1)))
+_st = _N.n('ShaderNodeTexNoise', _N.vmath('MULTIPLY', _geo.outputs['Position'], (1.0 / 3.4, 1.0 / 11.0, 1.0)), None, 1.0, 1.0, 0.5).outputs['Factor']
+_stars = _N.math('MULTIPLY', LR.smoothstep(_N, _st, 0.74, 0.80), 6.0)
+_e = _N.n('ShaderNodeEmission')
+_e.inputs['Color'].default_value = (0.20, 0.46, 1.0, 1.0)
+_N.link(L.eye_only(_N, _N.math('MULTIPLY', _N.math('MULTIPLY', _N.math('ADD', _g, _stars), 0.105), _fc)), _e.inputs['Strength'])
+_N.link(_N.n('ShaderNodeAddShader', _b.outputs[0], _e.outputs[0]).outputs[0], _N.out.inputs['Surface'])
+RV, RF, RU = [], [], []
 for yy in np.arange(1460.0, 5400.0, 6.0):
     xc, w_ = float(river_x(np.array(yy))), float(river_w(np.array(yy)))
     zc = float(water(np.array(math.hypot(xc, yy)))) + 0.05
-    RV += [(xc - w_, yy, zc), (xc + w_, yy, zc)]
-    if len(RV) > 2:
-        a = len(RV) - 4
-        RF.append((a, a + 1, a + 3, a + 2))
-L.mesh_object('river', np.array(RV), np.array(RF), M_RIVER)
+    RV += [(xc + w_ * k, yy, zc) for k in (-1.0, -0.5, 0.0, 0.5, 1.0)]
+    RU += [-1.0, -0.5, 0.0, 0.5, 1.0]
+    if len(RV) > 5:
+        a = len(RV) - 10
+        RF += [(a + j, a + j + 1, a + j + 6, a + j + 5) for j in range(4)]
+L.mesh_object('river', np.array(RV), np.array(RF), M_RIVER, point_attrs={'across': ('FLOAT', np.array(RU))})
 
 # ---------- the bridges: arches of stone, lamps along them and lights under the arches ----------
 print('bridges', flush=True)
@@ -788,7 +800,7 @@ def falls_mat():
     fw, fc = L.switches(N)
     geo = N.n('ShaderNodeNewGeometry')
     mp = N.n('ShaderNodeMapping', geo.outputs['Position'])
-    mp.inputs['Scale'].default_value = (0.34, 0.34, 0.022)
+    mp.inputs['Scale'].default_value = (0.62, 0.62, 0.016)
     streak = N.n('ShaderNodeTexNoise', mp.outputs[0], None, 1.6, 6.0, 0.62)
     fine = N.n('ShaderNodeTexNoise', geo.outputs['Position'], None, 0.9, 4.0, 0.55)
     puff = N.n('ShaderNodeTexNoise', geo.outputs['Position'], None, 0.16, 5.0, 0.62)
@@ -797,14 +809,14 @@ def falls_mat():
     b.inputs['Roughness'].default_value = 0.42
     e = N.n('ShaderNodeEmission')
     e.inputs['Color'].default_value = (0.80, 0.88, 1.0, 1.0)
-    N.link(L.eye_only(N, N.math('MULTIPLY', N.math('MULTIPLY', fine.outputs['Factor'], 0.30), fc)), e.inputs['Strength'])
+    N.link(L.eye_only(N, N.math('MULTIPLY', N.math('MULTIPLY', fine.outputs['Factor'], 0.115), fc)), e.inputs['Strength'])
     a = N.n('ShaderNodeAddShader', b.outputs[0], e.outputs[0])
     ed = N.n('ShaderNodeAttribute', attribute_name='edge').outputs['Factor']
     dr = N.n('ShaderNodeAttribute', attribute_name='drop').outputs['Factor']
     # the sheet: a whole white core, ragged in streaks at its edges, more broken lower down
     core = N.math('SUBTRACT', 1.0, ed)
-    w = N.math('MULTIPLY', N.math('SUBTRACT', streak.outputs['Factor'], 0.42), 5.0)
-    w = N.math('ADD', w, N.math('SUBTRACT', N.math('MULTIPLY', core, 0.78), N.math('MULTIPLY', LR.smoothstep(N, dr, 0.0, 0.5), 0.22)))
+    w = N.math('MULTIPLY', N.math('SUBTRACT', streak.outputs['Factor'], 0.52), 6.0)
+    w = N.math('ADD', w, N.math('SUBTRACT', N.math('MULTIPLY', core, 0.62), N.math('MULTIPLY', LR.smoothstep(N, dr, 0.0, 0.5), 0.22)))
     sheet = N.math('MINIMUM', N.math('MAXIMUM', w, 0.0), 1.0)
     # the spray: soft clumps, half seen through
     sp = N.math('MULTIPLY', N.math('MINIMUM', N.math('MAXIMUM', N.math('MULTIPLY', N.math('SUBTRACT', puff.outputs['Factor'], 0.40), 3.0), 0.0), 1.0),
@@ -1138,7 +1150,7 @@ if MODE == 'check':
     sys.exit(0)
 print('render', flush=True)
 ch = LR.render_all(sc, OUT, moon, bg, 0.8, LA, SPP)
-json.dump(dict(scene='velaris', haze_km=9.0, moon_colour=(0.74, 0.81, 1.0)), open(os.path.join(OUT, 'info.json'), 'w'))
+json.dump(dict(scene='velaris', haze_km=24.0, moon_colour=(0.74, 0.81, 1.0)), open(os.path.join(OUT, 'info.json'), 'w'))
 if not L.CROP:
     lights = L.halos(ch)
     n = L.save_channels(ch, lights, os.path.join(OUT, 'land_city'))

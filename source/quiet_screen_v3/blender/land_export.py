@@ -7,7 +7,8 @@ python land_export.py OUT_DIR/channels.npz DEST_PREFIX [az=40] [el_top=14] [km=0
                           render's own size, from the highest land down to the band's foot (the rows the land is in)
   DEST_PREFIX_lights.jpg  what the lamps add over the land, through the same curve: their light on it, the lamps and the
                           lit windows themselves, a small halo round each, the glow of the city in the air (same size)
-  DEST_PREFIX_mask.png    red: how much of each point is land (the rest is sky); green: how far the air hides it (same size)
+  DEST_PREFIX_mask.png    red: how much of each point is land (the rest is sky); green: how far the air hides it; blue: how
+                          much of it is falling water, where the render marked it (the hidden valley) (same size)
   DEST_PREFIX_glow.jpg    the lights again, over the whole height (up to el_top), small (1024 x 256): their glow over the
                           sky, and the lights for the water to mirror
   DEST_PREFIX.json        where each picture lies (azimuth and elevation at its edges), the skyline, the brightest lights
@@ -113,7 +114,8 @@ if DAY:
     sys.exit(0)
 Image.fromarray(to8(P_land[sl])).save(dest + '_land.jpg', quality=quality, optimize=True, subsampling=0)
 Image.fromarray(to8(P_lights[sl] * (A[sl][..., None] > 0.004))).save(dest + '_lights.jpg', quality=quality, optimize=True, subsampling=0)
-mask = np.stack([to8(A[sl]), to8(f[sl]), np.zeros(A[sl].shape, np.uint8)], -1)
+W_ = d['W'] if 'W' in d else np.zeros(A.shape, np.float32)
+mask = np.stack([to8(A[sl]), to8(f[sl]), to8(W_[sl])], -1)
 Image.fromarray(mask).save(dest + '_mask.png', optimize=True)
 # the glow: the lights over the whole height, made small by averaging (each point of it the mean of those it covers)
 gl = P_lights[r_top:, c0:c1]
@@ -153,7 +155,10 @@ meta = dict(az=[-az_half, az_half], el=[round(el_of(r_land), 4), -0.75], size=[c
             made=dict((k, opts[k]) for k in sorted(opts) if k != 'preview'),
             curve='hable(x * 2.6 * expo) / hable(11.2), then ** (1 / 2.2)',
             lay='sky * (1 - mask.r) + mix(land, haze_colour * mask.r, mask.g) + lights')
-if os.path.exists(os.path.join(here, 'falls.json')):
+if 'W' in d:
+    # the falling water is marked in the mask (blue): the Quiet Screen sets it moving there, wherever it is
+    meta['flow'] = 1
+elif os.path.exists(os.path.join(here, 'falls.json')):
     # the waterfalls (the elven valley): where each is seen (azimuth, the top and foot of its fall, its width at each,
     # in degrees), for the Quiet Screen to set their water moving
     meta['falls'] = json.load(open(os.path.join(here, 'falls.json')))['falls']

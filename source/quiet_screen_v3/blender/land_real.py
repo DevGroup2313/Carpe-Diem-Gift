@@ -1187,6 +1187,9 @@ def render_day(sc, out, sun_light, world_bg, lamps, spp):
     return ch
 
 
+WATER = []              # a land's falling water: the values that make it shine white, alone, in a pass of its own (see below)
+
+
 def render_all(sc, out, moon_light, world_bg, world_strength, lamps, spp=None):
     """the four renders, as land_lib.render_all, but the moon's light kept in colour (Mr, Mg, Mb; S its brightness) and
     the openings' lamplight falling on what is round them in the render of the lamps' light"""
@@ -1228,6 +1231,20 @@ def render_all(sc, out, moon_light, world_bg, world_strength, lamps, spp=None):
     vl.material_override = L.depth_material()
     L.render_to(sc, os.path.join(out, 'depth.exr'), spp['depth'], False)
     vl.material_override = None
+    # 5: where the falling water is, and how much of each point it covers (W), for the screen to set it moving
+    wa = None
+    if WATER:
+        lamps.set(False)
+        moon_light.energy = 0.0
+        world_bg.inputs['Strength'].default_value = 0.0
+        for q in WATER:
+            q.outputs[0].default_value = 1.0
+        c.max_bounces = 0
+        L.render_to(sc, os.path.join(out, 'water.exr'), spp.get('water', 16), False)
+        c.max_bounces = mb
+        for q in WATER:
+            q.outputs[0].default_value = 0.0
+        wa = L.read_exr(os.path.join(out, 'water.exr'))
     mo = L.read_exr(os.path.join(out, 'moon.exr'))
     gl = L.read_exr(os.path.join(out, 'glow.exr'))
     em = L.read_exr(os.path.join(out, 'emit.exr'))
@@ -1239,5 +1256,7 @@ def render_all(sc, out, moon_light, world_bg, world_strength, lamps, spp=None):
               Mr=np.maximum(mo[..., 0], 0), Mg=np.maximum(mo[..., 1], 0), Mb=np.maximum(mo[..., 2], 0),
               Gr=np.maximum(gl[..., 0], 0), Gg=np.maximum(gl[..., 1], 0), Gb=np.maximum(gl[..., 2], 0),
               Er=np.maximum(em[..., 0], 0), Eg=np.maximum(em[..., 1], 0), Eb=np.maximum(em[..., 2], 0))
+    if wa is not None:
+        ch['W'] = np.clip(wa[..., 0], 0.0, 1.0)
     np.savez_compressed(os.path.join(out, 'channels.npz'), **{k: v.astype(np.float16) if k not in ('D',) else v for k, v in ch.items()})
     return ch
