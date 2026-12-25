@@ -10,6 +10,8 @@
   function fr() { try { return !!(W.state && W.state.lang === 'fr'); } catch (e) { return false; } }
   function still() {
     try {
+      var fg = D.body && D.body.getAttribute('data-fg-motion');   /* the Forge's own Motion setting, already resolved against the system's (669) */
+      if (fg) return fg === 'reduced';
       var m = (W.state && W.state.motion) || (D.body && D.body.getAttribute('data-motion')) || '';
       if (m === 'minimal') return true;
       if (m === 'full') return false;

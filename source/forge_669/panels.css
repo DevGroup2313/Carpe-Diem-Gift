@@ -1,0 +1,226 @@
+/* The Forge 669: the Guidebook and About, redesigned in the door's own language. The owner's words (25 December 2026): "I also
+   really dislike the way the Forge's Guidebook panel and About panel looks, please redesign them so that they look much better
+   and more fitting to the app."
+   By Day a sheet of warm ivory paper in a fine copper frame, steel-blue words, copper labels; by Night the forge after dark,
+   deep steel blue warmed by the ember, ivory words, copper and gold work. At the top of each, the door's anvil, its Day picture
+   by Day and its Night picture by Night. Cinzel for the labels, Cormorant Garamond for the words, as on the door.
+   The selectors are written in by forge669.py: PB for either panel, GB the Guidebook, AB About, NPB either by Night. */
+@PB@{
+  --fp-display:"CDX Cinzel","Cinzel","Trajan Pro",Optima,Georgia,serif;
+  --fp-text-font:"CDX Cormorant","Cormorant Garamond",Garamond,Georgia,serif;
+  --fp-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  --fp-back:rgba(18,30,42,.42);
+  --fp-bg:linear-gradient(180deg,#fefcf7 0%,#f6f2e9 100%);
+  --fp-glow:radial-gradient(90% 46% at 50% 0%,rgba(255,196,128,.20),rgba(255,196,128,0) 72%);
+  --fp-edge:rgba(156,85,36,.42); --fp-hair:rgba(23,87,122,.15); --fp-rivet:rgba(156,85,36,.62);
+  --fp-shadow:0 1px 2px rgba(16,30,44,.10),0 26px 64px rgba(16,30,44,.30);
+  --fp-word:#10293b; --fp-accent:#17577A; --fp-label:#9c5524; --fp-credit:#17577A;
+  --fp-text:#2f3a44; --fp-text3:#5a6670; --fp-line:rgba(23,87,122,.13); --fp-leader:rgba(156,85,36,.42);
+  --fp-rule:rgba(156,85,36,.36); --fp-diamond:#b8692f;
+  --fp-rule-art:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Crect x='2.5' y='2.5' width='7' height='7' transform='rotate(45 6 6)' fill='%23b8692f'/%3E%3C/svg%3E");
+  --fp-field:#fffefb; --fp-field-edge:rgba(23,87,122,.24); --fp-field-inset:inset 0 1px 2px rgba(16,30,44,.08); --fp-focus:rgba(184,105,47,.22);
+  --fp-search:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239c5524' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E");
+  --fp-tint:rgba(23,87,122,.06); --fp-tint-on:rgba(156,85,36,.09);
+  --fp-roundel:radial-gradient(circle at 50% 35%,#ffffff 0%,#ece7dd 100%); --fp-roundel-edge:rgba(156,85,36,.24);
+  --fp-roundel-lift:0 1px 2px rgba(16,30,44,.12);
+  --fp-key:#ffffff; --fp-key-edge:rgba(23,87,122,.26); --fp-key-ink:#24394a; --fp-key-lift:0 1px 2px rgba(16,30,44,.10),0 3px 8px rgba(16,30,44,.06);
+  --fp-go:linear-gradient(180deg,#1d5f84 0%,#134a69 100%); --fp-go-edge:#0d3a54; --fp-go-ink:#fbefdc;
+  --fp-go-lift:inset 0 1px 0 rgba(255,255,255,.14),0 1px 2px rgba(8,22,32,.20),0 6px 14px rgba(15,44,62,.22);
+  --fp-code:rgba(23,87,122,.07);
+  --fp-anvil:url(data:image/webp;base64,{{anvil_day}});
+  --fp-flare:rgba(255,190,110,.75);
+}
+@NPB@{
+  --fp-back:rgba(4,8,14,.62);
+  --fp-bg:linear-gradient(180deg,#203041 0%,#16212e 100%);
+  --fp-glow:radial-gradient(90% 46% at 50% 0%,rgba(236,146,72,.16),rgba(236,146,72,0) 72%);
+  --fp-edge:rgba(228,152,92,.42); --fp-hair:rgba(109,181,223,.14); --fp-rivet:rgba(227,149,90,.75);
+  --fp-shadow:0 2px 6px rgba(0,0,0,.40),0 30px 72px rgba(0,0,0,.55);
+  --fp-word:#f5efe6; --fp-accent:#7cc0e6; --fp-label:#e7a873; --fp-credit:#e7a873;
+  --fp-text:#ced6de; --fp-text3:#a6b2bd; --fp-line:rgba(228,152,92,.16); --fp-leader:rgba(228,152,92,.42);
+  --fp-rule:rgba(228,152,92,.36); --fp-diamond:#e3955a;
+  --fp-rule-art:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Crect x='2.5' y='2.5' width='7' height='7' transform='rotate(45 6 6)' fill='%23e3955a'/%3E%3C/svg%3E");
+  --fp-field:rgba(8,14,22,.32); --fp-field-edge:rgba(228,152,92,.32); --fp-field-inset:inset 0 1px 3px rgba(0,0,0,.35); --fp-focus:rgba(227,149,90,.24);
+  --fp-search:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e7a873' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E");
+  --fp-tint:rgba(255,255,255,.05); --fp-tint-on:rgba(228,152,92,.13);
+  --fp-roundel:radial-gradient(circle at 50% 35%,#344759 0%,#22303f 100%); --fp-roundel-edge:rgba(228,152,92,.30);
+  --fp-roundel-lift:0 1px 2px rgba(0,0,0,.35);
+  --fp-key:rgba(255,255,255,.07); --fp-key-edge:rgba(228,152,92,.36); --fp-key-ink:#e6ebf0; --fp-key-lift:0 1px 2px rgba(0,0,0,.35);
+  --fp-go:linear-gradient(180deg,#24577a 0%,#1a4260 100%); --fp-go-edge:rgba(231,168,115,.62); --fp-go-ink:#fbefdc;
+  --fp-go-lift:inset 0 1px 0 rgba(255,255,255,.10),0 2px 4px rgba(0,0,0,.36),0 8px 18px rgba(0,0,0,.30);
+  --fp-code:rgba(255,255,255,.07);
+  --fp-anvil:url(data:image/webp;base64,{{anvil_night}});
+  --fp-flare:rgba(255,170,80,.85);
+}
+
+/* the sheet */
+@PB@{ background:var(--fp-back) !important; padding:16px !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+@PB@ > .forge-modal{ position:relative !important; display:flex !important; flex-direction:column !important; height:auto !important;
+  max-height:min(88vh,900px) !important; background:var(--fp-glow),var(--fp-bg) !important; color:var(--fp-text) !important;
+  border:1px solid var(--fp-edge) !important; border-radius:18px !important; box-shadow:var(--fp-shadow) !important; overflow:hidden !important;
+  font-family:var(--fp-text-font) !important; padding:0 !important; }
+@GB@ > .forge-modal{ width:min(740px,calc(100vw - 32px)) !important; }
+@AB@ > .forge-modal{ width:min(680px,calc(100vw - 32px)) !important; }
+@PB@ > .forge-modal::before{ content:""; position:absolute; inset:6px; border:1px solid var(--fp-hair); border-radius:13px; pointer-events:none; z-index:0; }
+@PB@ > .forge-modal::after{ content:""; position:absolute; inset:0; pointer-events:none; z-index:0;
+  background:radial-gradient(circle,var(--fp-rivet) 0 2.2px,transparent 2.9px) left 11px top 11px / 8px 8px no-repeat,
+    radial-gradient(circle,var(--fp-rivet) 0 2.2px,transparent 2.9px) right 11px top 11px / 8px 8px no-repeat,
+    radial-gradient(circle,var(--fp-rivet) 0 2.2px,transparent 2.9px) left 11px bottom 11px / 8px 8px no-repeat,
+    radial-gradient(circle,var(--fp-rivet) 0 2.2px,transparent 2.9px) right 11px bottom 11px / 8px 8px no-repeat; }
+@PB@ > .forge-modal > *{ position:relative; z-index:1; }
+
+/* the head: the anvil, the name, and a copper rule with its diamond */
+@PB@ .forge-modal-head{ display:flex !important; flex-direction:column !important; align-items:center !important; text-align:center !important; gap:0 !important;
+  padding:22px 58px 14px !important; margin:0 !important; border:0 !important; background:none !important; box-shadow:none !important; flex:0 0 auto !important; }
+@PB@ .forge-modal-head::after{ content:""; order:9; display:block; width:min(380px,82%); height:12px; margin-top:14px;
+  background:var(--fp-rule-art) center / 12px 12px no-repeat,
+    linear-gradient(90deg,transparent 0%,var(--fp-rule) 22%,var(--fp-rule) calc(50% - 12px),transparent calc(50% - 12px),transparent calc(50% + 12px),var(--fp-rule) calc(50% + 12px),var(--fp-rule) 78%,transparent 100%) center / 100% 1px no-repeat; }
+@PB@ .forge-modal-head > *{ order:6; }
+@PB@ .fp-emblem{ order:1 !important; position:relative; display:block; width:112px; aspect-ratio:767/665; margin:0 0 6px; background:var(--fp-anvil) center / 100% 100% no-repeat;
+  cursor:pointer; outline:none; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; border-radius:12px; transition:transform .18s ease; }
+/* the anvil answers a press as on the door (panels.js): it gives a little, the bar flares, sparks fly past its edges */
+@PB@ .fp-emblem:active{ transform:translateY(1px); }
+@PB@ .fp-emblem:focus-visible{ outline:2px solid var(--fp-accent); outline-offset:5px; }
+@PB@ .fp-emblem .fp-flare{ position:absolute; left:@SX@; top:@SY@; width:52%; aspect-ratio:1/1; border-radius:50%; transform:translate(-50%,-50%); opacity:0;
+  pointer-events:none; background:radial-gradient(closest-side, var(--fp-flare), rgba(255,140,40,0) 100%); }
+@PB@ .fp-emblem .fp-sparks{ position:absolute; left:-60%; top:-50%; width:220%; height:200%; pointer-events:none; z-index:2; }
+@AB@ .fp-emblem{ width:150px; margin-bottom:8px; }
+@PB@ .forge-modal-head h2{ order:2 !important; flex:0 0 auto !important; margin:0 !important; padding:0 !important; font:600 34px/1.06 var(--fp-text-font) !important;
+  letter-spacing:.01em !important; color:var(--fp-word) !important; text-shadow:none !important; text-wrap:balance; }
+@GB@ .forge-modal-head h2::before{ content:"THE FORGE" !important; display:block !important; margin:0 0 7px !important; font:600 11px/1 var(--fp-display) !important;
+  letter-spacing:.3em !important; color:var(--fp-label) !important; opacity:1 !important; }
+@AB@ .forge-modal-head h2::before{ content:none !important; }
+@PB@ .fp-sub{ order:3 !important; margin:7px 0 0; font:italic 500 18px/1.35 var(--fp-text-font); color:var(--fp-accent); max-width:34em; text-wrap:balance; }
+@GB@ .forge-modal-head .gb-tour-btn{ order:4 !important; margin:14px 0 0 !important; display:inline-flex !important; align-items:center !important; gap:7px !important;
+  padding:7px 18px !important; border-radius:999px !important; border:1px solid var(--fp-go-edge) !important; background:var(--fp-go) !important;
+  color:var(--fp-go-ink) !important; box-shadow:var(--fp-go-lift) !important; font:600 16.5px/1.2 var(--fp-text-font) !important; letter-spacing:.01em !important;
+  white-space:nowrap !important; width:auto !important; height:auto !important; min-height:0 !important; filter:none !important; cursor:pointer; transform:none; }
+@PB@ .forge-modal-head .gb-seal, @PB@ .forge-modal-head .fm-seal, @PB@ #gb-diag{ display:none !important; }
+@PB@ .forge-modal-head :is(#guideModalClose,#aboutClose){ position:absolute !important; top:14px !important; right:14px !important; margin:0 !important;
+  width:34px !important; height:34px !important; min-width:34px !important; padding:0 !important; border-radius:50% !important; display:inline-flex !important;
+  align-items:center !important; justify-content:center !important; border:1px solid var(--fp-key-edge) !important; background:var(--fp-key) !important;
+  color:var(--fp-key-ink) !important; box-shadow:var(--fp-key-lift) !important; font:500 15px/1 var(--fp-ui) !important; cursor:pointer; z-index:3; }
+@PB@ .forge-modal-head :is(#guideModalClose,#aboutClose):hover{ border-color:var(--fp-label) !important; color:var(--fp-label) !important; }
+
+/* the body */
+@PB@ .forge-modal-body{ flex:1 1 auto !important; min-height:0 !important; overflow-y:auto !important; overflow-x:hidden !important; padding:6px 32px 34px !important;
+  -webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 30px),transparent 100%) !important; mask-image:linear-gradient(180deg,#000 calc(100% - 30px),transparent 100%) !important;
+  font:500 18px/1.6 var(--fp-text-font) !important; color:var(--fp-text) !important; scrollbar-width:none !important; background:none !important; }
+@PB@ .forge-modal-body::-webkit-scrollbar{ display:none !important; width:0 !important; height:0 !important; }
+
+/* the Guidebook: the search, then its contents like a book's */
+@GB@ #guide{ height:auto !important; max-height:none !important; overflow:visible !important; background:none !important; }
+@GB@ #guideSearch{ display:block; width:100% !important; box-sizing:border-box !important; margin:4px 0 14px !important; padding:11px 16px 11px 44px !important;
+  border-radius:12px !important; border:1px solid var(--fp-field-edge) !important; background:var(--fp-search) 15px 50% / 18px 18px no-repeat,var(--fp-field) !important;
+  box-shadow:var(--fp-field-inset) !important; font:500 17.5px/1.3 var(--fp-text-font) !important; color:var(--fp-text) !important; outline:none !important; }
+@GB@ #guideSearch::placeholder{ color:var(--fp-text3); font-style:italic; opacity:1; }
+@GB@ #guideSearch:focus{ border-color:var(--fp-label) !important; box-shadow:var(--fp-field-inset),0 0 0 3px var(--fp-focus) !important; }
+@GB@ #guideToc{ gap:0 !important; margin:0 !important; padding:0 !important; background:none !important; border:0 !important; box-shadow:none !important;
+  border-radius:0 !important; overflow:visible !important; max-height:none !important; }
+@GB@ .gb-part{ background:none !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; margin:0 !important; padding:0 !important;
+  transform:none !important; overflow:visible !important; }
+@GB@ .gb-part + .gb-part{ border-top:1px solid var(--fp-line) !important; }
+@GB@ #guide .toc .gb-part-head{ display:flex !important; flex-direction:row !important; align-items:center !important; gap:12px !important; width:100% !important;
+  min-height:0 !important; padding:10px 8px !important; margin:0 !important; border:0 !important; border-radius:10px !important; background:transparent !important;
+  box-shadow:none !important; color:var(--fp-word) !important; text-align:left !important; cursor:pointer; }
+@GB@ #guide .toc .gb-part-head:hover{ background:var(--fp-tint) !important; }
+@GB@ .gb-part-g{ flex:0 0 32px !important; width:32px !important; height:32px !important; border-radius:50% !important; display:inline-flex !important; align-items:center !important;
+  justify-content:center !important; font-size:15px !important; line-height:1 !important; background:var(--fp-roundel) !important;
+  box-shadow:inset 0 0 0 1px var(--fp-roundel-edge),var(--fp-roundel-lift) !important; }
+@GB@ .gb-part-name{ flex:1 1 auto !important; min-width:0 !important; display:flex !important; align-items:baseline !important; font:600 19.5px/1.2 var(--fp-text-font) !important;
+  color:var(--fp-word) !important; letter-spacing:.005em !important; }
+@GB@ .gb-part-name::after{ content:""; flex:1 1 auto; min-width:14px; margin:0 2px 0 12px; border-bottom:1.5px dotted var(--fp-leader); transform:translateY(-4px); }
+@GB@ .gb-part-n{ flex:0 0 auto !important; min-width:18px !important; padding:0 !important; border-radius:0 !important; background:none !important; text-align:right !important;
+  font:600 12.5px/1 var(--fp-display) !important; letter-spacing:.06em !important; color:var(--fp-label) !important; }
+@GB@ .gb-part-c{ flex:0 0 14px !important; width:14px !important; text-align:center !important; color:var(--fp-text3) !important; font-size:10px !important; }
+@GB@ #guide .toc .gb-part-list{ display:flex !important; flex-direction:column !important; gap:1px !important; padding:2px 0 12px 44px !important; }
+@GB@ #guide .toc .gb-ch{ display:flex !important; flex-direction:column !important; align-items:flex-start !important; gap:2px !important; width:100% !important; margin:0 !important;
+  padding:8px 12px !important; border:0 !important; border-radius:8px !important; background:transparent !important; box-shadow:none !important; text-align:left !important; cursor:pointer; }
+@GB@ #guide .toc .gb-ch:hover{ background:var(--fp-tint) !important; }
+@GB@ #guide .toc .gb-ch[data-on="1"]{ background:var(--fp-tint-on) !important; box-shadow:inset 2px 0 0 0 var(--fp-label) !important; border-radius:0 8px 8px 0 !important; }
+@GB@ .gb-ch-t{ font:600 17px/1.3 var(--fp-text-font) !important; color:var(--fp-word) !important; }
+@GB@ .gb-ch[data-on="1"] .gb-ch-t{ color:var(--fp-accent) !important; }
+@GB@ .gb-ch-s{ font:500 16px/1.42 var(--fp-text-font) !important; color:var(--fp-text3) !important; }
+@GB@ .gb-none{ padding:18px 8px !important; text-align:center !important; font:italic 500 16.5px/1.5 var(--fp-text-font) !important; color:var(--fp-text3) !important; }
+
+/* a chapter, opened */
+@GB@ #guideBody{ max-width:62ch !important; margin:0 auto !important; background:none !important; border:0 !important; box-shadow:none !important; padding:0 !important; border-radius:0 !important; overflow:visible !important; }
+@GB@ .gb-back{ display:inline-flex !important; align-items:center !important; gap:6px !important; margin:2px 0 18px !important; padding:6px 15px !important; border-radius:999px !important;
+  border:1px solid var(--fp-key-edge) !important; background:var(--fp-key) !important; color:var(--fp-key-ink) !important; box-shadow:var(--fp-key-lift) !important;
+  font:600 15.5px/1.2 var(--fp-text-font) !important; cursor:pointer; }
+@GB@ .gb-back:hover{ border-color:var(--fp-label) !important; color:var(--fp-label) !important; }
+@GB@ #guide article{ max-width:none !important; margin:0 !important; padding:0 !important; background:none !important; border:0 !important; box-shadow:none !important; }
+@GB@ #guide article h3{ margin:0 0 14px !important; padding:0 0 10px !important; border-bottom:1px solid var(--fp-rule) !important; font:600 27px/1.15 var(--fp-text-font) !important;
+  color:var(--fp-word) !important; letter-spacing:.005em !important; }
+@GB@ #guide article h4{ margin:22px 0 8px !important; font:600 12.5px/1.35 var(--fp-display) !important; letter-spacing:.2em !important; text-transform:uppercase !important;
+  color:var(--fp-label) !important; }
+@GB@ #guide article :is(p,li,dd,dt){ font:500 18px/1.62 var(--fp-text-font) !important; color:var(--fp-text) !important; }
+@GB@ #guide article li::marker{ color:var(--fp-label) !important; font-weight:600 !important; }
+@GB@ #guide article :is(b,strong){ color:var(--fp-word); font-weight:700; }
+@GB@ #guide article :is(code,kbd){ font:13.5px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace !important; background:var(--fp-code) !important;
+  border:1px solid var(--fp-line) !important; border-radius:5px !important; padding:1px 5px !important; color:var(--fp-word) !important; }
+@GB@ #guide article button.solid{ display:inline-flex !important; align-items:center !important; gap:7px !important; padding:7px 18px !important; border-radius:999px !important;
+  border:1px solid var(--fp-go-edge) !important; background:var(--fp-go) !important; color:var(--fp-go-ink) !important; box-shadow:var(--fp-go-lift) !important;
+  font:600 16.5px/1.2 var(--fp-text-font) !important; cursor:pointer; }
+@GB@ #gb-build{ margin:22px 0 2px !important; text-align:center !important; font:600 10.5px/1 var(--fp-display) !important; letter-spacing:.2em !important;
+  color:var(--fp-text3) !important; opacity:1 !important; }
+
+/* About: the story in the door's book face, its sections under copper labels */
+@AB@ #aboutModalBody > p:first-child::first-letter{ float:left; font:600 3.15em/.8 var(--fp-text-font); color:var(--fp-label); margin:.07em .05em 0 0; }
+@AB@ .forge-modal-body p{ font:500 18px/1.62 var(--fp-text-font) !important; color:var(--fp-text) !important; margin:0 0 12px !important; background:none !important;
+  border:0 !important; box-shadow:none !important; padding:0 !important; }
+@AB@ .forge-modal-body h3{ display:none !important; }
+@AB@ .forge-modal-body h4{ display:flex !important; align-items:center !important; gap:10px !important; margin:26px 0 10px !important; padding:0 !important; border:0 !important;
+  font:600 12px/1.3 var(--fp-display) !important; letter-spacing:.24em !important; text-transform:uppercase !important; color:var(--fp-label) !important; }
+@AB@ .forge-modal-body h4::before{ content:""; flex:0 0 auto; width:6px; height:6px; transform:rotate(45deg); background:var(--fp-diamond); }
+@AB@ .forge-modal-body h4::after{ content:""; flex:1 1 auto; height:1px; background:linear-gradient(90deg,var(--fp-rule),transparent); }
+@AB@ .forge-modal-body dfn{ font-style:italic; color:var(--fp-accent); border-bottom:1px dotted currentColor; }
+@AB@ .forge-modal-body .about-seal-row{ display:flex !important; align-items:flex-start !important; gap:22px !important; margin:0 0 12px !important; padding:0 !important;
+  background:none !important; border:0 !important; box-shadow:none !important; }
+@AB@ .forge-modal-body .about-seal{ flex:0 0 auto !important; order:2 !important; margin-top:4px; }
+@AB@ .forge-modal-body p.muted{ margin:22px 0 0 !important; padding:12px 0 0 !important; border-top:1px solid var(--fp-line) !important; text-align:center !important;
+  font:italic 500 15px/1.5 var(--fp-text-font) !important; color:var(--fp-text3) !important; }
+@AB@ .forge-modal-foot{ flex:0 0 auto !important; padding:2px 24px 20px !important; margin:0 !important; border:0 !important; background:none !important; text-align:center !important; }
+@AB@ .forge-modal-foot::before{ content:"" !important; display:block !important; position:static !important; inset:auto !important; transform:none !important; opacity:1 !important; width:min(300px,70%) !important; height:12px !important; margin:0 auto 10px !important;
+  background:var(--fp-rule-art) center / 12px 12px no-repeat,
+    linear-gradient(90deg,transparent 0%,var(--fp-rule) 22%,var(--fp-rule) calc(50% - 12px),transparent calc(50% - 12px),transparent calc(50% + 12px),var(--fp-rule) calc(50% + 12px),var(--fp-rule) 78%,transparent 100%) center / 100% 1px no-repeat; }
+@AB@ .forge-modal-foot .own-1{ display:block !important; font:italic 500 17px/1.3 var(--fp-text-font) !important; color:var(--fp-credit) !important; }
+@AB@ .forge-modal-foot .own-2{ display:block !important; margin-top:4px !important; font:500 12px/1.4 var(--fp-ui) !important; color:var(--fp-text3) !important; }
+@AB@ .forge-modal-foot .build{ display:block !important; margin-top:6px !important; font:600 10.5px/1 var(--fp-display) !important; letter-spacing:.2em !important;
+  color:var(--fp-text3) !important; opacity:1 !important; }
+
+/* keys that lift a little under the pointer, unless the motion is stilled */
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  html body:not([data-fg-motion="reduced"]):not([data-motion="minimal"]) :is(#forgeGuideBack,#forgeAboutBack):not(#fp-a):not(#fp-b):not(#fp-c) :is(.gb-tour-btn,.gb-back,#guideModalClose,#aboutClose,article button.solid){ transition:transform .16s ease,box-shadow .16s ease !important; }
+  html body:not([data-fg-motion="reduced"]):not([data-motion="minimal"]) :is(#forgeGuideBack,#forgeAboutBack):not(#fp-a):not(#fp-b):not(#fp-c) :is(.gb-tour-btn,.gb-back,#guideModalClose,#aboutClose,article button.solid):hover{ transform:translateY(-1px) !important; }
+  html body:not([data-fg-motion="reduced"]):not([data-motion="minimal"]) :is(#forgeGuideBack,#forgeAboutBack):not(#fp-a):not(#fp-b):not(#fp-c) .fp-emblem:hover{ transform:translateY(-2px); }
+  html body:not([data-fg-motion="reduced"]):not([data-motion="minimal"]) :is(#forgeGuideBack,#forgeAboutBack):not(#fp-a):not(#fp-b):not(#fp-c) .fp-emblem:hover:active{ transform:translateY(1px); }
+}
+/* stilled motion: the anvil does not move at all */
+html body:is([data-fg-motion="reduced"],[data-motion="minimal"]) :is(#forgeGuideBack,#forgeAboutBack):not(#fp-a):not(#fp-b):not(#fp-c) .fp-emblem{ transition:none; transform:none; }
+@media (prefers-reduced-motion: reduce){ @PB@ .fp-emblem{ transition:none; transform:none !important; } }
+
+/* phones */
+@media (max-width: 600px){
+  @PB@{ padding:10px !important; }
+  @PB@ > .forge-modal{ width:calc(100vw - 20px) !important; max-height:calc(100dvh - 20px) !important; border-radius:16px !important; }
+  @PB@ > .forge-modal::before{ inset:5px; border-radius:12px; }
+  @PB@ .forge-modal-head{ padding:18px 50px 12px !important; }
+  @PB@ .fp-emblem{ width:92px; }
+  @AB@ .fp-emblem{ width:118px; }
+  @PB@ .forge-modal-head h2{ font-size:28px !important; }
+  @GB@ .forge-modal-head h2::before{ font-size:10px !important; margin-bottom:6px !important; }
+  @PB@ .fp-sub{ font-size:16px; }
+  @GB@ .forge-modal-head .gb-tour-btn{ margin-top:12px !important; font-size:15.5px !important; padding:6px 16px !important; }
+  @PB@ .forge-modal-head :is(#guideModalClose,#aboutClose){ top:11px !important; right:11px !important; width:32px !important; height:32px !important; min-width:32px !important; }
+  @PB@ .forge-modal-body{ padding:4px 18px 30px !important; font-size:17px !important; }
+  @GB@ #guideSearch{ font-size:15.5px !important; padding-left:40px !important; background-position:13px 50% !important; }
+  @GB@ .gb-part-name{ font-size:18px !important; }
+  @GB@ #guide .toc .gb-part-list{ padding-left:12px !important; }
+  @GB@ .gb-ch-t{ font-size:16.5px !important; }
+  @GB@ .gb-ch-s{ font-size:15.5px !important; }
+  @GB@ #guide article h3{ font-size:24px !important; }
+  @GB@ #guide article :is(p,li,dd,dt), @AB@ .forge-modal-body p{ font-size:17px !important; }
+  @AB@ .forge-modal-body .about-seal-row{ flex-direction:column !important; align-items:center !important; gap:12px !important; }
+  @AB@ .forge-modal-body .about-seal{ order:0 !important; }
+}

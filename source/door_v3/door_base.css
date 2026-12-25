@@ -20,7 +20,7 @@ DOOR > .modal{
   overflow-x:hidden !important; overflow-y:auto !important; scrollbar-width:none !important; -ms-overflow-style:none !important;
   display:grid !important;
   grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr) !important;
-  grid-template-rows:auto minmax(0,1fr) auto !important;
+  grid-template-rows:auto minmax(auto,1fr) auto !important;   /* the middle row grows with its words (French runs longer) and the door scrolls, never over the keys (669) */
   grid-template-areas:"top top top" "left rule right" "foot foot foot" !important;
   column-gap:clamp(36px,4.6vw,80px) !important; row-gap:0 !important;
   padding:40px max(5vw,40px,calc((100% - 1220px) / 2)) 34px !important;
@@ -28,7 +28,7 @@ DOOR > .modal{
 DOOR > .modal::-webkit-scrollbar{ display:none !important; width:0 !important; height:0 !important; }
 DOOR > .modal > *{ cursor:auto !important; touch-action:auto !important; }
 
-DOOR .cdx-top{ grid-area:top; display:flex !important; justify-content:space-between !important; align-items:center !important; padding:2px 0 0 !important; }
+DOOR .cdx-top{ grid-area:top; display:flex !important; justify-content:space-between !important; align-items:center !important; padding:2px 0 0 !important; position:relative; z-index:4; }
 DOOR .cdx-top > *{ margin:0 !important; }
 DOOR .cdx-top > .cd-door-cluster{ margin-left:auto !important; }
 DOOR .cdx-top .cd-door-cluster .cdx-lock{ display:inline-flex !important; align-items:center !important; justify-content:center !important; }
