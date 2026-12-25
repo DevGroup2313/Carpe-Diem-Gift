@@ -12,7 +12,7 @@ Options (each name=value on the command line of either):
   wb=r,g,b      the white balance of the lamps' light (each colour times these; 1,1,1: as rendered)
 """
 import numpy as np
-from scipy.ndimage import gaussian_filter
+from scipy.ndimage import gaussian_filter, distance_transform_edt
 
 RENDER_MOON = (0.75, 0.82, 1.0)
 
@@ -38,6 +38,12 @@ def parts(d, opts, haze_km, s=None, render_moon=RENDER_MOON):
     sat = float(opts.get('sat', 1.0))
     wb = triple(opts.get('wb'), (1.0, 1.0, 1.0))
     A, D = d['A'], d['D']
+    # a point the land just touches may have been given no distance (the far value, 60 km): it takes that of the nearest point that
+    # has one, or it would be drawn as if behind sixty kilometres of haze (pale specks along the tree tops)
+    bad = D > 59.0
+    if bad.any() and not bad.all():
+        at = distance_transform_edt(bad, return_distances=False, return_indices=True)
+        D = np.where(A > 0.0, D[at[0], at[1]], D)
     if s is None:
         s = A.shape[1] / 4096.0
     # the land in the moon's light, in colour, its brightest faces at km

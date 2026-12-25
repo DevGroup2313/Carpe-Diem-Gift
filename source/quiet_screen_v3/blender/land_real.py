@@ -1141,6 +1141,7 @@ SUN_EL, SUN_E, SUN_COL = 27.0, 3.4, (1.0, 0.89, 0.75)
 SUN_AZ = None           # a city may set its own bearing for the sun by day (None: the moon's bearing)
 SKY_DAY, SKY_E = (0.14, 0.19, 0.29, 1.0), 0.55
 DAY_FILTER = 1.15
+CLEAR = 12              # how many clear surfaces (leaves' cut-out edges, sheets of mist or water) a ray may pass; a scene with much mist needs more
 
 
 def render_day(sc, out, sun_light, world_bg, lamps, spp):
@@ -1153,7 +1154,7 @@ def render_day(sc, out, sun_light, world_bg, lamps, spp):
     c.max_bounces = 6
     c.diffuse_bounces = 3
     c.glossy_bounces = 2
-    c.transparent_max_bounces = 12
+    c.transparent_max_bounces = CLEAR
     c.sample_clamp_indirect = 6.0
     c.filter_width = DAY_FILTER
     vl = sc.view_layers[0]
@@ -1202,7 +1203,7 @@ def render_all(sc, out, moon_light, world_bg, world_strength, lamps, spp=None):
     c.max_bounces = 6
     c.diffuse_bounces = 2
     c.glossy_bounces = 2
-    c.transparent_max_bounces = 12
+    c.transparent_max_bounces = CLEAR
     c.sample_clamp_indirect = 4.0
     vl = sc.view_layers[0]
     # 1: the moon and the sky alone
@@ -1212,20 +1213,22 @@ def render_all(sc, out, moon_light, world_bg, world_strength, lamps, spp=None):
     moon_light.energy = moon_light['on']
     world_bg.inputs['Strength'].default_value = world_strength
     L.render_to(sc, os.path.join(out, 'moon.exr'), spp['moon'], True)
-    # 2: what the lamps light, and the openings' lamplight on their sills, their reveals and the street
-    moon_light.energy = 0.0
-    world_bg.inputs['Strength'].default_value = 0.0
-    lamps.set(True)
-    set_spill(True)
-    L.render_to(sc, os.path.join(out, 'glow.exr'), spp['glow'], True)
-    # 3: the lamps and the lit openings themselves, as the eye sees them
-    lamps.set(False)
-    set_spill(False)
-    L.set_switches(1.0, 1.0)
     mb = c.max_bounces
-    c.max_bounces = 0
-    L.render_to(sc, os.path.join(out, 'emit.exr'), spp['emit'], False)
-    c.max_bounces = mb
+    town = bool(lamps.items) or bool(SPILL)              # (a land without a lamp or a window has nothing to show in the next two)
+    if town:
+        # 2: what the lamps light, and the openings' lamplight on their sills, their reveals and the street
+        moon_light.energy = 0.0
+        world_bg.inputs['Strength'].default_value = 0.0
+        lamps.set(True)
+        set_spill(True)
+        L.render_to(sc, os.path.join(out, 'glow.exr'), spp['glow'], True)
+        # 3: the lamps and the lit openings themselves, as the eye sees them
+        lamps.set(False)
+        set_spill(False)
+        L.set_switches(1.0, 1.0)
+        c.max_bounces = 0
+        L.render_to(sc, os.path.join(out, 'emit.exr'), spp['emit'], False)
+        c.max_bounces = mb
     # 4: how far
     L.set_switches(0.0, 0.0)
     vl.material_override = L.depth_material()
@@ -1246,8 +1249,8 @@ def render_all(sc, out, moon_light, world_bg, world_strength, lamps, spp=None):
             q.outputs[0].default_value = 0.0
         wa = L.read_exr(os.path.join(out, 'water.exr'))
     mo = L.read_exr(os.path.join(out, 'moon.exr'))
-    gl = L.read_exr(os.path.join(out, 'glow.exr'))
-    em = L.read_exr(os.path.join(out, 'emit.exr'))
+    gl = L.read_exr(os.path.join(out, 'glow.exr')) if town else np.zeros_like(mo)
+    em = L.read_exr(os.path.join(out, 'emit.exr')) if town else np.zeros_like(mo)
     de = L.read_exr(os.path.join(out, 'depth.exr'))
     lum = lambda a: 0.2126 * a[..., 0] + 0.7152 * a[..., 1] + 0.0722 * a[..., 2]
     A = np.clip(mo[..., 3], 0.0, 1.0)

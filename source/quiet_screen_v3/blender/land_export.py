@@ -1,7 +1,7 @@
 """The landscape as the Quiet Screen carries it: from a render's channels (the whole band), four pictures and a note.
 
 python land_export.py OUT_DIR/channels.npz DEST_PREFIX [az=40] [el_top=14] [km=0.03] [kg=4] [ke=1.25] [dome=1] [expo=1]
-                      [haze_km=...] [q=86] [preview=elven|starlit] (and land_look.py's colour options: wb, mwb, sat)
+                      [haze_km=...] [q=86] [land_top=...] [preview=elven|starlit] (and land_look.py's colour options: wb, mwb, sat)
 
   DEST_PREFIX_land.jpg    the land in the moon's light, through the film's curve (no sky, no haze, no lamps), at the
                           render's own size, from the highest land down to the band's foot (the rows the land is in)
@@ -68,6 +68,9 @@ row = lambda el: int(round((21.75 - el) / 22.5 * H))
 cover = A[:, c0:c1] > 0.004
 rows = np.nonzero(cover.any(1))[0]
 r_land = max(0, int(rows[0]) - 6) if len(rows) else max(0, row(el_top))
+if 'land_top' in opts:
+    # a top of the band's own choosing (degrees), so that the night's pictures and the day's keep the same rows whichever is made first
+    r_land = min(r_land, max(0, row(float(opts['land_top']))))
 if DAY and os.path.exists(dest + '.json') and json.load(open(dest + '.json'))['size'][0] == c1 - c0:
     # by day, the very rows the night's pictures keep, so that the day's land lies exactly on the night's mask
     r_land = H - int(json.load(open(dest + '.json'))['size'][1])

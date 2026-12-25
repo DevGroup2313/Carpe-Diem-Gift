@@ -37,7 +37,8 @@ from elven_kit import At
 LR.TEX.update(roof_slates_02=3.0, mossy_rock=3.0, forest_ground_04=3.2)
 LR.install()
 # by day: a low gold sun from the right and a little behind the eye, raking over the ledges
-LR.SUN_EL, LR.SUN_COL, LR.SUN_AZ = 15.0, (1.0, 0.75, 0.47), 131.0
+LR.SUN_EL, LR.SUN_COL, LR.SUN_AZ = 15.0, (1.0, 0.75, 0.47), 139.0
+LR.CLEAR = 56            # sheets of mist before sheets of water: too few, and the picture goes black in blocks behind them
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'out_elven'
 MODE = sys.argv[2] if len(sys.argv) > 2 else 'final'
@@ -118,7 +119,7 @@ def land_h(X, Y, pads=True):
     wz = np.maximum(wall_z(az) - 7.0 + 5.0 * n2, 0.0) * S(WALL_R - 6.0, WALL_R + 8.0, r) * S(0.0, 14.0, ax - gorge_half(Y))
     h = np.maximum(h, wz)
     # up the gorge: its floor, its sides
-    fl = -2.0 + 4.0 * S(420.0, 690.0, Y) + 42.0 * S(700.0, 1500.0, Y)
+    fl = -3.0 + 5.0 * S(640.0, 730.0, Y) + 40.0 * S(730.0, 1500.0, Y)
     gs = S(0.0, 46.0, ax - gorge_half(Y))
     rise = 34.0 * S(30.0, 230.0, ax - gorge_half(Y)) + 60.0 * S(200.0, 620.0, ax - gorge_half(Y))
     h = np.maximum(h, fl + (gs * 26.0 + rise) * S(470.0, 640.0, Y))
@@ -205,7 +206,7 @@ def pane_mat(name='glass', E0=1.0):
     geo = N.n('ShaderNodeNewGeometry')
     b = N.n('ShaderNodeBsdfPrincipled')
     b.inputs['Base Color'].default_value = (0.018, 0.017, 0.016, 1.0)
-    b.inputs['Roughness'].default_value = 0.12
+    b.inputs['Roughness'].default_value = 0.34 if DAY else 0.14
     # old glass is never flat: each pane throws the sky a little its own way
     wob = N.n('ShaderNodeTexNoise', geo.outputs['Position'], None, 1.6, 3.0, 0.5).outputs['Factor']
     bn = N.n('ShaderNodeBump')
@@ -233,8 +234,39 @@ M_LAND = LR.ground('valley', (0.12, 0.10, 0.065), soil=('forest_ground_04',), ro
                    rock_var=(30.0, 0.30, 0.45))
 M_HILL = LR.ground('hills', (0.060, 0.070, 0.035), soil=('forest_ground_04',), rock=('rock_face',), rock_col=(0.20, 0.19, 0.17), grass=('aerial_grass_rock',),
                    grass_col=(0.055, 0.075, 0.030), grass_share=0.8, slope=(0.45, 0.70), rock_scale=16.0, macro=0.30, relief=(12.0, 0.6))
-M_PEAK = LR.ground('peak', (0.16, 0.15, 0.14), rock_col=(0.17, 0.165, 0.165), slope=(0.60, 0.86), rock_scale=22.0, macro=0.2, relief=(24.0, 0.9), snow_from=130.0,
-                   snow_col=(0.86, 0.88, 0.93), snow_slope=(0.75, 1.30))
+
+
+def peak_mat():
+    """a far mountain: rock in broad and fine tones, darker runs down its faces, snow where it can lie. No photo scan: on a far face a
+    scan's repeat shows as a net"""
+    m = L.new_mat('peak')
+    N = L.Nodes(m)
+    geo = N.n('ShaderNodeNewGeometry')
+    pos = geo.outputs['Position']
+    z = N.n('ShaderNodeSeparateXYZ', pos).outputs['Z']
+    up = N.n('ShaderNodeSeparateXYZ', geo.outputs['Normal']).outputs['Z']
+    n1 = N.n('ShaderNodeTexNoise', pos, None, 1.0 / 85.0, 9.0, 0.66).outputs['Factor']
+    sv = N.vmath('MULTIPLY', pos, (1.0 / 13.0, 1.0 / 13.0, 1.0 / 130.0))
+    n2 = N.n('ShaderNodeTexNoise', sv, None, 1.0, 6.0, 0.62).outputs['Factor']
+    rock = LR.cmix(N, LR.smoothstep(N, n1, 0.34, 0.68), (0.070, 0.068, 0.072), (0.235, 0.222, 0.214))
+    rock = LR.cscale(N, rock, N.math('ADD', 0.55, N.math('MULTIPLY', n2, 0.95)))
+    n3 = N.n('ShaderNodeTexNoise', pos, None, 1.0 / 42.0, 8.0, 0.64).outputs['Factor']
+    lie = LR.smoothstep(N, N.math('ADD', up, N.math('MULTIPLY', N.math('SUBTRACT', n3, 0.5), 0.62)), 0.50, 0.66)
+    high = LR.smoothstep(N, N.math('ADD', z, N.math('MULTIPLY', N.math('SUBTRACT', n1, 0.5), 260.0)), 95.0, 250.0)
+    col = LR.cmix(N, N.math('MULTIPLY', lie, high), rock, (0.86, 0.88, 0.93))
+    b = N.n('ShaderNodeBsdfPrincipled')
+    N.link(col, b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = 0.9
+    bn = N.n('ShaderNodeBump')
+    bn.inputs['Strength'].default_value = 1.0
+    bn.inputs['Distance'].default_value = 9.0
+    N.link(N.math('ADD', n3, N.math('MULTIPLY', n2, 0.35)), bn.inputs['Height'])
+    N.link(bn.outputs['Normal'], b.inputs['Normal'])
+    N.link(b.outputs[0], N.out.inputs['Surface'])
+    return m
+
+
+M_PEAK = peak_mat()
 
 
 class Rocks:
@@ -318,7 +350,7 @@ B2 = LR.Builder(5, LR.STONE, E.STONES[0])        # the bridges
 LA = L.Lamps()
 # each lamp's light in watts, its bulb's radius (m) and brightness to the eye
 LAMP = dict(porch=(130.0, 0.10, 14.0), small=(40.0, 0.12, 30.0), belfry=(300.0, 0.26, 30.0), rotunda=(320.0, 0.24, 30.0), lantern=(70.0, 0.15, 38.0),
-            path=(60.0, 0.14, 34.0), tree=(24.0, 0.13, 40.0), room=(500.0, 0.0, 0.0), under=(420.0, 0.0, 0.0), string=(16.0, 0.09, 34.0))
+            path=(60.0, 0.14, 34.0), tree=(24.0, 0.13, 40.0), room=(500.0, 0.0, 0.0), under=(330.0, 0.0, 0.0), string=(16.0, 0.09, 34.0))
 
 
 def lamp(x, y, z, kind, colour):
@@ -397,9 +429,9 @@ a = E.tower(H, At(-64.5, 322.0, zz, 0.0), 1.9, 13.5, 8.0, belfry=3.6)
 top('little tower', -64.5, 322.0, zz + a)
 a, z = place_hall(-55.0, 336.0, 8.0, 13.0, 6.6, 7.4, turn=-14.0, z=27.5, low=3.4, front='plain')
 top('gorge hall', -55.0, 336.0, z + a)
-# soft light behind the falling water, under the arches
-for (gx, gy) in G1[1:-1:2]:
-    lamp(gx + 1.0, gy + 2.6, 9.0, 'under', (1.0, 0.76, 0.48))
+UNDER = [(gx + 1.0, gy + 2.6, 9.0) for (gx, gy) in G1[1:-1:2]]        # soft light behind the falling water, under the arches (set below, once the rocks stand)
+for _ in UNDER:
+    rnd.random()
 # higher up the slope: a second gallery on a curve, halls beside it
 G3 = [(-101.0 + 0.0, 340.0), (-96.6, 337.6), (-92.0, 335.8), (-87.2, 334.8), (-82.4, 334.6), (-77.6, 335.2), (-73.0, 336.6)]
 Z3 = 43.0
@@ -427,8 +459,9 @@ E.gallery(H, G2, ZR, lambda x, y: 5.0, h=4.7, depth=4.6, r=0.20, low_h=0.72)
 for (gx, gy) in G2[::2]:
     PADS.append((gx + 1.0, gy + 10.5, 7.0, ZR + 5.0))
     KEEP.append((gx, gy + 4.0, 7.5))
-for (gx, gy) in G2[1:-1:2]:
-    lamp(gx + 0.6, gy + 2.6, 7.0, 'under', (1.0, 0.76, 0.48))
+UNDER += [(gx + 0.6, gy + 2.6, 7.0) for (gx, gy) in G2[1:-1:2]]
+for _ in G2[1:-1:2]:
+    rnd.random()
 zz = put(48.0, 309.0, 5.5, 19.5)
 a = E.rotunda(H, At(48.0, 309.0, zz, 0.2), 4.0, 6.0, dome='shell')
 top('copper pavilion', 48.0, 309.0, zz + a)
@@ -569,11 +602,13 @@ def along(E_, x):
 
 TALL = dict(mount=10.4, face1=4.9, face2=4.7, round2=7.0, round1=4.8, sea=9.0, sea4=10.0)
 WIDE = dict(mount=10.2, face1=7.2, face2=4.9, round2=20.2, round1=8.3, sea=40.9, sea4=86.7)
+FACE = dict(mount=-0.18, face1=2.24, face2=1.48, round2=0.30, round1=0.25, sea=-1.07, sea4=-3.0)       # how deep in its box each scan's face lies, on the whole (measured)
 
 
 def crag(x, y, yaw, key, z0, z1, wide=1.0, deep=0.85, lean=0.0):
     """a scanned rock from z0 to z1, kept near its own proportions"""
     s_ = (z1 - z0) / TALL[key]
+    x, y = x + math.sin(yaw) * FACE[key] * s_ * deep, y - math.cos(yaw) * FACE[key] * s_ * deep          # (its face, not its box, at x, y)
     ob = RK.place(key, x, y, z0, s_ * wide, s_ * deep, s_, flip=rr_.random() < 0.5)
     ob.rotation_euler = (lean, 0.0, yaw)
     return ob
@@ -593,6 +628,8 @@ for (E_, x0, x1) in ((EDGE_L, -40.0, -262.0), (EDGE_R, 37.0, 262.0)):
         gal = (-121.0 < x < -66.0) or (56.0 < x < 92.0)
         hb = base_h(x)
         key = rr_.choices(('mount', 'face2', 'face1', 'round2', 'sea'), (0.46, 0.22, 0.16, 0.11, 0.05))[0]
+        if gal and key not in ('mount', 'round2'):          # (nothing that reaches out through a gallery's arches)
+            key = 'mount'
         up = rr_.uniform(-3.0, 0.5) if gal else rr_.uniform(-3.5, 3.0)
         hz = max(hb + up, 9.0)
         off = 4.5 if gal else rr_.uniform(0.0, 2.6)
@@ -651,6 +688,15 @@ for sg in (-1.0, 1.0):
         crag(x, y, -sg * math.radians(rr_.uniform(40.0, 66.0)), 'mount', -3.0, float(zt), rr_.uniform(0.9, 1.2), 0.7)
         nr_ += 1
         y += rr_.uniform(20.0, 32.0)
+# and along the foot of those sides, where the ledges drop to the river: crag after crag, going back into the haze
+for sg in (-1.0, 1.0):
+    y = 338.0
+    while y < 690.0:
+        x = (32.5 if sg > 0 else -37.0) + sg * rr_.uniform(-1.0, 2.5)
+        zt = (16.0 if sg > 0 else 21.0) + rr_.uniform(-6.0, 4.5) + 0.012 * (y - 338.0)
+        crag(x, y, -sg * math.radians(rr_.uniform(28.0, 70.0)), rr_.choice(('mount', 'mount', 'face2', 'face1')), -3.0, zt, rr_.uniform(0.9, 1.5), 0.75)
+        nr_ += 1
+        y += rr_.uniform(10.0, 17.0) * (1.0 + 0.9 * S(420.0, 640.0, y))
 for (az, r, sx, sz, z0) in ((-4.9, 716.0, 6.0, 6.4, 4.0), (5.6, 722.0, 6.0, 6.8, 4.0), (0.5, 742.0, 5.4, 5.6, 6.0), (-2.6, 736.0, 4.6, 5.3, 6.0), (3.2, 738.0, 4.6, 5.1, 6.0)):
     t = math.radians(az)
     RK.place('mount', r * math.sin(t), r * math.cos(t), z0, sx, 5.0, sz, turn=rr_.uniform(-0.14, 0.14), flip=rr_.random() < 0.5)
@@ -662,6 +708,56 @@ for (az, r, k_) in ISLES:
         a_, d_ = rr_.uniform(0, 6.28), rr_.uniform(0.0, 5.5) * k_
         q = rr_.uniform(1.6, 4.4) * k_ * (1.0 if j else 1.5)
         RK.place('boulder', r * math.sin(t) + d_ * math.cos(a_), r * math.cos(t) + 0.6 * d_ * math.sin(a_), -0.36 * q, q * 1.5, q * 1.3, q * 0.85, turn=rr_.uniform(0, 6.28))
+# a third tier before the walls where they stood bare: rougher, smaller rocks, each at its own turn
+for (a0, a1, e0, e1) in ((-24.5, -13.0, 5.5, 10.0), (13.0, 25.5, 5.5, 10.5)):
+    az = a0
+    while az < a1:
+        t, r_ = math.radians(az), WALL_R - rr_.uniform(13.0, 22.0)
+        z0 = L.CAM_H + r_ * math.tan(math.radians(rr_.uniform(e0 - 1.5, e0 + 1.0)))
+        zt = L.CAM_H + r_ * math.tan(math.radians(min(rr_.uniform(e0 + 2.4, e1), float(np.interp(az, TOP[:, 0], TOP[:, 1])) - 0.8)))
+        if zt - z0 > 9.0:
+            crag(r_ * math.sin(t), r_ * math.cos(t), -t + rr_.uniform(-0.6, 0.6), rr_.choice(('mount', 'mount', 'face2', 'face1')), z0, zt, rr_.uniform(0.8, 1.3), 0.7)
+            nr_ += 1
+        az += rr_.uniform(1.1, 2.1)
+# wherever the eye still meets a bare steep face of the land itself, a scanned rock is set into it, turned as the face is; three rounds
+for rd in range(3):
+    bpy.context.view_layer.update()
+    dg_ = bpy.context.evaluated_depsgraph_get()
+    spots = []
+    for el in np.arange(0.4, 14.6, 0.5):
+        for az in np.arange(-41.0, 41.1, 0.5):
+            a_, e_ = math.radians(az + rr_.uniform(-0.2, 0.2)), math.radians(el + rr_.uniform(-0.2, 0.2))
+            ok, p, nr, _, ob, _ = sc.ray_cast(dg_, (0.0, 0.0, L.CAM_H), (math.sin(a_) * math.cos(e_), math.cos(a_) * math.cos(e_), math.sin(e_)))
+            if ok and ob.name == 'ledges' and nr[2] < 0.55 and math.hypot(p[0], p[1]) < 480.0:
+                spots.append((math.degrees(a_), math.degrees(e_), tuple(p), tuple(nr)))
+    rr_.shuffle(spots)
+    new = []
+    for (az, el, p, nr) in spots:
+        r_ = math.hypot(p[0], p[1])
+        hz = rr_.uniform(8.0, 17.0) * (1.0 - 0.22 * rd) * min(r_ / 300.0, 1.35)
+        g = math.degrees(hz / r_)
+        if any(abs(az - a) < 0.50 * (g + q) and abs(el - e) < 0.46 * (g + q) for (a, e, q) in new):
+            continue
+        z0, z1 = p[2] - 0.52 * hz, p[2] + 0.48 * hz
+        # under a building it stops below the floor; it never stands before one
+        for (a, b, c, d) in PADS:
+            if math.hypot(p[0] - a, p[1] - b) < c + 0.55 * hz:
+                z1 = min(z1, d - 0.8)
+        gal = p[1] - float(edge(p[0])) < 12.0 and (-124.0 < p[0] < -63.0 or 53.0 < p[0] < 95.0)
+        if gal:                                             # (behind a gallery's arches: low, flat, and well back)
+            z1 = min(z1, 15.5 if p[0] < 0 else 11.5)
+        if z1 - z0 < 3.5:
+            continue
+        ln = math.hypot(nr[0], nr[1])
+        if ln < 0.2 or nr[1] > 0.25:
+            continue
+        ux, uy = nr[0] / ln, nr[1] / ln
+        key = 'mount' if gal else rr_.choices(('mount', 'face2', 'face1', 'round1'), (0.34, 0.26, 0.26, 0.14))[0]
+        out_ = -0.02 * hz if gal else 0.06 * hz             # (a little before the face it covers)
+        crag(p[0] + ux * out_, p[1] + uy * out_, math.atan2(ux, -uy) + rr_.uniform(-0.45, 0.45), key, z0, z1, rr_.uniform(0.9, 1.45), 0.62, lean=-0.7 * math.asin(max(-1.0, min(1.0, nr[2]))))
+        new.append((az, el, g))
+        nr_ += 1
+    print('  bare faces', len(spots), 'rocks set', len(new), flush=True)
 print('  rocks', nr_, flush=True)
 
 # ---------- the water that falls ----------
@@ -682,7 +778,7 @@ def fall_mat():
     t1, t2, t3 = threads(0.34, 9.0, 0.0), threads(0.11, 4.0, 5.0), threads(1.3, 16.0, 9.0, 2.0)
     s = N.math('ADD', N.math('ADD', N.math('MULTIPLY', t1, 0.50), N.math('MULTIPLY', t2, 0.28)), N.math('MULTIPLY', t3, 0.42))
     thin = N.math('MULTIPLY', N.math('POWER', e, 2.0), 0.30)
-    a = LR.smoothstep(N, N.math('SUBTRACT', s, thin), 0.46, 0.72)
+    a = LR.smoothstep(N, N.math('SUBTRACT', s, thin), 0.47, 0.78)
     a = N.math('MULTIPLY', a, N.math('SUBTRACT', 1.0, N.math('POWER', e, 5.0)))
     a = N.math('MULTIPLY', a, d)
     dif = N.n('ShaderNodeBsdfDiffuse')
@@ -735,7 +831,8 @@ def sheet(path, w0, w1, layers=4, dens=1.0):
         o = len(FW['v'])
         for i in range(n):
             t = seg[i] / max(seg[-1], 1e-6)
-            w = (w0 + (w1 - w0) * t ** 0.75) * (1.0 + 0.10 * math.sin(seg[i] * 0.31 + ph)) * (0.72 + 0.16 * ly)
+            lip_ = min(1.0, seg[i] / (0.9 * w0 + 1.2))
+            w = (w0 + (w1 - w0) * t ** 0.75) * (1.0 + 0.10 * math.sin(seg[i] * 0.31 + ph)) * (0.72 + 0.16 * ly) * (0.58 + 0.42 * lip_ ** 0.6)
             sway = 0.10 * w * math.sin(seg[i] * 0.17 + ph * 1.7) * t
             for j in range(nu):
                 q = 2.0 * j / (nu - 1) - 1.0
@@ -746,7 +843,8 @@ def sheet(path, w0, w1, layers=4, dens=1.0):
                 FW['fv'].append(seg[i])
                 FW['fe'].append(abs(q))
                 FW['fk'].append(k)
-                FW['fd'].append(dens * (0.95 - 0.12 * ly) * min(1.0, 0.35 + seg[i] / 0.8) * (1.0 - 0.35 * t))
+                late = 0.5 * w0 * (0.5 + 0.5 * math.sin(j * 1.9 + ph * 3.0 + ly)) * 0.45          # (some threads leave the lip lower than others)
+                FW['fd'].append(dens * (0.95 - 0.12 * ly) * min(1.0, max(0.0, (seg[i] - late) / (0.6 + 0.25 * w0))) * (1.0 - 0.35 * t))
         for i in range(n - 1):
             for j in range(nu - 1):
                 a = o + i * nu + j
@@ -762,6 +860,41 @@ def seen(az, el):
     a_, e_ = math.radians(az), math.radians(el)
     ok, p, nr, _, ob, _ = sc.ray_cast(DG, (0.0, 0.0, L.CAM_H), (math.sin(a_) * math.cos(e_), math.cos(a_) * math.cos(e_), math.sin(e_)))
     return (math.hypot(p[0], p[1]), p[2], nr[2]) if ok else None
+
+
+def open_spot(x, y, z):
+    """near (x, y, z), the place farthest from any rock and from the falling water (up to three metres and a half): a lamp set against either
+    burns a white spot on it"""
+    best = (-1.0, x, y, z)
+    fw = np.array(FW['v'], dtype=float).reshape(-1, 3)
+    fw = fw[(abs(fw[:, 0] - x) < 9.0) & (abs(fw[:, 1] - y) < 9.0)]
+    dirs = [(math.cos(a) * math.cos(b), math.sin(a) * math.cos(b), math.sin(b)) for b in (-1.2, -0.5, 0.0, 0.5, 1.2) for a in np.arange(0.0, 6.28, 0.785)]
+    for dy in (0.0, -0.8, -1.6, -2.4, 0.8, 1.8, 2.8, 3.8):
+        for dx in (0.0, 0.9, -0.9, 1.7, -1.7):
+            for dz in (0.0, 1.8, -1.8, 3.4):
+                near = 3.5
+                if len(fw):
+                    near = min(near, float(np.sqrt(((fw - (x + dx, y + dy, z + dz)) ** 2).sum(1).min())))
+                    if near < best[0]:
+                        continue
+                for d in dirs:
+                    ok, p, *_ = sc.ray_cast(DG, (x + dx, y + dy, z + dz), d, distance=near)
+                    if ok:
+                        near = min(near, math.dist(p, (x + dx, y + dy, z + dz)))
+                        if near < best[0]:
+                            break
+                if near > best[0] + 0.15:
+                    best = (near, x + dx, y + dy, z + dz)
+    return best
+
+
+if os.environ.get('PROBE'):
+    # what the eye meets at PROBE="az,el;az,el;...": how far, how high, which object
+    for q in os.environ['PROBE'].split(';'):
+        a_, e_ = (math.radians(float(v)) for v in q.split(','))
+        ok, p, nr, _, ob, _ = sc.ray_cast(DG, (0.0, 0.0, L.CAM_H), (math.sin(a_) * math.cos(e_), math.cos(a_) * math.cos(e_), math.sin(e_)))
+        print('PROBE', q, ob.name if ok else None, [round(v, 1) for v in p], 'r %.0f' % math.hypot(p[0], p[1]), 'up %.2f' % nr[2], flush=True)
+    sys.exit(0)
 
 
 def lip(az, near=0.0, top_el=16.0, far=1e9):
@@ -848,6 +981,10 @@ for (az, w, dn) in ((-0.9, 13.0, 1.15), (-2.2, 5.0, 1.0), (0.5, 6.0, 1.0), (1.5,
     if el:
         water(az, el - 0.12, 0.30, w, 'r', dn, near=560.0, wander=0.05, grow=0.5, mist=1.3, layers=6, seed=az)
 print('  falls', len(FALLS), flush=True)
+for (x, y, z) in UNDER:
+    n_, x, y, z = open_spot(x, y, z)
+    LA.add(x, y, z, LAMP['under'][0], (1.0, 0.76, 0.48), bulb_r=0.0, bulb_e=0.0, soft=1.1)
+    print('  a lamp under the arches at (%.1f, %.1f, %.1f), %.1f m from any rock and any water' % (x, y, z, n_), flush=True)
 fv = np.array(FW['v'])
 L.mesh_object('falls', fv, np.array(FW['f']), M_FALL, point_attrs={k: ('FLOAT', np.array(FW[k])) for k in ('fu', 'fv', 'fe', 'fk', 'fd')}, smooth_shade=True)
 json.dump(dict(falls=FALLS), open(os.path.join(OUT, 'falls.json'), 'w'))
@@ -898,22 +1035,27 @@ def puff(x, y, z, rx, rz, dens):
 
 for (x, y, z, w, h, much) in MIST:
     r = math.hypot(x, y)
-    for k in range(int(5 + 5 * much)):
+    for k in range(int(3 + 3 * much)):
         q = mr.uniform(0.6, 1.5)
         f = mr.uniform(0.5, 4.5)
         s = mr.uniform(-0.8, 0.8) * w
-        puff(x + y / r * s - x / r * f, y - x / r * s - y / r * f, z + mr.uniform(0.2, 0.24) * h * mr.random() + 0.4 * w * q * 0.5, w * q, (0.45 * w + 0.05 * h) * q, 0.20 * min(much, 1.0) * mr.uniform(0.6, 1.0))
+        puff(x + y / r * s - x / r * f, y - x / r * s - y / r * f, z + mr.uniform(0.2, 0.24) * h * mr.random() + 0.4 * w * q * 0.5, w * q, (0.45 * w + 0.05 * h) * q, 0.27 * min(much, 1.0) * mr.uniform(0.6, 1.0))
 # banks lying in the gorge and along the walls' feet
 for (az, r, z, rx, rz, d, n) in ((0.0, 640.0, 14.0, 60.0, 13.0, 0.30, 9), (0.0, 780.0, 30.0, 90.0, 20.0, 0.28, 8), (-3.0, 1150.0, 40.0, 150.0, 26.0, 0.30, 8), (3.5, 1500.0, 60.0, 200.0, 30.0, 0.30, 8),
-                                 (-21.0, 424.0, 74.0, 62.0, 7.0, 0.30, 8), (-14.0, 420.0, 60.0, 40.0, 6.0, 0.28, 6), (-26.0, 416.0, 88.0, 44.0, 5.5, 0.24, 5),
-                                 (21.0, 424.0, 72.0, 62.0, 7.0, 0.30, 8), (14.0, 420.0, 58.0, 40.0, 6.0, 0.28, 6), (26.0, 416.0, 86.0, 44.0, 5.5, 0.24, 5),
-                                 (-34.0, 246.0, 52.0, 40.0, 4.5, 0.24, 5), (34.0, 246.0, 48.0, 40.0, 4.5, 0.24, 5), (-9.5, 440.0, 34.0, 30.0, 6.0, 0.24, 5), (9.5, 440.0, 32.0, 30.0, 6.0, 0.24, 5),
+                                 (-20.5, 424.0, 62.0, 44.0, 8.0, 0.13, 4), (-15.0, 420.0, 50.0, 30.0, 6.0, 0.13, 4), (-26.0, 416.0, 74.0, 36.0, 6.5, 0.12, 3),
+                                 (20.5, 424.0, 60.0, 44.0, 8.0, 0.13, 4), (15.0, 420.0, 48.0, 30.0, 6.0, 0.13, 4), (26.0, 416.0, 72.0, 36.0, 6.5, 0.12, 3),
+                                 (-34.0, 246.0, 44.0, 30.0, 5.0, 0.12, 3), (34.0, 246.0, 42.0, 30.0, 5.0, 0.12, 3), (-10.5, 440.0, 30.0, 22.0, 6.0, 0.16, 4), (10.5, 440.0, 28.0, 22.0, 6.0, 0.16, 4),
                                  (0.5, 380.0, 6.0, 26.0, 4.0, 0.20, 5)):
     for k in range(n):
         t = math.radians(az + mr.uniform(-1.0, 1.0) * math.degrees(rx / r) * 0.9)
         q = mr.uniform(0.55, 1.1)
         rr = r + mr.uniform(-18.0, 18.0)
-        puff(rr * math.sin(t), rr * math.cos(t), z + mr.uniform(-0.5, 0.6) * rz, rx * q, rz * q, d * mr.uniform(0.6, 1.0))
+        zz, dn_ = z + mr.uniform(-0.5, 0.6) * rz, d * mr.uniform(0.6, 1.0)
+        if abs(az) > 8.0:                                   # (against the rock only: a bank on the sky reads as a smear)
+            e_top, half = math.degrees(math.atan2(zz + 0.8 * rz * q, rr)), math.degrees(0.8 * rx * q / rr)
+            if any(e_top > float(np.interp(math.degrees(t) + o_, TOP[:, 0], TOP[:, 1])) - 0.9 for o_ in (-half, 0.0, half)):
+                continue
+        puff(rr * math.sin(t), rr * math.cos(t), zz, rx * q, rz * q, dn_)
 M_PUFF = puff_mat()
 po = L.mesh_object('mist', np.array(PF['v']), np.array(PF['f']), M_PUFF, point_attrs={k: ('FLOAT', np.array(PF[k])) for k in ('pu', 'pv', 'pk', 'pd')})
 try:
@@ -1078,6 +1220,12 @@ cq = c_.uniform(1.5, 150.0, 15000)
 cy = edge(cx) + cq
 cz, cs = GG(cx, cy), GG.slope(cx, cy, 1.5)
 cv = ravine(cx, cy, cq)
+HIDDEN = set()          # the places the eye cannot see (rock stands before them): no lantern is hung there
+for x, y, z in zip(cx, cy, cz):
+    v = np.array((x, y, z + 4.0 - L.CAM_H))
+    ln = float(np.linalg.norm(v))
+    if sc.ray_cast(DG, (0.0, 0.0, L.CAM_H), tuple(v / ln), distance=ln - 3.0)[0]:
+        HIDDEN.add((x, y))
 for x, q, y, z, sl, rv in zip(cx, cq, cy, cz, cs, cv):
     if y < 100.0 or z < 4.0 or sl > 1.6 or math.hypot(x, y) > WALL_R - 4.0:
         continue
@@ -1164,10 +1312,10 @@ for (az, r, k_), G in zip(ISLES, ISLEZ):
 # lanterns hung in the trees of the town, on their side toward the lake
 k_l = 0
 for (x, y, z, h_t) in HUNG:
-    if tr.random() > 0.62:
-        continue
     r = math.hypot(x, y)
-    for j in range(tr.choice((1, 1, 2, 2, 3))):
+    if tr.random() > 0.50 or (x, y) in HIDDEN:
+        continue
+    for j in range(tr.choice((1, 1, 1, 2, 2))):
         a_, d_ = tr.uniform(-0.9, 0.9), tr.uniform(0.34, 0.46) * h_t
         ux, uy = -x / r, -y / r
         lamp(x + d_ * (ux * math.cos(a_) - uy * math.sin(a_)), y + d_ * (uy * math.cos(a_) + ux * math.sin(a_)), z + h_t * tr.uniform(0.30, 0.70), 'tree', tr.choice((E.GOLD, E.CANDLE, E.CANDLE, E.HONEY)))
@@ -1240,7 +1388,7 @@ if MODE == 'water':
     for q in LR.WATER:
         q.outputs[0].default_value = 1.0
     sc.cycles.max_bounces = 0
-    sc.cycles.transparent_max_bounces = 12
+    sc.cycles.transparent_max_bounces = LR.CLEAR
     L.render_to(sc, os.path.join(OUT, 'water.exr'), 16, False)
     d = dict(np.load(os.path.join(OUT, 'channels.npz')))
     d['W'] = np.clip(L.read_exr(os.path.join(OUT, 'water.exr'))[..., 0], 0.0, 1.0).astype(np.float16)
