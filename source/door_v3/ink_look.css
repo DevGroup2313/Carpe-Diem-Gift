@@ -146,6 +146,7 @@ DOOR .ikx-t{ font-family:var(--disp); font-weight:700; font-size:21px; line-heig
 DOOR .ikx-d{ font-family:var(--disp); font-weight:500; font-size:16.5px; line-height:1.3; color:var(--ikx-desc); }
 DOOR .ikx-card.primary{ background:var(--ikx-p-face) !important; border-color:var(--ikx-p-edge) !important; box-shadow:var(--ikx-p-lift) !important; }
 DOOR .ikx-card.primary::before{ border-color:var(--ikx-p-hair); }
+DOOR .ikx-card.primary{ overflow:hidden !important; }  /* Inkwell 7.55: the page's own shine on Open the desk sweeps inside the key, never beside the emblem */
 DOOR .ikx-card.primary:hover{ box-shadow:var(--ikx-p-lift-h) !important; }
 DOOR .ikx-card.primary .ikx-t{ color:var(--ikx-p-title); }
 DOOR .ikx-card.primary .ikx-d{ color:var(--ikx-p-desc); }
