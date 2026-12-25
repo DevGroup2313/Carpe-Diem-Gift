@@ -849,6 +849,10 @@ class TabulaWindowApi:
         return print_document(self.win, name, mime, data_b64)
 
 
+    def display_zoom(self, f=None):
+        """Build 1114: the size at which this window draws its page, or a new one (_display_zoom)."""
+        return _display_zoom(getattr(self, "win", None), f)
+
     def open_export(self, name, data_b64):
         """A room's own page, written to Documents/Carpe Diem/Exports and opened in the browser."""
         return open_export(None, name, data_b64)
@@ -934,6 +938,10 @@ class CarpeApi:
         """
         return print_document(getattr(self, "main_window", None), name, mime, data_b64)
 
+
+    def display_zoom(self, f=None):
+        """Build 1114: the size at which this window draws its page, or a new one (_display_zoom)."""
+        return _display_zoom(getattr(self, "main_window", None), f)
 
     def open_export(self, name, data_b64):
         """A room's own page, written to Documents/Carpe Diem/Exports and opened in the browser."""
@@ -1090,6 +1098,7 @@ class CarpeApi:
                 confirm_close=False,
                 text_select=True,
                 js_api=win_api,
+                **_room_place()
             )
             win_api.win = win
             self._wins[which] = win
@@ -2422,42 +2431,74 @@ def _window_file():
         return None
 
 
+def _screen_room(webview):
+    """Build 1114: the room a window can fill, (width, height, left, top): on a Mac what the menu bar and the Dock leave of
+    the screen; elsewhere, or where that cannot be asked, the whole screen. None if no screen is known."""
+    if sys.platform == "darwin":
+        try:
+            from AppKit import NSScreen
+            sc = NSScreen.mainScreen() or NSScreen.screens()[0]
+            f, v = sc.frame(), sc.visibleFrame()
+            w, h = int(v.size.width), int(v.size.height)
+            if w >= MIN_WIDTH and h >= MIN_HEIGHT:
+                return (w, h, int(v.origin.x - f.origin.x),
+                        int((f.origin.y + f.size.height) - (v.origin.y + v.size.height)))
+        except Exception:
+            log_note("window: the room left by the menu bar and the Dock could not be asked (%s)" % (sys.exc_info()[1],))
+    try:
+        sc = webview.screens[0]
+        return int(sc.width), int(sc.height), 0, 0
+    except Exception:
+        return None
+
+
 def _window_start(webview):
     """The main window's first size: as it was last left, cut to the screen if the screen is
-    smaller; else most of the screen it opens on (86 per cent of it, never smaller than the
-    first size of before, never larger than the screen)."""
+    smaller; else (build 1114) the whole of the screen's room. _WINDOW_SIZE also says where it
+    goes: in the middle of that room on a Mac; and, on Windows, whether it opens maximised."""
     import json
     w = h = 0
-    why = "no size kept yet: most of the screen"
+    room = _screen_room(webview)
+    grand = False
+    why = "no size kept yet: the whole screen"
     try:
         p = _window_file()
         if p and os.path.isfile(p):
             with open(p, encoding="utf-8") as fh:
                 o = json.load(fh)
             w, h = int(o.get("w", 0)), int(o.get("h", 0))
-            if w >= MIN_WIDTH and h >= MIN_HEIGHT:
-                why = "the size it was left at"
-                try:  # a size left on a larger display still fits this one
+            grand = bool(o.get("max"))
+            own = False
+            if w and not o.get("v"):   # kept by build 1113, which opened over 86 per cent of the screen by itself: not a choice
+                try:
                     sc = webview.screens[0]
-                    if w > int(sc.width) or h > int(sc.height):
-                        w, h = min(w, int(sc.width)), min(h, int(sc.height))
-                        why = "the size it was left at, cut to this screen"
+                    own = (abs(w - max(DEFAULT_WIDTH, int(sc.width * 0.86))) <= 6
+                           and abs(h - max(DEFAULT_HEIGHT, int(sc.height * 0.86))) <= 40)
                 except Exception:
-                    pass
+                    own = False
+            if w >= MIN_WIDTH and h >= MIN_HEIGHT and not own:
+                why = "the size it was left at"
+                if room and (w > room[0] or h > room[1]):   # a size left on a larger display still fits this one
+                    w, h = min(w, room[0]), min(h, room[1])
+                    why = "the size it was left at, cut to this screen"
             else:
                 w = h = 0
     except Exception:
         w = h = 0
         log_note("window: the size it was left at could not be read (%s)" % (sys.exc_info()[1],))
     if not w:
-        try:
-            sc = webview.screens[0]
-            w = min(int(sc.width), max(DEFAULT_WIDTH, int(sc.width * 0.86)))
-            h = min(int(sc.height), max(DEFAULT_HEIGHT, int(sc.height * 0.86)))
-        except Exception:
+        if room and sys.platform.startswith("win"):   # maximised, over a size to come back to when it is not
+            w, h, grand = min(room[0], max(DEFAULT_WIDTH, int(room[0] * 0.86))), min(room[1], max(DEFAULT_HEIGHT, int(room[1] * 0.86))), True
+        elif room:
+            w, h = room[0], room[1]
+        else:
             w, h, why = DEFAULT_WIDTH, DEFAULT_HEIGHT, "no screen to measure: the first size of before"
-    _WINDOW_SIZE.update(w=w, h=h, start=(w, h))
-    log_note("window: opens at %dx%d (%s)" % (w, h, why))
+    at = None
+    if room and sys.platform == "darwin":
+        at = (room[2] + max(0, (room[0] - w) // 2), room[3] + max(0, (room[1] - h) // 2))
+    grand = grand and sys.platform.startswith("win")
+    _WINDOW_SIZE.update(w=w, h=h, start=(w, h), at=at, max=grand)
+    log_note("window: opens at %dx%d%s (%s)" % (w, h, ", maximised" if grand else "", why))
     return w, h
 
 
@@ -2471,11 +2512,11 @@ def _window_keep(window, start=None):
     scaling), so a size kept at one start is the size of the next. A window put away in the
     Dock or the taskbar is never kept, and a change made just before closing is kept as it closes."""
     import json, threading, time
-    st = {"t": None, "dw": 0, "dh": 0, "last": None, "lock": threading.Lock()}
+    st = {"t": None, "dw": 0, "dh": 0, "last": None, "lock": threading.Lock(), "max": bool(_WINDOW_SIZE.get("max"))}
 
     def measure():
         try:
-            if not start or not window.events.shown.wait(20):
+            if not start or not window.events.shown.wait(20) or st["max"]:
                 return
             time.sleep(0.6)
             dw, dh = int(window.width) - int(start[0]), int(window.height) - int(start[1])
@@ -2493,17 +2534,27 @@ def _window_keep(window, start=None):
             os.makedirs(os.path.dirname(p), exist_ok=True)
             tmp = p + ".tmp"
             with open(tmp, "w", encoding="utf-8") as fh:
-                json.dump({"w": w, "h": h}, fh)
+                json.dump(dict({"w": w, "h": h, "v": 1114}, **({"max": True} if st["max"] else {})), fh)
             os.replace(tmp, p)
-            _WINDOW_SIZE.update(w=w, h=h)
+            _WINDOW_SIZE.update(w=w, h=h, max=st["max"])
         except Exception:
             log_note("window: its size could not be kept in %r (%s)" % (p, sys.exc_info()[1]))
 
     def save():
+        if st["max"]:   # Windows, maximised: the size to come back to is kept, and that it was maximised
+            write(_WINDOW_SIZE.get("w", 0) + st["dw"], _WINDOW_SIZE.get("h", 0) + st["dh"])
+            return
         try:
             write(window.width, window.height)
         except Exception:
             pass
+
+    def grand(on):
+        def told(*_a, **_k):
+            if sys.platform.startswith("win"):
+                st["max"] = on
+                on_resized()
+        return told
 
     def on_resized(*a, **_k):
         try:
@@ -2525,7 +2576,9 @@ def _window_keep(window, start=None):
             pending = st["t"] is not None and st["t"].is_alive()
             if st["t"]:
                 st["t"].cancel()
-        if pending and st["last"]:
+        if pending and st["max"]:
+            save()
+        elif pending and st["last"]:
             try:
                 write(*st["last"])
             except Exception:
@@ -2535,9 +2588,67 @@ def _window_keep(window, start=None):
     except Exception:
         log_note("window: this web view reports no resizing; its size is not remembered")
     try:
+        window.events.maximized += grand(True)
+        window.events.restored += grand(False)
+    except Exception:
+        pass
+    try:
         window.events.closing += on_closing
     except Exception:
         pass
+
+
+def _display_zoom(win, f=None):
+    """Build 1114: the size at which a window draws its page (WKWebView's pageZoom), so Carpe Diem fills a large screen as it
+    fills a small one: the page is laid out for a narrower window and drawn larger (Ingenium's recipe, app_zoom_775.py). With no
+    size, the size it has now. Only the window that asks changes. On Windows and elsewhere: {"ok": False}."""
+    if sys.platform != "darwin":
+        return {"ok": False, "why": "This app zooms with the keyboard here: Control and plus, Control and minus."}
+    try:
+        from webview.platforms.cocoa import BrowserView
+        from PyObjCTools import AppHelper
+        view = getattr(BrowserView.instances.get(getattr(win, "uid", None)), "webview", None)
+    except Exception as e:
+        return {"ok": False, "why": "The window cannot zoom here (%s)." % e}
+    if view is None:
+        return {"ok": False, "why": "No window yet."}
+
+    def ask():
+        if f is not None:
+            view.setPageZoom_(max(0.8, min(2.0, float(f))))
+        return float(view.pageZoom())
+    import threading
+    try:
+        from Foundation import NSThread
+        if NSThread.isMainThread():
+            return {"ok": True, "zoom": ask()}
+    except Exception as e:
+        return {"ok": False, "why": "This version of macOS cannot zoom the window (%s)." % e}
+    box, done = {}, threading.Event()
+
+    def run():   # WebKit is asked on the app's main thread; the page's request comes in on another, and waits here
+        try:
+            box["zoom"] = ask()
+        except Exception as e:
+            box["why"] = str(e)
+        finally:
+            done.set()
+    AppHelper.callAfter(run)
+    if not done.wait(3.0) or "zoom" not in box:
+        return {"ok": False, "why": "This version of macOS cannot zoom the window (%s)." % box.get("why", "no answer")}
+    return {"ok": True, "zoom": box["zoom"]}
+
+
+def _room_place():
+    """Build 1114: where a room's own window goes on a Mac: in the middle of what the menu bar and the Dock leave of the
+    screen. Elsewhere it is not said, as before."""
+    if sys.platform != "darwin":
+        return {}
+    import webview
+    room, (w, h) = _screen_room(webview), _room_size()
+    if not room or w > room[0] or h > room[1]:
+        return {}
+    return {"x": room[2] + (room[0] - w) // 2, "y": room[3] + (room[1] - h) // 2}
 
 
 def _room_size():
@@ -2553,6 +2664,11 @@ def _make_window(webview, api, app_html):
     """The main window, in one place so its creation can be guarded."""
     _guard_local_server()
     w, h = _window_start(webview)
+    more = {}                      # Build 1114: where it goes on the screen, and whether it opens maximised
+    if _WINDOW_SIZE.get("at"):
+        more["x"], more["y"] = _WINDOW_SIZE["at"]
+    if _WINDOW_SIZE.get("max"):
+        more["maximized"] = True
     window = webview.create_window(
         WINDOW_TITLE,
         url=app_html,
@@ -2563,6 +2679,7 @@ def _make_window(webview, api, app_html):
         confirm_close=False,
         text_select=True,
         js_api=api,
+        **more
     )
     _window_keep(window, (w, h))
     return window
@@ -2604,6 +2721,10 @@ class CarpeApiSingle:
         """
         return print_document(getattr(self, "main_window", None), name, mime, data_b64)
 
+
+    def display_zoom(self, f=None):
+        """Build 1114: the size at which this window draws its page, or a new one (_display_zoom)."""
+        return _display_zoom(getattr(self, "main_window", None), f)
 
     def open_export(self, name, data_b64):
         """A room's own page, written to Documents/Carpe Diem/Exports and opened in the browser."""

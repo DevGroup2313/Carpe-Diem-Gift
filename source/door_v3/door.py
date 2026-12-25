@@ -10,6 +10,7 @@ stills everything.
 
 The parts, all in this folder:
   door_base.css, cd_look.css, forge_look.css, door_full.js   the door of Carpe Diem and the Forge (one page code, two looks)
+  door_fit.py                                                the door of Carpe Diem and the Forge grows with the screen
   ink_look.css, ink_full.js                                  Inkwell's door
   plates.json (mk_plates.py)                                 the three engraved plates, drawn in SVG
   pack.json (blend/pack.py)                                  the pictures, rendered in Blender (blend/*_scene.py), as WebP
@@ -18,9 +19,10 @@ The parts, all in this folder:
 Used by the passes that build the doors in (Carpe Diem 1114, the Forge 668, Inkwell 7.55):
   cd_blocks(app, page_text) -> (page_text with the door's edits, the blocks to put before </body>)     app: 'cd' or 'forge'
   ink_blocks() -> the blocks to put before Inkwell's </body>"""
-import base64, json, os
+import base64, json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
 MARK = 'id="cd-door-full-css"'
 INK_MARK = 'id="ink-door-full-css"'
 
@@ -92,7 +94,8 @@ def cd_blocks(app, s):
     v['forge_ar'] = str(pack['forge']['ar'])
     v['forge_sx'] = '%.2f%%' % (pack['forge']['spark'][0] * 100)
     v['forge_sy'] = '%.2f%%' % (pack['forge']['spark'][1] * 100)
-    css = _read('door_base.css') + '\n' + _read(app + '_look.css')
+    import door_fit
+    css = _read('door_base.css') + '\n' + _read(app + '_look.css') + '\n' + door_fit.fit_css(_read('door_base.css'))
     strong = '.cdx-full.cdx-full:not(#cdx-a):not(#cdx-b):not(#cdx-c)'
     css = css.replace('NIGHT', 'html body[data-theme="night"] #cd-door' + strong).replace('DOOR', 'html body #cd-door' + strong)
     css = _fill(css, v)

@@ -10,7 +10,7 @@ DOOR{
   --cdx-display:"CDX Cinzel","Cinzel","Trajan Pro",Optima,Georgia,serif;
   --cdx-text-font:"CDX Cormorant","Cormorant Garamond",Garamond,Georgia,serif;
   --cdx-ar:{{forge_ar}}; --cdx-spark-x:{{forge_sx}}; --cdx-spark-y:{{forge_sy}};
-  --cdx-stage-w:440px; --cdx-stage-w-phone:310px; --cdx-stage-w-short:360px;
+  --cdx-stage-w:440px; --cdx-stage-n:440; --cdx-stage-w-phone:310px; --cdx-stage-w-short:360px;
   --cdx-plate-size:132%; --cdx-plate-y:50%;
   --cdx-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .30 0 0 0 0 .32 0 0 0 0 .36 0 0 0 .18 -.06'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --cdx-ground:radial-gradient(30% 42% at 26% 44%, rgba(255,188,112,.30), rgba(255,188,112,0) 70%),

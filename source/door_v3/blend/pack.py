@@ -1,20 +1,25 @@
 # Trim the door renders to their object (one box for all of an app's pictures, so Day, Night and the layers line up),
 # scale to 2x their shown size, and write them as WebP with alpha, base64, into one JSON for the door's stylesheet.
-# usage: python3 -I pack.py OUT.json
+# usage: python3 -I pack.py OUT.json [app ...]   the apps named only (cd, forge, ink), the others in OUT.json left as they are;
+#        DOOR_PICS=folder of the renders, if not this one. Carpe Diem's are rendered at 1,200 pixels since 1114 (render_cd114.sh).
 import sys, os, json, base64, io
 from PIL import Image, ImageChops
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = sys.argv[1]
+ONLY = sys.argv[2:]
+PICS = os.environ.get('DOOR_PICS') or HERE
 APPS = {
     'cd': ['cd_books_day', 'cd_books_night', 'cd_glass_day_down', 'cd_glass_night_down', 'cd_glass_day_up', 'cd_glass_night_up'],
     'forge': ['forge_day', 'forge_night'],
     'ink': ['ink_day', 'ink_night'],
 }
-MAXSIDE = 780          # shown at up to ~390 CSS px
-res = {}
+MAXSIDE = 1120         # shown at up to ~420 CSS px, in a window that may be drawn larger, on a Retina screen
+res = json.load(open(OUT)) if ONLY else {}
 for app, names in APPS.items():
-    ims = {n: Image.open(os.path.join(HERE, n + '.png')).convert('RGBA') for n in names}
+    if ONLY and app not in ONLY:
+        continue
+    ims = {n: Image.open(os.path.join(PICS, n + '.png')).convert('RGBA') for n in names}
     W, H = next(iter(ims.values())).size
     # the object itself (alpha over 80: the books, the metal, the dark of the shadows), the same box for every picture
     core = None

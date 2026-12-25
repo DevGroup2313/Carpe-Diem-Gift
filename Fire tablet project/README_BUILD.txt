@@ -8,9 +8,9 @@ distributed copy carries a build marker.
 CARPE DIEM FOR THE FIRE TABLET
 ==============================
 
-Build 1113, 24 December 2026. The About panel inside the app ends with
-"Build 1113 · 528171113".
-The app's own version is 1113 too; Android usually shows it on the
+Build 1114, 25 December 2026. The About panel inside the app ends with
+"Build 1114 · 528171114".
+The app's own version is 1114 too; Android usually shows it on the
 app's information page (on a Fire tablet: Settings, then Apps &
 Notifications).
 
@@ -22,7 +22,16 @@ whenever something in it can make use of a connection. It needs no app
 store, no account and no browser.
 
 
-NEW IN BUILD 1113
+NEW IN BUILD 1114
+  Carpe Diem opens on its new introduction door, which fills the whole window: a brass hourglass on two navy books (press it and
+  it turns over), in a cream study by Day and in deep navy by Night. The app now fits the screen it is on. Past 1,440 pixels
+  every page stands in the middle of the window (it stood 80 pixels to the left) and is wider, with the side bar, the side keys
+  and the panels they open beside it. On a Mac, a large screen also draws the whole app larger: about 110 per cent on a 16-inch
+  screen and 150 per cent on a 34-inch curved one, by itself, or at the size chosen in Display, Size on this screen. The window
+  fills the screen the first time, and opens at the size it was last left at after that.
+
+
+EARLIER, IN BUILD 1113
   On a Mac and on Windows, Carpe Diem's window now opens at the size it was last left at, and the first time over most
   of the screen, so it need not be made larger at each start; a room opened in a window of its own opens at that size
   too. On a Mac with macOS 26, the shortcuts on the Desktop to Carpe Diem and to its rooms show the seal whole, with no

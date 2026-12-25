@@ -1,0 +1,37 @@
+/* Carpe Diem fits the screen it is on (1114, 25 December 2026). The owner's words: "Carpe Diem looks a little off-centre and
+   distorted on my mac's bigger 16 inch screen, please make sure that it adjust to compliment every screen size that it is on",
+   and "also adjust the display to better fit my 16 inch screen and larger mac mini curved screen display".
+   Measured on 1113: past 1440 pixels the page's left margin was that of a page 1240 wide while the page is 1080, so it stood 80
+   pixels left of the middle, and it kept 1080 pixels on every screen (1,024 of the 3,440 of a 34-inch curved screen).
+   Now, past 1440 pixels: the page stands in the middle of the window and is as wide as it can be beside its side bar, up to
+   1,400 pixels; and past the width where that is reached, the side bar, the seal, the side keys, the keys of the top bar and the
+   panels they open keep beside the page, not at the far ends of the screen. Below 1441 pixels nothing changes but the last rule.
+   The Mac's window also draws the whole page larger on a large screen (fit.js and the program's display_zoom). */
+@media (min-width: 1441px){
+  html body{
+    --cdf-page:min(1400px, calc(100vw - 400px));              /* the page's width: 200 pixels each side at least, for the side bar */
+    --cdf-side:calc((100vw - var(--cdf-page)) / 2);           /* what is left on each side of it */
+    --cdf-in:max(0px, calc(var(--cdf-side) - 230px));         /* how far the side bar comes in from the left edge */
+    --cdf-keys:max(0px, calc(var(--cdf-side) - 148px));       /* how far the side keys come in from the right edge */
+  }
+  html body.ext-open, html body.cd-in-window{ --cdf-in:0px; --cdf-keys:0px; }   /* a room open over the page, or in a window of its own, fills the window: the keys stay at its edge */
+  html body.nav-side .app{ max-width:none; width:auto; margin-left:var(--cdf-side); margin-right:var(--cdf-side); }
+  html body:not(.nav-side) .app{ max-width:var(--cdf-page); }   /* Navigation: Top. The page was centred already, and is as wide now */
+  html body.nav-side .nav-bar{ left:calc(14px + var(--cdf-in)); }
+  html body #cd-seal-float.cdb3.cdb3-float{ left:calc(14px + var(--cdf-in)) !important; }
+  html body.nav-side #cd-save-notice{ margin-left:var(--cdf-in); }
+  html body #control-cluster{ right:calc(12px + var(--cdf-keys)); }
+  html body :is(#sticky-fab, #horo-fab, #cd-theme-fab, #cd-thought-fab, #cd-quiet-fab, #reminders-fab, #cd-float-fab):not(#cdf-a){ right:calc(44px + var(--cdf-keys)) !important; }
+  html body #cd-dock-toggle:not(#cdf-a){ right:calc(16px + var(--cdf-keys)) !important; }
+  /* the panels those keys open: Status, Display, Choose the sounds, Schedae */
+  html body > .presence-menu-back > div, html body > .cluster-menu-back > div{ right:calc(12px + var(--cdf-keys)) !important; }
+  html body > .sticky-panel-back > div{ right:calc(12px + var(--cdf-keys)) !important; }
+  /* the parts with a narrower column of their own: Vesta, Ascensus */
+  html body .app #section-focus .sc-page:not(.sc-solo){ max-width:none; }
+  html body .app #ascent-root > div{ max-width:min(960px, 100%) !important; }
+}
+/* the Status panel: its longest line made it as wide as that line, 640 pixels */
+html body > .presence-menu-back > .cd-presence-menu{ max-width:min(330px, calc(100vw - 24px)); }
+/* Over the introduction door a passing reminder keeps to the foot of the window: 84 pixels up, it lay over Go to Home on a phone and over
+   the switch on a tablet. */
+html body.cdx-door-open #cd-sup-toast:not(#cdf-a){ bottom:calc(16px + env(safe-area-inset-bottom, 0px)) !important; }

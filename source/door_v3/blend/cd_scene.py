@@ -13,7 +13,7 @@ SAMPLES = int(argv[4]) if len(argv) > 4 else 96
 NIGHT = MODE == 'night'
 AZ = float(os.environ.get('CD_AZ', '-98')); EL = float(os.environ.get('CD_EL', '15'))
 LAYER = os.environ.get('CD_LAYER', 'all')
-FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fonts', 'Cinzel-600.ttf')
+FONT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fonts', 'Cinzel-600-flat.ttf')   # Cinzel, with each letter's overlapping parts joined (the overlaps rendered as holes)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scn = bpy.context.scene
@@ -95,6 +95,12 @@ L.new(wv.outputs['Fac'], bp2.inputs['Height']); L.new(bp2.outputs['Normal'], B.i
 m_gold, N, L, B = mat('gold')
 set_in(B, 'Base Color', (1.0, 0.72, 0.33, 1)); set_in(B, 'Metallic', 1.0); set_in(B, 'Roughness', 0.22)
 
+# the title's gilt (1114): flat letters of bare metal mirrored the dark room beside the books and read half black; gold leaf on
+# leather is duller, so it takes the light from every side, with a little of its own so that every letter reads by Day and by Night
+m_gilt, N, L, B = mat('gilt')
+set_in(B, 'Base Color', (1.0, 0.74, 0.36, 1)); set_in(B, 'Metallic', 0.45); set_in(B, 'Roughness', 0.46)
+set_in(B, 'Emission Color', (1.0, 0.68, 0.28, 1)); set_in(B, 'Emission Strength', 0.30)
+
 m_brass, N, L, B = mat('brass')
 set_in(B, 'Base Color', (0.98, 0.7, 0.36, 1)); set_in(B, 'Metallic', 1.0); set_in(B, 'Roughness', 0.26)
 
@@ -142,7 +148,7 @@ def book(name, W, D, H, loc, rot_z, bands=(0.2, 0.4, 0.6, 0.8), title=None):
         fnt = bpy.data.fonts.load(FONT)
         cu = bpy.data.curves.new(name + '_title', 'FONT'); cu.body = title; cu.font = fnt; cu.size = H * 0.5; cu.extrude = 0.006
         cu.align_x = 'CENTER'; cu.align_y = 'CENTER'; cu.space_character = 1.12
-        tt = link(bpy.data.objects.new(name + '_title', cu)); tt.data.materials.append(m_gold)
+        tt = link(bpy.data.objects.new(name + '_title', cu)); tt.data.materials.append(m_gilt)
         tt.location = (0, -D / 2 + 0.02 - H / 2 * 0.32 - 0.004, H / 2); tt.rotation_euler = (math.pi / 2, 0, 0)
         parts.append(tt)
         # two fine gold rules framing the title
@@ -189,7 +195,7 @@ col_prof = [(0.07, 0.0), (0.1, 0.04), (0.1, 0.1), (0.065, 0.16), (0.055, 0.5), (
             (0.1, 2.86), (0.07, 2.9)]
 for k in range(3):
     a = math.radians(90 + k * 120)
-    c = lathe('col%d' % k, [(r, z) for (r, z) in col_prof], segs=32, z0=TOP + 0.2)
+    c = lathe('col%d' % k, [(r, z * (HZ - 0.4) / 2.9) for (r, z) in col_prof], segs=32, z0=TOP + 0.2)   # 1114: they reach the upper plate (they stopped 0.3 short, and it seemed to float)
     c.location = (0.86 * math.cos(a), 0.86 * math.sin(a), 0)
     give(c, m_brass)
 # the glass: two bulbs and the neck between, thin walled

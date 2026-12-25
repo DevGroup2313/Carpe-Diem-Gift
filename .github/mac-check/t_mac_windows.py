@@ -1,7 +1,9 @@
 # CARPE DIEM  |  Copyright (c) 2026 Yannie D. Forest. All rights reserved.
 # NO LICENCE IS GRANTED. See LICENCE.txt.
-"""t_mac_windows.py PROJECT_DIR: the Mac program itself, run from its source on this Mac. Carpe Diem's window opens;
-Tabula prints a coloured document through the Mac's own printing, to a file, and the pages are read back (build 1082);
+"""t_mac_windows.py PROJECT_DIR [PICTURES_DIR]: the Mac program itself, run from its source on this Mac. Carpe Diem's window
+opens; it is measured against the room its screen leaves, its page is drawn at other sizes as the page asks (build 1114), and
+the introduction door and the eight pages are measured, and pictured, in the shapes of a 34-inch curved screen's window and of a
+16-inch one's; Tabula prints a coloured document through the Mac's own printing, to a file, and the pages are read back (build 1082);
 then rooms are asked for in windows of their own, both ways the page asks ("beside" and "own"), and after each the
 windows the Mac really shows are listed: title, visible or not, minimised or not, where on the screen, how many tabs
 share its frame, and what the room's page says of itself. Ends by itself. Nothing here is part of the app."""
@@ -19,6 +21,7 @@ sys.path.insert(0, PROJ)
 import carpe_diem_app as A  # noqa: E402
 import webview  # noqa: E402
 
+SHOTS = os.path.abspath(sys.argv[2]) if len(sys.argv) > 2 else None
 RESULT = {"ok": True, "notes": []}
 
 
@@ -121,6 +124,123 @@ def pdf_facts(path):
     return A._on_main_thread(go, 60)
 
 
+def view_of(win):
+    from webview.platforms import cocoa
+    return cocoa.BrowserView.instances[win.uid]
+
+
+def picture(win, name):
+    """What the web view shows, as a JPEG in PICTURES_DIR."""
+    if not SHOTS:
+        return
+    done = threading.Event()
+
+    def go():
+        import AppKit
+
+        def got(img, err):
+            try:
+                if img is not None:
+                    rep = AppKit.NSBitmapImageRep.imageRepWithData_(img.TIFFRepresentation())
+                    data = rep.representationUsingType_properties_(AppKit.NSBitmapImageFileTypeJPEG, {AppKit.NSImageCompressionFactor: 0.86})
+                    data.writeToFile_atomically_(os.path.join(SHOTS, name + ".jpg"), True)
+            finally:
+                done.set()
+        view_of(win).webview.takeSnapshotWithConfiguration_completionHandler_(None, got)
+        return True
+    try:
+        os.makedirs(SHOTS, exist_ok=True)
+        A._on_main_thread(go)
+        say("  picture", name, "made" if done.wait(25) else "NOT made in time")
+    except Exception as e:  # noqa: BLE001
+        say("  picture", name, "not made:", repr(e))
+
+
+DOOR_JS = ("(function(){var d=document.getElementById('cd-door');if(!d)return 'null';var m=d.querySelector('.modal'),r=m.getBoundingClientRect(),"
+           "l=d.querySelector('.cdx-left').getBoundingClientRect(),q=d.querySelector('.cdx-right').getBoundingClientRect(),s=d.querySelector('.cdx-stage').getBoundingClientRect();"
+           "return JSON.stringify({w:innerWidth,h:innerHeight,full:d.classList.contains('cdx-full'),fills:Math.abs(r.width-innerWidth)<2&&Math.abs(r.height-innerHeight)<2,"
+           "scroll:m.scrollHeight-m.clientHeight,left:Math.round(l.left),right:Math.round(q.right),stage:Math.round(s.width)});})()")
+PAGE_JS = ("(function(){var a=document.querySelector('.app').getBoundingClientRect(),W=document.documentElement.clientWidth;"
+           "return JSON.stringify([Math.round(a.left),Math.round(a.right),W,document.documentElement.scrollWidth]);})()")
+
+
+def screen_check(win):
+    """Build 1114: the window fills the room its screen leaves, the page can have itself drawn larger, and the door and the
+    pages fit the window's shape in this Mac's own web view."""
+    good = True
+
+    def miss(what):
+        nonlocal good
+        good = False
+        RESULT["notes"].append(what)
+        say("  NOT as expected:", what)
+    try:
+        def facts():
+            bv = view_of(win)
+            sc = bv.window.screen() or __import__("AppKit").NSScreen.mainScreen()
+            r = lambda q: [round(q.origin.x), round(q.origin.y), round(q.size.width), round(q.size.height)]  # noqa: E731
+            return {"window": r(bv.window.frame()), "screen": r(sc.frame()), "room": r(sc.visibleFrame()), "zoom": float(bv.webview.pageZoom())}
+        a = A._on_main_thread(facts)
+        say("SCREEN", json.dumps(a))
+        if not a or any(abs(x - y) > 2 for x, y in zip(a["window"], a["room"])):
+            miss("the window does not fill the room the screen leaves: %r" % (a,))
+        size_js = "JSON.stringify({w:innerWidth,h:innerHeight,can:cdSize.can(),zoom:cdSize.zoom(),auto:cdSize.auto(),pref:cdSize.pref()})"
+        s0 = json.loads(win.evaluate_js(size_js) or "{}")
+        say("SIZE", json.dumps(s0))
+        if not s0.get("can") or abs(s0.get("zoom", 0) - a["zoom"]) > 0.01 or abs(s0.get("auto", 0) - s0.get("zoom", 1)) > 0.01:
+            miss("the page did not find the window's zoom, or has not taken its own size: %r" % (s0,))
+        whole = s0.get("w", 0) * a["zoom"]
+        for f in (1.25, 1.0):
+            win.evaluate_js("window.__z=null;window.pywebview.api.display_zoom(%s).then(function(r){window.__z=JSON.stringify(r);});1" % f)
+            time.sleep(2.5)
+            z, w = win.evaluate_js("window.__z"), win.evaluate_js("innerWidth")
+            say("  display_zoom(%s) -> %s, the page is %s wide" % (f, z, w))
+            if not z or abs(json.loads(z).get("zoom", 0) - f) > 0.01 or abs(w * f - whole) > 3 * f:
+                miss("display_zoom(%s) gave %s and a page %s wide in a window %s wide" % (f, z, w, whole))
+        for name, cw, ch in (("dell", 2293, 933), ("mac16", 1571, 955)):
+            def shape():
+                bv = view_of(win)
+                room = (bv.window.screen() or __import__("AppKit").NSScreen.mainScreen()).visibleFrame().size
+                bar = bv.window.frame().size.height - bv.webview.frame().size.height
+                k = min(room.width / cw, (room.height - bar) / ch)
+                fr = bv.window.frame()
+                fr.size.width, fr.size.height = round(cw * k), round(ch * k) + bar
+                bv.window.setFrame_display_(fr, True)
+                bv.webview.setPageZoom_(bv.webview.frame().size.width / float(cw))
+                return True
+            win.evaluate_js("try{localStorage.setItem('cd.size.v1','1');}catch(e){}1")   # the page must not size itself meanwhile
+            A._on_main_thread(shape)
+            time.sleep(2)
+            for theme in ("day", "night"):
+                win.evaluate_js("(function(){state.themeAuto=false;state.theme='%s';saveState();applyTheme();var d=document.getElementById('cd-door');if(d)d.remove();cdShowDoor();})();1" % theme)
+                time.sleep(3)
+                d = json.loads(win.evaluate_js(DOOR_JS) or "null")
+                say("DOOR", name, theme, json.dumps(d))
+                if not d or not d["full"] or not d["fills"] or d["scroll"] > 2 or abs((d["left"] + d["right"]) / 2 - d["w"] / 2) > 6:
+                    miss("the door in the shape of %s, %s: %r" % (name, theme, d))
+                picture(win, "door_%s_%s" % (name, theme))
+                win.evaluate_js("try{cdCloseDoor();}catch(e){}1")
+                time.sleep(1)
+                off = []
+                for i in range(8):
+                    win.evaluate_js("document.querySelectorAll('.nav-bar .nav-btn')[%d].click();1" % i)
+                    time.sleep(1.6)
+                    m = json.loads(win.evaluate_js(PAGE_JS) or "[0,0,0,0]")
+                    if abs((m[0] + m[1]) / 2 - m[2] / 2) > 2 or m[3] > m[2] + 1:
+                        off.append([i, m])
+                    if i in (0, 4):
+                        picture(win, "page%d_%s_%s" % (i, name, theme))
+                say("PAGES", name, theme, "all eight in the middle" if not off else json.dumps(off))
+                if off:
+                    miss("pages not in the middle in the shape of %s, %s: %r" % (name, theme, off))
+        win.evaluate_js("try{localStorage.removeItem('cd.size.v1');}catch(e){}window.pywebview.api.display_zoom(1);document.querySelectorAll('.nav-bar .nav-btn')[0].click();1")
+        time.sleep(2)
+    except Exception as e:  # noqa: BLE001
+        miss("the screen check itself failed: %r" % (e,))
+    say("SCREEN CHECK", "ok" if good else "NOT as expected")
+    return good
+
+
 def print_check(win):
     """Build 1082: Tabula's Print in the Mac app. The room hands its clean copy to Carpe Diem's window, which sets it
     in a surface only the printer sees and asks the Mac to print. Here the Mac prints that window to a PDF file."""
@@ -189,6 +309,8 @@ def run(win, api):
         time.sleep(3)
         say("DESK", json.dumps(windows()))
         say("desk page:", page_says(win))
+        if not screen_check(win):
+            RESULT["ok"] = False
         if not print_check(win):
             RESULT["ok"] = False
             RESULT["notes"].append("Tabula's Print did not make the pages expected")
