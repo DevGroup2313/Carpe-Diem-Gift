@@ -1,0 +1,190 @@
+/* Inkwell 7.55 (preview, third design): the door over the whole screen with the rendered inkwell as its one emblem.
+   By Day: cream laid paper (its fine laid lines and chain lines), a tooled border in brown ink, midnight-blue words and
+   brass. By Night: a desk of deep navy leather with a lamp's amber pool, a gold-tooled border, gold words, slate cards.
+   Matte throughout: soft cast shadows, no gloss, no rings. */
+@font-face{ font-family:"CDX Cinzel"; font-weight:600; font-style:normal; font-display:swap; src:url(data:font/woff2;base64,{{font_cinzel600}}) format("woff2"); }
+DOOR{
+  --ikx-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .30 0 0 0 0 .12 0 0 0 .26 -.08'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --ikx-laid:repeating-linear-gradient(0deg, rgba(120,90,40,.045) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, transparent 0 118px, rgba(120,90,40,.06) 118px 119px, transparent 119px 120px);
+  --ikx-ground:radial-gradient(40% 58% at 27% 48%, rgba(255,252,242,.96), rgba(255,252,242,0) 74%),
+    radial-gradient(130% 110% at 50% 50%, rgba(0,0,0,0) 58%, rgba(122,88,34,.14) 100%),
+    linear-gradient(180deg,#f6eedd 0%,#ede1c7 100%);
+  --ikx-frame:rgba(116,85,27,.50); --ikx-frame2:rgba(116,85,27,.26);
+  --ikx-corner:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26'%3E%3Cpath d='M13 4c2 4 5 7 9 9-4 2-7 5-9 9-2-4-5-7-9-9 4-2 7-5 9-9z' fill='%2374551b' fill-opacity='.55'/%3E%3C/svg%3E");
+  --ikx-plate:#5a4316; --ikx-plate-op:.26;
+  --ikx-name:#163a52; --ikx-brass:#74551b; --ikx-text:#3b3326; --ikx-ink:#1f3f62;
+  --ikx-cap-ink:#3b3326; --ikx-cap-bg:rgba(255,252,244,.94); --ikx-cap-edge:rgba(116,85,27,.22); --ikx-cap-lift:0 1px 2px rgba(60,44,14,.08), 0 4px 10px rgba(60,44,14,.06);
+  --ikx-rule:rgba(154,116,49,.50); --ikx-drop:#1f4f68;
+  --ikx-card:linear-gradient(180deg,#fffdf8 0%,#f8f1e2 100%);
+  --ikx-card-edge:rgba(169,128,58,.42); --ikx-card-hair:rgba(169,128,58,.30);
+  --ikx-card-lift:inset 0 1px 0 #fff, 0 1px 2px rgba(60,44,14,.08), 0 8px 18px rgba(60,44,14,.10);
+  --ikx-card-lift-h:inset 0 1px 0 #fff, 0 2px 4px rgba(60,44,14,.10), 0 14px 28px rgba(60,44,14,.14);
+  --ikx-title:#163a52; --ikx-desc:#574e3d;
+  --ikx-medal:radial-gradient(circle at 50% 35%,#fffaef 0%,#efe2c4 100%); --ikx-medal-lift:inset 0 1px 0 #fff, 0 1px 2px rgba(60,44,14,.16); --ikx-icon:#1f4f68;
+  --ikx-p-face:linear-gradient(180deg,#24456a 0%,#173252 100%); --ikx-p-edge:#10253e; --ikx-p-hair:rgba(217,189,124,.55);
+  --ikx-p-lift:inset 0 1px 0 rgba(255,255,255,.14), 0 1px 2px rgba(8,22,32,.22), 0 10px 22px rgba(15,44,62,.24);
+  --ikx-p-lift-h:inset 0 1px 0 rgba(255,255,255,.16), 0 2px 4px rgba(8,22,32,.24), 0 16px 30px rgba(15,44,62,.30);
+  --ikx-p-title:#f6e7bd; --ikx-p-desc:rgba(251,243,223,.88);
+  --ikx-p-medal:radial-gradient(circle at 50% 35%,#33598a 0%,#1d3b5e 100%); --ikx-p-icon:#f5e6bd;
+  --ikx-toggle:#4f4738; --ikx-byline:#17384c; --ikx-copy:#5a5140;
+  --ikx-seg:rgba(255,253,246,.80); --ikx-seg-edge:rgba(169,128,58,.45);
+}
+NIGHT{
+  --ikx-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .70 0 0 0 0 .66 0 0 0 0 .54 0 0 0 .17 -.06'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --ikx-laid:radial-gradient(60% 50% at 50% 50%, rgba(255,255,255,.018), rgba(255,255,255,0));
+  --ikx-ground:radial-gradient(38% 54% at 27% 48%, rgba(222,176,96,.16), rgba(222,176,96,0) 72%),
+    radial-gradient(130% 110% at 50% 50%, rgba(0,0,0,0) 54%, rgba(2,6,12,.46) 100%),
+    linear-gradient(180deg,#1b2a3e 0%,#111c2c 100%);
+  --ikx-frame:rgba(217,189,124,.46); --ikx-frame2:rgba(217,189,124,.22);
+  --ikx-corner:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26'%3E%3Cpath d='M13 4c2 4 5 7 9 9-4 2-7 5-9 9-2-4-5-7-9-9 4-2 7-5 9-9z' fill='%23d9bd7c' fill-opacity='.7'/%3E%3C/svg%3E");
+  --ikx-plate:#d9bd7c; --ikx-plate-op:.24;
+  --ikx-name:#e9d6a4; --ikx-brass:#c9a964; --ikx-text:#d8cdb4; --ikx-ink:#e2c88a;
+  --ikx-cap-ink:#eadbb4; --ikx-cap-bg:rgba(24,38,58,.92); --ikx-cap-edge:rgba(217,189,124,.36); --ikx-cap-lift:0 1px 2px rgba(0,0,0,.35), 0 4px 10px rgba(0,0,0,.25);
+  --ikx-rule:rgba(201,169,100,.42); --ikx-drop:#d9bd7c;
+  --ikx-card:linear-gradient(180deg,#203248 0%,#192a3d 100%);
+  --ikx-card-edge:rgba(201,169,100,.34); --ikx-card-hair:rgba(201,169,100,.20);
+  --ikx-card-lift:inset 0 1px 0 rgba(255,255,255,.05), 0 2px 4px rgba(0,0,0,.32), 0 10px 22px rgba(0,0,0,.28);
+  --ikx-card-lift-h:inset 0 1px 0 rgba(255,255,255,.06), 0 3px 6px rgba(0,0,0,.36), 0 16px 30px rgba(0,0,0,.34);
+  --ikx-title:#ecdcb2; --ikx-desc:#c2b79d;
+  --ikx-medal:radial-gradient(circle at 50% 35%,#2b4160 0%,#192a40 100%); --ikx-medal-lift:inset 0 1px 0 rgba(255,255,255,.08), 0 1px 2px rgba(0,0,0,.35); --ikx-icon:#e2cf9f;
+  --ikx-p-face:linear-gradient(180deg,#284a72 0%,#1b3656 100%); --ikx-p-edge:rgba(217,189,124,.62); --ikx-p-hair:rgba(217,189,124,.36);
+  --ikx-p-lift:inset 0 1px 0 rgba(255,255,255,.10), 0 2px 4px rgba(0,0,0,.36), 0 12px 24px rgba(0,0,0,.32);
+  --ikx-p-lift-h:inset 0 1px 0 rgba(255,255,255,.12), 0 3px 6px rgba(0,0,0,.40), 0 18px 32px rgba(0,0,0,.38);
+  --ikx-p-title:#f6e9c6; --ikx-p-desc:rgba(246,233,198,.88);
+  --ikx-p-medal:radial-gradient(circle at 50% 35%,#36608f 0%,#21416a 100%); --ikx-p-icon:#f3e3b6;
+  --ikx-toggle:#cfc3a4; --ikx-byline:#d8c28e; --ikx-copy:#aea48b;
+  --ikx-seg:rgba(20,34,50,.82); --ikx-seg-edge:rgba(201,169,100,.38);
+}
+
+/* the door itself: the desk is the door, framed by a tooled border */
+DOOR{ background:linear-gradient(180deg,#f6eedd,#ede1c7) !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+NIGHT{ background:linear-gradient(180deg,#1b2a3e,#111c2c) !important; }
+DOOR::after{ content:""; position:fixed; inset:12px; z-index:5; pointer-events:none; border:1px solid var(--ikx-frame); outline:1px solid var(--ikx-frame2); outline-offset:3px;
+  border-radius:2px; background:var(--ikx-corner) left -2px top -2px/26px 26px no-repeat, var(--ikx-corner) right -2px top -2px/26px 26px no-repeat,
+  var(--ikx-corner) left -2px bottom -2px/26px 26px no-repeat, var(--ikx-corner) right -2px bottom -2px/26px 26px no-repeat; }
+DOOR #doorCard{
+  position:fixed !important; inset:0 !important; left:0 !important; top:0 !important; right:0 !important; bottom:0 !important;
+  width:100% !important; height:100% !important; max-width:none !important; max-height:none !important; min-height:0 !important; margin:0 !important;
+  border:0 !important; border-radius:0 !important; padding:0 !important; box-shadow:none !important; transform:none !important; text-align:left !important;
+  display:grid !important; grid-template-rows:auto 1fr auto; grid-template-columns:minmax(0,1fr);
+  overflow-x:hidden !important; overflow-y:auto !important; scrollbar-width:none; -webkit-overflow-scrolling:touch;
+  background:var(--ikx-grain), var(--ikx-laid), var(--ikx-ground) !important;
+  animation:ikxIn .5s ease both !important;
+}
+DOOR #doorCard::-webkit-scrollbar{ width:0; height:0; display:none; }
+@keyframes ikxIn{ from{ opacity:0; } to{ opacity:1; } }
+MINDOOR #doorCard{ animation:none !important; }
+DOOR .drz, DOOR .ikx-spent, DOOR .ikx-keep{ display:none !important; }
+DOOR .doorGrab{ cursor:default !important; }
+
+DOOR .ikx-top{ display:flex; justify-content:flex-end; align-items:center; padding:40px clamp(28px,4vw,60px) 0; }
+DOOR .ikx-top .doorCorner{ position:static !important; inset:auto !important; }
+DOOR .ikx-top .doorTheme{ background:var(--ikx-seg) !important; border:1px solid var(--ikx-seg-edge) !important; }
+
+DOOR .ikx-main{ display:grid; grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr); align-items:center; column-gap:clamp(36px,4.6vw,80px);
+  width:100%; max-width:1280px; margin:0 auto; padding:6px clamp(32px,5.5vw,96px) 14px; box-sizing:border-box; }
+
+/* left: the emblem, the name beneath */
+DOOR .ikx-left{ min-width:0; text-align:center; }
+DOOR .ikx-stage{ position:relative; width:min(100%, 380px); margin:0 auto; cursor:pointer; outline:none; -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; }
+KBDDOOR .ikx-stage:focus-visible .ikx-cap, DOOR .ikx-stage:focus-visible .ikx-cap{ outline:2px solid var(--ikx-brass); outline-offset:2px; }
+DOOR .ikx-plate{ position:absolute; left:50%; top:54%; width:150%; aspect-ratio:1/1; transform:translate(-50%,-50%); color:var(--ikx-plate); opacity:var(--ikx-plate-op); pointer-events:none; z-index:0; }
+DOOR .ikx-plate svg{ display:block; width:100%; height:100%; overflow:visible; }
+DOOR .ikx-cap{ position:relative; z-index:2; display:table; margin:0 auto 8px; padding:4px 12px; border-radius:999px; font:500 12.5px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;
+  color:var(--ikx-cap-ink); background:var(--ikx-cap-bg); border:1px solid var(--ikx-cap-edge); box-shadow:var(--ikx-cap-lift); white-space:nowrap; }
+DOOR .ikx-obj{ position:relative; z-index:1; width:100%; aspect-ratio:{{ink_ar}}; }
+DOOR .ikx-o{ position:absolute; inset:0; display:block; background:transparent no-repeat center / 100% 100%; pointer-events:none; background-image:url(data:image/webp;base64,{{ink_day}}); }
+NIGHT .ikx-o{ background-image:url(data:image/webp;base64,{{ink_night}}); }
+DOOR .ikx-stage:active .ikx-obj{ transform:translateY(1px); }
+DOOR .ikx-swash{ position:absolute; z-index:2; left:4%; right:4%; bottom:-6%; width:92%; height:auto; overflow:visible; pointer-events:none; }
+DOOR .ikx-swash path{ fill:none; stroke:var(--ikx-ink); stroke-width:3.2; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:1 1; stroke-dashoffset:1; opacity:.9; }
+DOOR .ikx-stage.ikx-wrote .ikx-swash path{ stroke-dashoffset:0; }
+DOOR .ikx-namebox{ position:relative; z-index:1; margin-top:22px; }
+DOOR .doorName{ font-family:var(--disp) !important; font-weight:700 !important; font-size:clamp(60px,5.6vw,82px) !important; line-height:.95 !important;
+  letter-spacing:.015em !important; margin:0 !important; color:var(--ikx-name) !important; text-align:center !important; }
+NIGHT .doorName{ background:linear-gradient(180deg,#f4e7c4 0%,#dcc38e 55%,#bb9c60 100%) !important; -webkit-background-clip:text !important; background-clip:text !important;
+  -webkit-text-fill-color:transparent !important; }
+DOOR .doorRule{ justify-content:center !important; gap:14px !important; margin:12px 0 0 !important; }
+DOOR .doorRule span{ flex:0 0 auto !important; width:64px !important; max-width:none !important; height:1px !important; opacity:.85 !important; }
+DOOR .doorRule span:first-child{ display:block !important; background:linear-gradient(90deg,rgba(169,128,58,0),var(--ikx-brass)) !important; }
+DOOR .doorRule span:last-child{ background:linear-gradient(90deg,var(--ikx-brass),rgba(169,128,58,0)) !important; }
+DOOR .doorRule em{ font-family:"CDX Cinzel","Cinzel",var(--disp) !important; font-style:normal !important; font-size:12.5px !important; font-weight:600 !important; letter-spacing:.3em !important;
+  color:var(--ikx-brass) !important; padding-left:0 !important; white-space:nowrap; }
+
+DOOR .ikx-rule{ align-self:stretch; display:flex; flex-direction:column; align-items:center; justify-content:center; width:1px; margin:6% 0; }
+DOOR .ikx-rule span{ flex:1 1 auto; width:1px; }
+DOOR .ikx-rule span:first-child{ background:linear-gradient(180deg,rgba(169,128,58,0),var(--ikx-rule)); }
+DOOR .ikx-rule span:last-child{ background:linear-gradient(180deg,var(--ikx-rule),rgba(169,128,58,0)); }
+DOOR .ikx-rule i{ display:block; flex:0 0 auto; color:var(--ikx-drop); padding:12px 0; line-height:0; }
+
+/* right: the welcome note, the keys, the switch */
+DOOR .ikx-right{ display:flex; flex-direction:column; align-items:stretch; width:min(470px,100%); min-width:0; }
+DOOR .ikx-note{ margin:0 0 24px; }
+DOOR .doorNote{ font-family:var(--disp) !important; font-weight:500 !important; font-size:21px !important; line-height:1.48 !important; color:var(--ikx-text) !important;
+  margin:0 !important; max-width:none !important; text-align:left !important; }
+DOOR .doorNote::first-letter{ font-family:"CDX Cinzel","Cinzel",var(--disp); font-weight:600; font-size:2.4em; line-height:.9; float:left; margin:.06em .1em 0 0; color:var(--ikx-brass); }
+DOOR .ikx-h{ display:flex; align-items:center; gap:10px; font-family:"CDX Cinzel","Cinzel",var(--disp); font-weight:600; font-size:12px; letter-spacing:.26em; text-transform:uppercase;
+  color:var(--ikx-brass); margin:0 0 14px 2px; }
+DOOR .ikx-h::before{ content:""; width:6px; height:6px; transform:rotate(45deg); background:var(--ikx-brass); flex:0 0 auto; }
+DOOR .ikx-h::after{ content:""; flex:1 1 auto; max-width:120px; height:1px; background:linear-gradient(90deg,var(--ikx-rule),transparent); }
+DOOR .ikx-keys{ display:flex; flex-direction:column; gap:12px; }
+DOOR .ikx-card{ all:unset; position:relative !important; box-sizing:border-box !important; display:grid !important; grid-template-columns:46px minmax(0,1fr); align-items:center; column-gap:16px;
+  width:100% !important; padding:14px 20px 14px 14px !important; border-radius:14px !important; cursor:pointer;
+  background:var(--ikx-card) !important; border:1px solid var(--ikx-card-edge) !important; box-shadow:var(--ikx-card-lift) !important;
+  color:var(--ikx-title) !important; text-align:left !important; text-decoration:none !important; transform:none;
+  transition:transform .16s ease, box-shadow .16s ease !important; -webkit-tap-highlight-color:transparent; }
+DOOR .ikx-card::before{ content:""; position:absolute; inset:4px; border:1px solid var(--ikx-card-hair); border-radius:10px; pointer-events:none; }
+DOOR .ikx-card:hover{ transform:translateY(-2px) !important; box-shadow:var(--ikx-card-lift-h) !important; }
+DOOR .ikx-card:active{ transform:translateY(1px) !important; box-shadow:var(--ikx-card-lift) !important; transition-duration:.05s !important; }
+DOOR .ikx-card:focus{ outline:none !important; }
+KBDDOOR .ikx-card:focus-visible{ box-shadow:var(--ikx-card-lift), inset 0 0 0 2px var(--ikx-brass) !important; }
+DOOR .ikx-medal{ width:46px; height:46px; border-radius:50%; display:flex; align-items:center; justify-content:center; box-sizing:border-box;
+  background:var(--ikx-medal); color:var(--ikx-icon); box-shadow:var(--ikx-medal-lift); }
+DOOR .ikx-txt{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+DOOR .ikx-t{ font-family:var(--disp); font-weight:700; font-size:21px; line-height:1.12; letter-spacing:.01em; color:var(--ikx-title); }
+DOOR .ikx-d{ font-family:var(--disp); font-weight:500; font-size:16.5px; line-height:1.3; color:var(--ikx-desc); }
+DOOR .ikx-card.primary{ background:var(--ikx-p-face) !important; border-color:var(--ikx-p-edge) !important; box-shadow:var(--ikx-p-lift) !important; }
+DOOR .ikx-card.primary::before{ border-color:var(--ikx-p-hair); }
+DOOR .ikx-card.primary:hover{ box-shadow:var(--ikx-p-lift-h) !important; }
+DOOR .ikx-card.primary .ikx-t{ color:var(--ikx-p-title); }
+DOOR .ikx-card.primary .ikx-d{ color:var(--ikx-p-desc); }
+DOOR .ikx-card.primary .ikx-medal{ background:var(--ikx-p-medal); color:var(--ikx-p-icon); box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 1px 2px rgba(0,0,0,.25); }
+MINDOOR .ikx-card, MINDOOR .ikx-card:hover{ transform:none !important; }
+DOOR .dtoggle{ align-self:flex-start; margin:18px 0 0 4px !important; padding:6px 12px 6px 8px !important; color:var(--ikx-toggle) !important; }
+DOOR .dtoggle .dlbl{ font-family:var(--disp) !important; font-size:17px !important; font-weight:500 !important; color:var(--ikx-toggle) !important; }
+
+DOOR .ikx-foot{ padding:4px 24px 44px; text-align:center; }
+DOOR .doorFoot{ margin:0 auto !important; padding-top:10px !important; max-width:560px; color:var(--ikx-copy) !important; font-size:12.5px !important; }
+DOOR .doorFoot .byline{ color:var(--ikx-byline) !important; font-size:17px !important; }
+
+@media (max-width: 1100px){
+  DOOR .ikx-main{ column-gap:30px; padding:6px 30px 14px; }
+  DOOR .ikx-stage{ width:min(100%, 320px); }
+}
+@media (min-width: 761px) and (max-height: 800px){
+  DOOR .ikx-stage{ width:min(100%, 300px); }
+  DOOR .doorName{ font-size:60px !important; }
+  DOOR .ikx-namebox{ margin-top:14px; }
+}
+@media (max-width: 760px){
+  DOOR::after{ inset:8px; }
+  DOOR .ikx-top{ padding:34px 18px 0; }
+  DOOR .ikx-main{ grid-template-columns:minmax(0,1fr); row-gap:26px; padding:6px 20px 8px; }
+  DOOR .ikx-rule{ display:none; }
+  DOOR .ikx-stage{ width:min(74vw, 280px); }
+  DOOR .ikx-plate{ width:128%; }
+  DOOR .ikx-right{ width:100%; }
+  DOOR .doorName{ font-size:52px !important; }
+  DOOR .doorRule em{ font-size:10.5px !important; letter-spacing:.22em !important; }
+  DOOR .doorRule span{ width:34px !important; }
+  DOOR .doorNote{ font-size:18.5px !important; text-align:center !important; }
+  DOOR .doorNote::first-letter{ float:none; font-size:1em; margin:0; color:inherit; font-family:inherit; }
+  DOOR .ikx-h{ justify-content:center; }
+  DOOR .ikx-h::after{ display:none; }
+  DOOR .ikx-card{ grid-template-columns:42px minmax(0,1fr); column-gap:13px; padding:12px 15px 12px 12px !important; }
+  DOOR .ikx-medal{ width:42px; height:42px; }
+  DOOR .ikx-t{ font-size:19.5px; }
+  DOOR .ikx-d{ font-size:15.5px; }
+  DOOR .ikx-foot{ padding:12px 18px 42px; }
+}

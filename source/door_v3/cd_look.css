@@ -1,0 +1,72 @@
+/* Carpe Diem's door, third design (1113). By Day: a cream study page under a reading lamp, blue ink, the hourglass's
+   brass, the "Go to Home" card in the deep navy of the shelf labels. By Night: the study after dark, deep navy (the labels'
+   #1e2d4e to #131e37) with gilt tooling, gold words and a lamp's warm pool behind the hourglass. */
+@font-face{ font-family:"CDX Cinzel"; font-weight:600; font-style:normal; font-display:swap; src:url(data:font/woff2;base64,{{font_cinzel600}}) format("woff2"); }
+@font-face{ font-family:"CDX Cormorant"; font-weight:500; font-style:normal; font-display:swap; src:url(data:font/woff2;base64,{{font_cormorant500}}) format("woff2"); }
+@font-face{ font-family:"CDX Cormorant"; font-weight:500; font-style:italic; font-display:swap; src:url(data:font/woff2;base64,{{font_cormorant500i}}) format("woff2"); }
+@font-face{ font-family:"CDX Cormorant"; font-weight:600; font-style:normal; font-display:swap; src:url(data:font/woff2;base64,{{font_cormorant600}}) format("woff2"); }
+@font-face{ font-family:"CDX Cormorant"; font-weight:700; font-style:normal; font-display:swap; src:url(data:font/woff2;base64,{{font_cormorant700}}) format("woff2"); }
+DOOR{
+  --cdx-display:"CDX Cinzel","Cinzel","Trajan Pro",Optima,Georgia,serif;
+  --cdx-text-font:"CDX Cormorant","Cormorant Garamond",Garamond,Georgia,serif;
+  --cdx-ar:{{cd_ar}}; --cdx-pivot:{{cd_pivot}}; --cdx-stage-w:400px; --cdx-stage-w-phone:290px; --cdx-stage-w-short:330px;
+  --cdx-plate-size:150%; --cdx-plate-x:{{cd_px}}; --cdx-plate-y:{{cd_py}};
+  --cdx-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .40 0 0 0 0 .32 0 0 0 0 .18 0 0 0 .22 -.07'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --cdx-ground:radial-gradient(38% 56% at 26% 50%, rgba(255,253,245,.98), rgba(255,253,245,0) 74%),
+    radial-gradient(130% 110% at 50% 50%, rgba(0,0,0,0) 60%, rgba(110,86,40,.10) 100%),
+    linear-gradient(180deg,#f8f3e8 0%,#efe6d4 100%);
+  --cdx-frame:rgba(27,84,120,.42); --cdx-frame2:rgba(27,84,120,.22);
+  --cdx-corner:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Cpath d='M11 3l3 8-3 8-3-8z' fill='%231b5478' fill-opacity='.55'/%3E%3C/svg%3E");
+  --cdx-plate:#1b5a80; --cdx-plate-op:.30;
+  --cdx-word:#16243f; --cdx-accent:#1B6B93; --cdx-label:#1e2d4e; --cdx-initial:#1B6B93;
+  --cdx-text:#3d3a34; --cdx-text3:#5d5850; --cdx-credit:#1e2d4e;
+  --cdx-rule:rgba(27,107,147,.34); --cdx-diamond:#b88a3a; --cdx-diamond-ring:rgba(184,138,58,.16);
+  --cdx-cap-ink:#2c3b52; --cdx-cap-bg:rgba(255,253,247,.92); --cdx-cap-edge:rgba(30,45,78,.16); --cdx-cap-lift:0 1px 2px rgba(52,40,18,.08), 0 4px 10px rgba(52,40,18,.06);
+  --cdx-chip:rgba(255,253,247,.9); --cdx-chip-edge:rgba(30,45,78,.22); --cdx-chip-ink:#2f3542;
+  --cdx-chip-on:rgba(27,107,147,.10); --cdx-chip-lift:0 1px 2px rgba(52,40,18,.07);
+  --cdx-card:linear-gradient(180deg,#fffdf8 0%,#f8f1e3 100%);
+  --cdx-card-edge:rgba(30,45,78,.20); --cdx-card-hair:rgba(184,138,58,.34);
+  --cdx-lift:inset 0 1px 0 #fff, 0 1px 2px rgba(52,40,18,.07), 0 8px 18px rgba(52,40,18,.08);
+  --cdx-lift-hover:inset 0 1px 0 #fff, 0 2px 4px rgba(52,40,18,.09), 0 14px 28px rgba(52,40,18,.12);
+  --cdx-key-title:#1e2d4e;
+  --cdx-roundel:radial-gradient(circle at 50% 35%,#fffaf0 0%,#efe2c4 100%); --cdx-roundel-lift:inset 0 1px 0 #fff, 0 1px 2px rgba(52,40,18,.14);
+  --cdx-go:linear-gradient(180deg,#25385e 0%,#1a2847 100%); --cdx-go-edge:#14203a; --cdx-go-hair:rgba(232,201,106,.50);
+  --cdx-go-lift:inset 0 1px 0 rgba(255,255,255,.10), 0 1px 2px rgba(10,16,30,.20), 0 10px 22px rgba(20,32,58,.22);
+  --cdx-go-title:#f3e2a8; --cdx-go-desc:rgba(243,236,220,.88); --cdx-go-roundel:radial-gradient(circle at 50% 35%,#34497a 0%,#1e2d4e 100%);
+  --cdx-track:rgba(30,45,78,.18); --cdx-track-on:#1e2d4e; --cdx-knob:#ffffff;
+}
+NIGHT{
+  --cdx-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .78 0 0 0 0 .70 0 0 0 0 .50 0 0 0 .14 -.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --cdx-ground:radial-gradient(36% 52% at 26% 50%, rgba(227,184,104,.16), rgba(227,184,104,0) 72%),
+    radial-gradient(130% 110% at 50% 50%, rgba(0,0,0,0) 56%, rgba(3,7,16,.46) 100%),
+    linear-gradient(180deg,#1b2947 0%,#111a31 100%);
+  --cdx-frame:rgba(232,201,106,.40); --cdx-frame2:rgba(232,201,106,.20);
+  --cdx-corner:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Cpath d='M11 3l3 8-3 8-3-8z' fill='%23e3c074' fill-opacity='.7'/%3E%3C/svg%3E");
+  --cdx-plate:#e3c074; --cdx-plate-op:.26;
+  --cdx-word:#f3e2a8; --cdx-accent:#e3c074; --cdx-label:#d8b867; --cdx-initial:#e3c074;
+  --cdx-text:#d9d3c4; --cdx-text3:#a9a291; --cdx-credit:#e3c074;
+  --cdx-rule:rgba(232,201,106,.34); --cdx-diamond:#e3c074; --cdx-diamond-ring:rgba(227,192,116,.14);
+  --cdx-cap-ink:#ecdcb0; --cdx-cap-bg:rgba(23,35,62,.92); --cdx-cap-edge:rgba(232,201,106,.36); --cdx-cap-lift:0 1px 2px rgba(0,0,0,.35), 0 4px 10px rgba(0,0,0,.25);
+  --cdx-chip:rgba(30,45,78,.72); --cdx-chip-edge:rgba(232,201,106,.32); --cdx-chip-ink:#e6dcc4;
+  --cdx-chip-on:rgba(232,201,106,.14); --cdx-chip-lift:0 1px 2px rgba(0,0,0,.30);
+  --cdx-card:linear-gradient(180deg,#22345a 0%,#192743 100%);
+  --cdx-card-edge:rgba(232,201,106,.30); --cdx-card-hair:rgba(232,201,106,.22);
+  --cdx-lift:inset 0 1px 0 rgba(255,255,255,.05), 0 2px 4px rgba(0,0,0,.34), 0 10px 22px rgba(0,0,0,.30);
+  --cdx-lift-hover:inset 0 1px 0 rgba(255,255,255,.06), 0 3px 6px rgba(0,0,0,.38), 0 16px 30px rgba(0,0,0,.36);
+  --cdx-key-title:#f3e2a8;
+  --cdx-roundel:radial-gradient(circle at 50% 35%,#2d4270 0%,#1a2846 100%); --cdx-roundel-lift:inset 0 1px 0 rgba(255,255,255,.08), 0 1px 2px rgba(0,0,0,.35);
+  --cdx-go:linear-gradient(180deg,#2a3e68 0%,#1e2d4e 100%); --cdx-go-edge:rgba(232,201,106,.62); --cdx-go-hair:rgba(232,201,106,.40);
+  --cdx-go-lift:inset 0 1px 0 rgba(255,255,255,.08), 0 2px 4px rgba(0,0,0,.36), 0 12px 24px rgba(0,0,0,.34);
+  --cdx-go-title:#f6e7b6; --cdx-go-desc:rgba(236,228,206,.88); --cdx-go-roundel:radial-gradient(circle at 50% 35%,#3a5285 0%,#22355c 100%);
+  --cdx-track:rgba(255,255,255,.14); --cdx-track-on:#c9a45a; --cdx-knob:#f6f0e0;
+}
+DOOR .cdx-o1{ background-image:url(data:image/webp;base64,{{cd_books_day}}); }
+DOOR .cdx-o2{ background-image:url(data:image/webp;base64,{{cd_glass_day_down}}); }
+DOOR .cdx-o3{ background-image:url(data:image/webp;base64,{{cd_glass_day_up}}); }
+NIGHT .cdx-o1{ background-image:url(data:image/webp;base64,{{cd_books_night}}); }
+NIGHT .cdx-o2{ background-image:url(data:image/webp;base64,{{cd_glass_night_down}}); }
+NIGHT .cdx-o3{ background-image:url(data:image/webp;base64,{{cd_glass_night_up}}); }
+@media (max-width: 760px){
+  DOOR{ --cdx-ground:radial-gradient(90% 30% at 50% 20%, rgba(255,253,245,.98), rgba(255,253,245,0) 74%), linear-gradient(180deg,#f8f3e8 0%,#efe6d4 100%); }
+  NIGHT{ --cdx-ground:radial-gradient(90% 30% at 50% 20%, rgba(227,184,104,.15), rgba(227,184,104,0) 72%), linear-gradient(180deg,#1b2947 0%,#111a31 100%); }
+}
