@@ -95,3 +95,31 @@ python land_export.py out/thebes_day/channels.npz final/thebes day=1
 With `day=1`, `land_export.py` writes `final/thebes_day_land.jpg` and `final/thebes_day.json` only. It keeps the same
 rows as the night's pictures, so that the night's mask serves for both. Export the night first. `places.py` then gives
 the Quiet Screen the day picture beside the night's, and the Quiet Screen shows it by day, under a day sky.
+
+## The classical cities, and the bands for a page's head (26 December 2026)
+
+Rome (`land_rome.py`), Athens (`land_athens.py`) and Alexandria (`land_pharos.py`) stand on their own kit:
+
+- `classic_kit.py`: the orders (Doric, Ionic, Corinthian, Tuscan), entablatures, pediments with figures, temples, arcades,
+  basilicas, stoas, a triumphal arch, obelisks, a theatre, a lighthouse, houses, statues, people, quays, ships;
+- `grove_kit.py`: trees from scanned plants (pine, cypress, olive, plane, bushes);
+- `classic_scene.py`: what the scenes share: the two views, the ground, the lamps, the light, the ways to render;
+- `tools/fetch_classic.py` fetches the scans they use (Poly Haven, CC0).
+
+Little is left of most of these buildings. Their places follow the ancient descriptions and the ruins in broad lines, drawn
+closer together; the water before Rome and Athens is imagined; the shapes are this folder's own.
+
+```bash
+LAND_VIEW=head LAND_RES=1.5 LAND_DAY=1 LAND_ASSETS=./assets python land_rome.py out/rome_day wide
+```
+
+`LAND_VIEW=head` renders 160 by 20 degrees from 7 metres over the water, for the head of a page, where one looks along the
+shore and comes nearer; without it the scene gives the Quiet Screen's band. `head_planes.py` makes the head's planes from
+a day's and a night's render: the light, the colour, the outline and the distance, each a small picture.
+
+```bash
+python head_planes.py out/rome_day out/rome_night out/planes/rome centre=0.5
+```
+
+The letters on the arch and on the temples are set in Cinzel (SIL Open Font Licence), given by its path in `LAND_FONT`; without
+it the inscriptions stay blank.

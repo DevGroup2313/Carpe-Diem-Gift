@@ -41,8 +41,9 @@ def boxes(B, f, items, bid=0.0, kind=None, col=None):
         B.add(V, F, None, bid, kind=kind, col=col, top=0.0)
 
 
-def head(u0, u1, vs, rise, n=8):
-    """the line of an opening's round or low-arched head, from its left springing to its right: [(a, z), ...]"""
+def head(u0, u1, vs, rise, n=None):
+    """the line of an opening's round or low-arched head, from its left springing to its right: [(a, z), ...]; the wider, the finer"""
+    n = n or (8 if u1 - u0 < 2.6 else 14 if u1 - u0 < 6.0 else 32)
     m, w = (u0 + u1) / 2.0, (u1 - u0) / 2.0
     return [(m - w * math.cos(math.pi * i / n), vs + rise * math.sin(math.pi * i / n)) for i in range(n + 1)]
 

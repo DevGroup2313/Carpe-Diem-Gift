@@ -752,7 +752,7 @@ def install():
 def ground(name, soil_col, soil=('dry_ground_01',), rock=('rock_face', 'cliff_side'), rock_col=(0.30, 0.26, 0.21), sand=None,
            sand_col=(0.42, 0.37, 0.29), sand_to=2.5, grass=None, grass_col=(0.10, 0.11, 0.06), grass_share=0.35, slope=(0.62, 0.86),
            rock_scale=10.0, strata=None, snow_from=None, snow_col=(0.62, 0.65, 0.72), macro=0.28, blend=None, relief=None,
-           rock_var=None, streaks=None, tint=None, snow_slope=(0.40, 0.72)):
+           rock_var=None, streaks=None, tint=None, snow_slope=(0.40, 0.72), slabs=None):
     """bare ground of soil_col with the soil scan's detail at two sizes (so it does not repeat), broad patches of lighter
     and darker earth (macro), sand below sand_to metres, grass in patches (grass_share of the land), rock on the steep
     faces (rock_scale: the rock scan made that many times larger, which reads as a cliff), in layers if strata=(metres,
@@ -763,7 +763,8 @@ def ground(name, soil_col, soil=('dry_ground_01',), rock=('rock_face', 'cliff_si
     in metres and how much of the face they take (the noise's range, from 0.56 to 0.74 by default: higher is fewer);
     tint=[(colour, metres, from, to), ...]: stains of another colour in patches that many metres across (rust, lichen),
     each over the share of the face the noise's range gives; snow_slope: the steepness (the normal's height) from which
-    the snow begins to lie, and from which it lies whole"""
+    the snow begins to lie, and from which it lies whole; slabs=(length, width, tone, lines apart, their colour): where blend
+    says, great paving stones with their joints, each its own tone, and lines of paler stone between them"""
     m = L.new_mat(name)
     N = L.Nodes(m)
     geo = N.n('ShaderNodeNewGeometry')
@@ -787,7 +788,24 @@ def ground(name, soil_col, soil=('dry_ground_01',), rock=('rock_face', 'cliff_si
         # blend = (attribute, colour) or (attribute, colour, scans): where the attribute says, another soil
         at = attr(N, blend[0])
         bdet = det if len(blend) < 3 else scans(N, blend[2], X, Y, 0.0)[0]
-        col = cmix(N, at, col, cmul(N, bdet, tuple(blend[1][:3])))
+        bc = cmul(N, bdet, tuple(blend[1][:3]))
+        if slabs is not None:
+            bt = N.n('ShaderNodeTexBrick')
+            N.link(Pp, bt.inputs['Vector'])
+            bt.offset = 0.5
+            for k_, v_ in (('Scale', 1.0), ('Mortar Size', 0.022), ('Mortar Smooth', 0.3), ('Bias', 0.0), ('Brick Width', slabs[0]), ('Row Height', slabs[1])):
+                bt.inputs[k_].default_value = v_
+            t_ = slabs[2]
+            bt.inputs['Color1'].default_value, bt.inputs['Color2'].default_value, bt.inputs['Mortar'].default_value = (1.0 - t_,) * 3 + (1.0,), (1.0 + t_,) * 3 + (1.0,), (0.34, 0.32, 0.29, 1.0)
+            bc = cmul(N, bc, bt.outputs['Color'])
+            wear = N.n('ShaderNodeTexNoise', Pp, None, 0.09, 5.0, 0.62).outputs['Factor']    # where many feet have gone, and where the rain stands
+            bc = cscale(N, bc, N.math('ADD', 0.74, N.math('MULTIPLY', wear, 0.52)))
+            if len(slabs) > 3:
+                ap = slabs[3]
+                dist = lambda C_, off: N.math('MULTIPLY', N.math('ABSOLUTE', N.math('SUBTRACT', N.math('FRACT', N.math('DIVIDE', N.math('ADD', C_, off), ap)), 0.5)), ap)
+                ln_ = N.math('MAXIMUM', N.math('LESS_THAN', dist(X, ap * 1000.5), 0.42), N.math('LESS_THAN', dist(Y, ap * 0.5), 0.42))
+                bc = cmix(N, ln_, bc, cmul(N, bdet, tuple(slabs[4][:3])))
+        col = cmix(N, at, col, bc)
     if sand is not None:
         sd, sr, sh = scans(N, sand, X, Y, 0.0)
         wob = N.n('ShaderNodeTexNoise', Pp, None, 0.03, 3.0, 0.5).outputs['Factor']
