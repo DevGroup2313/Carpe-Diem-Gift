@@ -1,0 +1,306 @@
+/* the door over the whole screen, third design: its shape (each app's colours, pictures and fonts are its own, by Day and by Night) */
+html body.cdx-door-open #cd-door-badge{ display:none !important; }
+DOOR{
+  position:fixed !important; inset:0 !important; z-index:99990 !important; display:block !important;
+  padding:0 !important; margin:0 !important; overflow:hidden !important;
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+}
+/* a tooled frame round the whole door: two fine rules and a small ornament at each corner */
+DOOR::after{ content:""; position:absolute; inset:12px; z-index:3; pointer-events:none; border:1px solid var(--cdx-frame);
+  outline:1px solid var(--cdx-frame2); outline-offset:3px; border-radius:2px;
+  background:var(--cdx-corner) left -1px top -1px/22px 22px no-repeat, var(--cdx-corner) right -1px top -1px/22px 22px no-repeat,
+    var(--cdx-corner) left -1px bottom -1px/22px 22px no-repeat, var(--cdx-corner) right -1px bottom -1px/22px 22px no-repeat; }
+DOOR > .cd-rsz{ display:none !important; }
+/* the signature lift (26 December 2026). The owner's words: "give the introduction door of both apps the animated popped out 3D raised
+   look upon hover to really match with my signature style and the rest of the app". The same recipe as the apps' own cards: a lit upper
+   edge, a solid lower edge and a shadow in three depths, matte. A card stands up from the page at rest; it rises and its shadow spreads
+   when it is pointed at, and goes down when it is pressed. The colours are each look's (--lift-hi ... in the app's own look file). */
+DOOR{ --cdx-spring:cubic-bezier(.34,1.45,.64,1);
+  --lift-rest:inset 0 1px 0 var(--lift-hi), inset 0 calc(-2 * var(--u)) 0 var(--lift-lo), 0 calc(2 * var(--u)) 0 var(--lift-edge), 0 calc(4 * var(--u)) calc(5 * var(--u)) var(--lift-1), 0 calc(9 * var(--u)) calc(13 * var(--u)) var(--lift-2), 0 calc(17 * var(--u)) calc(24 * var(--u)) var(--lift-3);
+  --lift-up:inset 0 1px 0 var(--lift-hi), inset 0 calc(-2 * var(--u)) 0 var(--lift-lo), 0 calc(4 * var(--u)) 0 var(--lift-edge), 0 calc(9 * var(--u)) calc(11 * var(--u)) var(--lift-1), 0 calc(18 * var(--u)) calc(24 * var(--u)) var(--lift-2), 0 calc(32 * var(--u)) calc(42 * var(--u)) var(--lift-3);
+  --lift-down:inset 0 calc(2 * var(--u)) calc(5 * var(--u)) var(--lift-1), 0 0 0 0 rgba(0,0,0,0), 0 calc(1 * var(--u)) 0 var(--lift-edge);
+  --lift-chip:inset 0 1px 0 var(--lift-hi), inset 0 calc(-1.5 * var(--u)) 0 var(--lift-lo), 0 calc(1.5 * var(--u)) 0 var(--lift-edge), 0 calc(3 * var(--u)) calc(4 * var(--u)) var(--lift-1), 0 calc(6 * var(--u)) calc(9 * var(--u)) var(--lift-2);
+  --lift-chip-up:inset 0 1px 0 var(--lift-hi), inset 0 calc(-1.5 * var(--u)) 0 var(--lift-lo), 0 calc(3 * var(--u)) 0 var(--lift-edge), 0 calc(7 * var(--u)) calc(8 * var(--u)) var(--lift-1), 0 calc(13 * var(--u)) calc(18 * var(--u)) var(--lift-2), 0 calc(22 * var(--u)) calc(30 * var(--u)) var(--lift-3);
+  --bar-rest:0 calc(2 * var(--u)) 0 var(--lift-edge), 0 calc(5 * var(--u)) calc(6 * var(--u)) var(--lift-1), 0 calc(11 * var(--u)) calc(15 * var(--u)) var(--lift-2), 0 calc(20 * var(--u)) calc(28 * var(--u)) var(--lift-3);
+  --bar-up:inset 0 1px 0 rgba(255,255,255,.55), 0 calc(3.5 * var(--u)) 0 var(--bar-label-edge, var(--bar-hot-edge)), 0 calc(8 * var(--u)) calc(9 * var(--u)) rgba(0,0,0,.34), 0 calc(16 * var(--u)) calc(20 * var(--u)) rgba(0,0,0,.24), 0 calc(8 * var(--u)) calc(22 * var(--u)) var(--bar-glow, rgba(0,0,0,.10)); }
+DOOR > .modal{
+  position:absolute !important; left:0 !important; top:0 !important; right:auto !important; bottom:auto !important;
+  width:100% !important; height:100% !important; max-width:none !important; max-height:none !important;
+  min-width:0 !important; min-height:0 !important; margin:0 !important; box-sizing:border-box !important;
+  border:0 !important; border-radius:0 !important; box-shadow:none !important;
+  background:var(--cdx-grain), var(--cdx-ground) !important; transform:none !important; resize:none !important;
+  overflow-x:hidden !important; overflow-y:auto !important; scrollbar-width:none !important; -ms-overflow-style:none !important;
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) 1px minmax(0,1fr) !important;
+  grid-template-rows:auto minmax(auto,1fr) auto !important;   /* the middle row grows with its words (French runs longer) and the door scrolls, never over the keys (669) */
+  grid-template-areas:"top top top" "left rule right" "foot foot foot" !important;
+  column-gap:clamp(36px,4.6vw,80px) !important; row-gap:0 !important;
+  padding:40px max(5vw,40px,calc((100% - 1220px) / 2)) 34px !important;
+}
+DOOR > .modal::-webkit-scrollbar{ display:none !important; width:0 !important; height:0 !important; }
+DOOR > .modal > *{ cursor:auto !important; touch-action:auto !important; }
+
+DOOR .cdx-top{ grid-area:top; display:flex !important; justify-content:space-between !important; align-items:center !important; padding:2px 0 0 !important; margin:0 0 calc(16 * var(--u)) !important; position:relative; z-index:4; }
+DOOR .cdx-top > *{ margin:0 !important; }   /* the bar itself: cd_bar.css, forge_bar.css */
+
+/* left: the emblem, and the name beneath it as on a plate under an object in a cabinet */
+DOOR .cdx-left{ grid-area:left; align-self:center; min-width:0; text-align:center; padding:0 0 10px; position:relative; }
+DOOR .cdx-stage{ position:relative; width:min(100%, var(--cdx-stage-w, 420px)); margin:0 auto; cursor:pointer !important; outline:none;
+  -webkit-tap-highlight-color:transparent; -webkit-user-select:none; user-select:none; }
+DOOR .cdx-plate{ position:absolute; left:var(--cdx-plate-x, 50%); top:var(--cdx-plate-y, 50%); width:var(--cdx-plate-size, 150%); aspect-ratio:1/1; transform:translate(-50%,-50%);
+  color:var(--cdx-plate); opacity:var(--cdx-plate-op, .5); pointer-events:none; z-index:0; }
+DOOR .cdx-plate svg{ display:block; width:100%; height:100%; overflow:visible; }
+DOOR .cdx-obj{ position:relative; z-index:1; width:100%; aspect-ratio:var(--cdx-ar, 1); }
+DOOR .cdx-o{ position:absolute; inset:0; z-index:1; display:block; background:transparent no-repeat center / 100% 100%; pointer-events:none; }
+DOOR .cdx-o2, DOOR .cdx-o3{ transform-origin:var(--cdx-pivot, 50% 50%); transition:opacity .3s ease; }
+DOOR .cdx-o3{ opacity:0; }
+DOOR .cdx-stage.cdx-up .cdx-o2{ opacity:0; }
+DOOR .cdx-stage.cdx-up .cdx-o3{ opacity:1; }
+DOOR .cdx-flare{ position:absolute; left:var(--cdx-spark-x, 50%); top:var(--cdx-spark-y, 40%); width:46%; aspect-ratio:1/1; border-radius:50%;
+  transform:translate(-50%,-50%); opacity:0; pointer-events:none; background:radial-gradient(closest-side, var(--cdx-flare), rgba(255,140,40,0) 100%); }
+DOOR .cdx-sparks{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+DOOR .cdx-lift{ position:absolute; inset:0; z-index:1; transition:transform .42s var(--cdx-spring); }
+DOOR .cdx-shade{ position:absolute; z-index:0; left:var(--cdx-shade-x, 50%); top:var(--cdx-shade-y, 88%); width:var(--cdx-shade-w, 70%); height:13%; border-radius:50%; pointer-events:none;
+  background:radial-gradient(closest-side, var(--cdx-shade), rgba(0,0,0,0) 100%); opacity:0; transform:translate(-50%,-50%) scale(.82); transition:opacity .3s ease, transform .42s var(--cdx-spring); }
+@media (hover:hover){
+  DOOR .cdx-stage:hover .cdx-lift{ transform:translateY(calc(-9 * var(--u))); }
+  DOOR .cdx-stage:hover .cdx-shade{ opacity:1; transform:translate(-50%,-50%) scale(1); }
+}
+DOOR .cdx-stage:focus-visible .cdx-lift{ transform:translateY(calc(-9 * var(--u))); }
+DOOR .cdx-stage:focus-visible .cdx-shade{ opacity:1; transform:translate(-50%,-50%) scale(1); }
+DOOR .cdx-stage:active .cdx-lift{ transform:translateY(calc(1 * var(--u))); transition-duration:.09s; }
+DOOR .cdx-stage:active .cdx-shade{ opacity:.4; transform:translate(-50%,-50%) scale(.8); transition-duration:.09s; }
+
+DOOR .cdx-hero{ padding:0 !important; text-align:center !important; margin-top:6px !important; position:relative; z-index:1; }
+DOOR .cdx-seal{ display:none !important; }
+DOOR .cdx-name{ font-family:var(--cdx-display) !important; font-weight:600 !important; font-size:54px !important; line-height:1.02 !important;
+  letter-spacing:.06em !important; margin-top:4px !important; color:var(--cdx-word) !important; }
+DOOR .cdx-sub{ gap:14px !important; margin-top:10px !important; }
+DOOR .cdx-sub > span:not([data-cd-latin]):not(:nth-child(2)){ width:70px !important; background:var(--cdx-rule) !important; opacity:1 !important; }
+DOOR .cdx-sub > span[data-cd-latin], DOOR .cdx-sub > span:nth-child(2){ font-family:var(--cdx-display) !important; font-weight:600 !important;
+  font-size:12px !important; letter-spacing:.26em !important; color:var(--cdx-label) !important; }
+DOOR .cdx-tag{ font-family:var(--cdx-text-font) !important; font-style:italic !important; font-weight:500 !important; font-size:21px !important;
+  margin-top:12px !important; color:var(--cdx-accent) !important; background:none !important; border:0 !important; box-shadow:none !important; padding:0 !important; }
+
+DOOR .cdx-rule{ grid-area:rule; align-self:stretch; margin:56px 0 !important; position:relative; width:1px !important; padding:0 !important;
+  background:linear-gradient(180deg, transparent 0%, var(--cdx-rule) 18%, var(--cdx-rule) calc(50% - 16px), transparent calc(50% - 16px),
+    transparent calc(50% + 16px), var(--cdx-rule) calc(50% + 16px), var(--cdx-rule) 82%, transparent 100%) !important; }
+DOOR .cdx-rule::after{ content:""; position:absolute; left:50%; top:50%; width:9px; height:9px;
+  transform:translate(-50%,-50%) rotate(45deg); background:var(--cdx-diamond) !important; box-shadow:0 0 0 3px var(--cdx-diamond-ring); }
+
+/* right: the welcome, the day's choices and the keys */
+DOOR .cdx-right{ grid-area:right; align-self:center; justify-self:start; width:100%; max-width:560px; min-width:0; padding:6px 0 12px; }
+DOOR .cdx-welcome{ margin:0 0 22px; text-align:left; }
+DOOR .cdx-intro{ font-family:var(--cdx-text-font) !important; font-weight:500 !important; font-size:20px !important; line-height:1.5 !important;
+  color:var(--cdx-text) !important; max-width:540px; margin:0 !important; text-align:left !important; }
+DOOR .cdx-intro > div:first-child::first-letter{ font-family:var(--cdx-display); font-weight:600; font-size:2.35em; line-height:.9; float:left;
+  margin:.05em .1em 0 0; color:var(--cdx-initial); }
+DOOR .cdx-greet{ font-family:var(--cdx-text-font) !important; font-style:italic !important; font-size:18px !important; margin:10px 0 0 !important;
+  text-align:left !important; color:var(--cdx-accent) !important; }
+DOOR .cdx-wx{ justify-content:flex-start !important; gap:8px !important; margin:0 !important; flex-wrap:wrap !important; }
+DOOR .cdx-wx > div:first-child, DOOR .cdx-shapes-h{ flex-basis:100% !important; display:flex !important; align-items:center !important; gap:10px !important;
+  text-align:left !important; font-family:var(--cdx-display) !important; font-weight:600 !important; font-size:11.5px !important; letter-spacing:.24em !important;
+  text-transform:uppercase !important; color:var(--cdx-label) !important; margin:0 0 4px !important; }
+DOOR .cdx-wx > div:first-child::before, DOOR .cdx-shapes-h::before{ content:""; flex:0 0 auto; width:6px; height:6px; transform:rotate(45deg); background:var(--cdx-diamond); }
+DOOR .cdx-wx > div:first-child::after, DOOR .cdx-shapes-h::after{ content:""; flex:1 1 auto; max-width:120px; height:1px; background:linear-gradient(90deg,var(--cdx-rule),transparent); }
+DOOR .cdx-wx .cd-sky-break{ display:none !important; }
+DOOR .cdx-chip{ font-family:var(--cdx-text-font) !important; font-weight:600 !important; font-size:16px !important; padding:5px 14px !important;
+  border-radius:999px !important; background:var(--cdx-chip) !important; border:1px solid var(--cdx-chip-edge) !important; color:var(--cdx-chip-ink) !important;
+  box-shadow:var(--lift-chip) !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; filter:none !important; transform:none !important; transition:transform .24s var(--cdx-spring), box-shadow .22s ease, border-color .16s ease !important; }
+DOOR .cdx-chip.cdx-on{ border-color:var(--cdx-chip-on-edge) !important; color:var(--cdx-accent) !important; background:var(--cdx-chip-on) !important; }
+@media (hover:hover){ DOOR .cdx-chip:hover, DOOR .cdx-more:hover{ transform:translateY(calc(-3 * var(--u))) !important; box-shadow:var(--lift-chip-up) !important; border-color:var(--cdx-chip-on-edge) !important; } }
+DOOR .cdx-chip:focus-visible, DOOR .cdx-more:focus-visible{ transform:translateY(calc(-3 * var(--u))) !important; box-shadow:var(--lift-chip-up) !important; outline:2px solid var(--cdx-accent) !important; outline-offset:3px !important; }
+DOOR .cdx-chip:active, DOOR .cdx-more:active{ transform:translateY(calc(1 * var(--u))) !important; box-shadow:var(--lift-down) !important; transition-duration:.07s !important; }
+DOOR .cdx-vibe{ text-align:left !important; margin:12px 0 22px !important; font-family:var(--cdx-text-font) !important; font-style:italic !important;
+  font-size:17.5px !important; color:var(--cdx-accent) !important; }
+DOOR .cdx-enter, DOOR .cdx-shapes{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+DOOR .cdx-enter.cdx-one{ grid-template-columns:minmax(0,1fr); max-width:calc(50% - 6px); }
+DOOR .cdx-shapes-h{ margin:24px 0 10px !important; }
+DOOR .cdx-key{ position:relative !important; margin:0 !important; width:100% !important; min-height:88px; box-sizing:border-box !important; align-items:flex-start !important;
+  padding:16px 18px 15px !important; border-radius:12px !important; background:var(--cdx-card) !important; border:1px solid var(--cdx-card-edge) !important;
+  box-shadow:var(--lift-rest) !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; filter:none !important; text-align:left !important;
+  transform:none !important; transition:transform .28s var(--cdx-spring), box-shadow .24s ease !important; }
+DOOR .cdx-key::before{ content:""; position:absolute; inset:4px; border:1px solid var(--cdx-card-hair); border-radius:9px; pointer-events:none; }
+DOOR .cdx-key > div{ width:100% !important; min-width:0 !important; position:relative; }
+DOOR .cdx-key, DOOR .cdx-key *{ white-space:normal !important; overflow-wrap:break-word !important; text-overflow:clip !important; min-width:0 !important; }
+DOOR .cdx-key > div > div:first-child{ display:flex !important; align-items:center !important; gap:10px !important; overflow:visible !important; }
+DOOR .cdx-key > div > div:last-child{ overflow:visible !important; }
+DOOR .cdx-key .cdx-ico{ flex:0 0 32px !important; width:32px !important; height:32px !important; border-radius:50% !important; display:inline-flex !important;
+  align-items:center !important; justify-content:center !important; font-size:16px !important; line-height:1 !important; background:var(--cdx-roundel) !important;
+  box-shadow:var(--cdx-roundel-lift) !important; transition:transform .32s var(--cdx-spring), box-shadow .24s ease !important; }
+DOOR .cdx-key .cdx-kt, DOOR .cdx-key > div > div:first-child span:last-child{ font-family:var(--cdx-text-font) !important; font-weight:700 !important;
+  font-size:19px !important; line-height:1.15 !important; color:var(--cdx-key-title) !important; }
+DOOR .cdx-key > div > div:last-child{ font-family:var(--cdx-text-font) !important; font-weight:500 !important; color:var(--cdx-text) !important;
+  font-size:15.5px !important; line-height:1.38 !important; margin-top:6px !important; }
+@media (hover:hover){
+  DOOR .cdx-key:hover{ transform:translateY(calc(-5 * var(--u))) !important; box-shadow:var(--lift-up) !important; }
+  DOOR .cdx-key:hover .cdx-ico{ transform:translateY(calc(-2 * var(--u))) scale(1.07) !important; box-shadow:inset 0 1px 0 var(--lift-hi), 0 calc(2 * var(--u)) 0 var(--lift-edge), 0 calc(5 * var(--u)) calc(7 * var(--u)) var(--lift-1) !important; }   /* the round plate stands a little higher than its card */
+}
+DOOR .cdx-key:focus-visible{ transform:translateY(calc(-5 * var(--u))) !important; box-shadow:var(--lift-up) !important; outline:2px solid var(--cdx-accent) !important; outline-offset:3px !important; }
+DOOR .cdx-key:active{ transform:translateY(calc(2 * var(--u))) !important; box-shadow:var(--lift-down) !important; transition-duration:.08s !important; }
+DOOR .cdx-key:active .cdx-ico{ transform:none !important; transition-duration:.08s !important; }
+/* the first key: the door's own way in, in the look's strongest colour and with its own edge */
+DOOR .cdx-key.cdx-go{ --lift-hi:var(--lift-go-hi); --lift-lo:var(--lift-go-lo); --lift-edge:var(--lift-go-edge); background:var(--cdx-go) !important; border-color:var(--cdx-go-edge) !important;
+  --lift-rest:inset 0 1px 0 var(--lift-go-hi), inset 0 calc(-2 * var(--u)) 0 var(--lift-go-lo), 0 calc(2 * var(--u)) 0 var(--lift-go-edge), 0 calc(4 * var(--u)) calc(6 * var(--u)) var(--lift-1), 0 calc(10 * var(--u)) calc(15 * var(--u)) var(--lift-2), 0 calc(18 * var(--u)) calc(26 * var(--u)) var(--lift-3);
+  --lift-up:inset 0 1px 0 var(--lift-go-hi), inset 0 calc(-2 * var(--u)) 0 var(--lift-go-lo), 0 calc(4 * var(--u)) 0 var(--lift-go-edge), 0 calc(9 * var(--u)) calc(12 * var(--u)) var(--lift-1), 0 calc(19 * var(--u)) calc(26 * var(--u)) var(--lift-2), 0 calc(33 * var(--u)) calc(44 * var(--u)) var(--lift-3);
+  --lift-down:inset 0 calc(3 * var(--u)) calc(7 * var(--u)) rgba(0,0,0,.30), 0 0 0 0 rgba(0,0,0,0), 0 calc(1 * var(--u)) 0 var(--lift-go-edge); }
+DOOR .cdx-key.cdx-go::before{ border-color:var(--cdx-go-hair); }
+@media (min-width: 761px){
+  DOOR .cdx-key.cdx-go{ align-items:center !important; padding-right:calc(66 * var(--u)) !important; }
+  DOOR .cdx-key.cdx-go::after{ content:"" !important; display:block !important; position:absolute !important; inset:auto !important; right:calc(18 * var(--u)) !important; top:50% !important; width:calc(34 * var(--u)) !important; height:calc(34 * var(--u)) !important;
+    margin:calc(-17 * var(--u)) 0 0 !important; border-radius:50% !important; border:1px solid var(--cdx-go-hair) !important; opacity:1 !important; pointer-events:none; animation:none !important;
+    background:var(--cdx-go-arrow) center/calc(17 * var(--u)) calc(17 * var(--u)) no-repeat, linear-gradient(180deg, rgba(255,255,255,.17), rgba(255,255,255,.05)) !important; box-shadow:0 calc(1 * var(--u)) 0 var(--lift-go-edge), 0 calc(3 * var(--u)) calc(5 * var(--u)) rgba(0,0,0,.20) !important;
+    transform:none !important; transition:transform .32s var(--cdx-spring), box-shadow .24s ease !important; }
+}
+@media (hover:hover) and (min-width: 761px){ DOOR .cdx-key.cdx-go:hover::after{ transform:translate(calc(3 * var(--u)), calc(-2 * var(--u))) scale(1.06) !important; box-shadow:0 calc(2.5 * var(--u)) 0 var(--lift-go-edge), 0 calc(7 * var(--u)) calc(9 * var(--u)) rgba(0,0,0,.28) !important; } }
+DOOR .cdx-key.cdx-go .cdx-kt, DOOR .cdx-key.cdx-go > div > div:first-child span:last-child{ color:var(--cdx-go-title) !important; }
+DOOR .cdx-key.cdx-go > div > div:last-child{ color:var(--cdx-go-desc) !important; }
+DOOR .cdx-key.cdx-tour-wide{ grid-column:1 / -1; min-height:0 !important; padding-top:12px !important; padding-bottom:12px !important; align-items:center !important; }
+DOOR .cdx-key.cdx-tour-wide > div{ display:flex !important; align-items:center !important; flex-wrap:wrap !important; column-gap:14px !important; row-gap:2px !important; }
+DOOR .cdx-key.cdx-tour-wide > div > div:last-child{ margin-top:0 !important; }
+DOOR .cdx-more{ display:inline-flex !important; width:auto !important; max-width:none !important; align-items:center !important;
+  margin:14px 0 0 !important; padding:6px 16px !important; border-radius:999px !important; font-family:var(--cdx-text-font) !important; font-weight:600 !important; font-size:16px !important;
+  background:var(--cdx-chip) !important; border:1px solid var(--cdx-chip-edge) !important; color:var(--cdx-chip-ink) !important;
+  box-shadow:var(--lift-chip) !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; filter:none !important; transform:none !important; transition:transform .24s var(--cdx-spring), box-shadow .22s ease, border-color .16s ease !important; }
+
+/* the foot */
+DOOR .cdx-foot{ grid-area:foot; text-align:center; padding:16px 0 10px; }
+DOOR .cdx-skip{ position:relative; margin:0 0 14px !important; color:var(--cdx-text) !important; font-family:var(--cdx-text-font) !important; font-weight:500 !important; font-size:16px !important; }
+DOOR .cdx-switch{ position:absolute !important; opacity:0 !important; width:40px !important; height:24px !important; margin:0 !important; }
+DOOR .cdx-track{ position:relative; display:inline-block; flex:0 0 auto; width:40px; height:24px; border-radius:999px;
+  background:var(--cdx-track); box-shadow:inset 0 1px 2px rgba(0,0,0,.14); transition:background .2s ease; }
+DOOR .cdx-knob{ position:absolute; left:3px; top:3px; width:18px; height:18px; border-radius:50%; background:var(--cdx-knob);
+  box-shadow:0 1px 0 var(--lift-edge), 0 2px 3px rgba(0,0,0,.20), 0 3px 6px rgba(0,0,0,.12); transition:transform .26s var(--cdx-spring), box-shadow .2s ease; }
+@media (hover:hover){
+  DOOR .cdx-skip:hover .cdx-knob{ transform:translateY(-1.5px) scale(1.08); box-shadow:0 2px 0 var(--lift-edge), 0 5px 6px rgba(0,0,0,.24), 0 8px 12px rgba(0,0,0,.14); }
+  DOOR .cdx-skip:hover .cdx-switch:checked + .cdx-track .cdx-knob{ transform:translate(16px,-1.5px) scale(1.08); }
+}
+DOOR .cdx-switch:checked + .cdx-track{ background:var(--cdx-track-on); }
+DOOR .cdx-switch:checked + .cdx-track .cdx-knob{ transform:translateX(16px); }
+DOOR .cdx-switch:focus-visible + .cdx-track{ outline:2px solid var(--cdx-accent); outline-offset:2px; }
+DOOR .cdx-credit{ margin-top:0 !important; padding-top:0 !important; border-top:0 !important; color:var(--cdx-credit) !important; font-family:var(--cdx-text-font) !important;
+  font-style:italic !important; font-weight:500 !important; font-size:15.5px !important; }
+DOOR .cdx-copy{ margin-top:4px !important; color:var(--cdx-text3) !important; font-size:11.5px !important; }
+
+/* phones and tablets standing up: one column, the emblem first */
+@media (max-width: 760px), (max-width: 1100px) and (orientation: portrait){
+  DOOR > .modal{
+    grid-template-columns:minmax(0,1fr) !important; grid-template-rows:auto minmax(0,1fr) auto auto minmax(0,1fr) auto !important;
+    grid-template-areas:"top" "sp1" "left" "right" "sp2" "foot" !important; padding:34px max(22px, calc((100% - 640px) / 2)) 36px !important;
+  }
+  DOOR::after{ inset:8px; }
+  DOOR .cdx-rule{ display:none !important; }
+  DOOR .cdx-left{ padding:6px 0 4px; }
+  DOOR .cdx-stage{ width:min(78vw, var(--cdx-stage-w-phone, 300px)); }
+  DOOR .cdx-name{ font-size:40px !important; }
+  DOOR .cdx-tag{ font-size:19px !important; margin-top:10px !important; }
+  DOOR .cdx-right{ justify-self:stretch; max-width:none; padding:24px 0 6px; }
+  DOOR .cdx-welcome{ text-align:center; }
+  DOOR .cdx-intro{ font-size:18.5px !important; text-align:center !important; margin:0 auto !important; }
+  DOOR .cdx-intro > div:first-child::first-letter{ float:none; font-size:1em; margin:0; font-family:inherit; color:inherit; }
+  DOOR .cdx-greet{ text-align:center !important; }
+  DOOR .cdx-wx{ justify-content:center !important; }
+  DOOR .cdx-wx > div:first-child, DOOR .cdx-shapes-h{ justify-content:center !important; }
+  DOOR .cdx-wx > div:first-child::after, DOOR .cdx-shapes-h::after{ display:none; }
+  DOOR .cdx-vibe{ text-align:center !important; }
+  DOOR .cdx-enter, DOOR .cdx-shapes{ gap:10px; }
+  DOOR .cdx-enter.cdx-one{ max-width:none; }
+  DOOR .cdx-key{ min-height:0; padding:13px 13px 12px !important; }
+  DOOR .cdx-key .cdx-kt, DOOR .cdx-key > div > div:first-child span:last-child{ font-size:17.5px !important; }
+  DOOR .cdx-key > div > div:last-child{ font-size:14.5px !important; }
+  DOOR .cdx-key .cdx-ico{ flex-basis:28px !important; width:28px !important; height:28px !important; font-size:14px !important; }
+  DOOR .cdx-foot{ padding:22px 0 6px; }
+}
+@media (min-width: 600px) and (max-width: 1100px) and (orientation: portrait){
+  DOOR .cdx-stage{ width:min(60vw, 360px); }
+  DOOR .cdx-name{ font-size:50px !important; }
+  DOOR .cdx-intro{ font-size:19.5px !important; }
+}
+/* small laptops, and tablets held sideways: the same door set closer, so that all of it is in view without scrolling (at 1180 by 820,
+   an iPad's window, the foot stood on the frame; at 1280 by 720 the last lines were below the window). Each of the closer settings
+   begins where the roomier one stops fitting: the conditions are written by door_fit.py from measured heights */
+@media {{closer}}{
+  DOOR > .modal{ padding-top:30px !important; padding-bottom:26px !important; }
+  DOOR .cdx-top{ margin-bottom:10px !important; }
+  DOOR .cdx-stage{ width:min(100%, var(--cdx-stage-w-short, 340px)); }
+  DOOR .cdx-name{ font-size:46px !important; }
+  DOOR .cdx-right{ padding:2px 0 4px !important; }
+  DOOR .cdx-welcome{ margin-bottom:16px !important; }
+  DOOR .cdx-intro{ font-size:18.5px !important; line-height:1.42 !important; }
+  DOOR .cdx-intro > div:nth-child(n+3){ margin-top:9px !important; }
+  DOOR .cdx-vibe{ margin:9px 0 15px !important; }
+  DOOR .cdx-key{ min-height:70px; padding:11px 16px 10px !important; }
+  DOOR .cdx-key > div > div:last-child{ margin-top:4px !important; font-size:15px !important; line-height:1.3 !important; }
+  DOOR .cdx-shapes-h{ margin:17px 0 9px !important; }
+  DOOR .cdx-more{ margin:9px 0 0 !important; font-size:15px !important; padding:5px 15px !important; }
+  DOOR .cdx-foot{ padding:10px 0 2px; }
+  DOOR .cdx-skip{ margin-bottom:8px !important; }
+}
+/* the lowest windows (a small laptop with its window's own bar): closer again, so that the bar at the top takes nothing from the keys */
+@media {{closer still}}{
+  DOOR > .modal{ padding-top:25px !important; padding-bottom:22px !important; }
+  DOOR .cdx-top{ margin-bottom:8px !important; }
+  DOOR .cdx-right{ padding:0 0 2px !important; }
+  DOOR .cdx-welcome{ margin-bottom:12px !important; }
+  DOOR .cdx-intro{ font-size:17.5px !important; line-height:1.38 !important; }
+  DOOR .cdx-intro > div:nth-child(n+3){ margin-top:6px !important; }
+  DOOR .cdx-vibe{ margin:7px 0 11px !important; font-size:16.5px !important; }
+  DOOR .cdx-enter, DOOR .cdx-shapes{ gap:10px; }
+  DOOR .cdx-key{ min-height:64px; padding:9px 15px 9px !important; }
+  DOOR .cdx-shapes-h{ margin:13px 0 7px !important; }
+  DOOR .cdx-more{ margin:8px 0 0 !important; padding:4px 14px !important; }
+  DOOR .cdx-foot{ padding:8px 0 2px; }
+  DOOR .cdx-skip{ margin-bottom:6px !important; }
+}
+
+/* neater (25 December 2026). The owner's words: "This looks like a lot, its a bit cluttered and messy-looking, please neaten and fix
+   it". The emblem's hint is no longer a label drawn over the door (it is the emblem's tooltip and its spoken name). On phones and
+   tablets standing up the engraved plate rests, the welcome keeps its greeting and one line, the keys say less, with one edge, the day's shapes show
+   their names only, and the spacing is even. */
+DOOR .cdx-cap{ position:absolute !important; width:1px !important; height:1px !important; margin:-1px !important; padding:0 !important; border:0 !important;
+  overflow:hidden !important; clip:rect(0 0 0 0) !important; clip-path:inset(50%) !important; white-space:nowrap !important; box-shadow:none !important; }
+DOOR .cdx-stage:focus-visible{ outline:2px solid var(--cdx-accent); outline-offset:6px; border-radius:14px; }
+@media (max-width: 760px), (max-width: 1100px) and (orientation: portrait){
+  DOOR .cdx-plate{ display:none !important; }
+  DOOR .cdx-stage{ width:min(64vw, 270px) !important; }
+  DOOR .cdx-hero{ margin-top:2px !important; }
+  DOOR .cdx-name{ font-size:38px !important; }
+  DOOR .cdx-sub{ margin-top:8px !important; }
+  DOOR .cdx-sub > span:not([data-cd-latin]):not(:nth-child(2)){ width:40px !important; }
+  DOOR .cdx-tag{ font-size:18px !important; margin-top:8px !important; }
+  DOOR .cdx-right{ padding:20px 0 4px !important; }
+  DOOR .cdx-welcome{ margin:0 0 18px !important; }
+  DOOR .cdx-intro{ font-size:17px !important; line-height:1.45 !important; max-width:30em !important; }
+  DOOR .cdx-intro > div:nth-child(n+3){ display:none !important; }
+  DOOR .cdx-key::before{ display:none !important; }
+  DOOR .cdx-chip{ font-size:15px !important; padding:4px 12px !important; }
+  DOOR .cdx-vibe{ font-size:15.5px !important; margin:10px 0 18px !important; }
+  DOOR .cdx-key{ padding:12px 13px 11px !important; }
+  DOOR .cdx-key > div > div:last-child{ font-size:13.5px !important; line-height:1.35 !important; display:-webkit-box !important;
+    -webkit-box-orient:vertical !important; -webkit-line-clamp:2 !important; overflow:hidden !important; }
+  DOOR .cdx-key.cdx-tour-wide > div > div:last-child, DOOR .cdx-shapes .cdx-key > div > div:last-child{ display:none !important; }
+  DOOR .cdx-shapes .cdx-key{ padding:11px 13px !important; align-items:center !important; }
+  DOOR .cdx-key.cdx-go{ align-items:center !important; }
+  DOOR .cdx-shapes-h{ margin:20px 0 8px !important; }
+  DOOR .cdx-more{ display:flex !important; width:fit-content !important; margin:12px auto 0 !important; font-size:15px !important; padding:5px 14px !important; }   /* under centred headings, in the middle like them */
+}
+@media (min-width: 600px) and (max-width: 1100px) and (orientation: portrait){
+  DOOR .cdx-stage{ width:min(50vw, 330px) !important; }
+  DOOR .cdx-name{ font-size:46px !important; }
+}
+
+/* Minimal motion, the Forge's own Motion setting, and the system's when the app leaves it to the system: nothing moves; the shadow alone answers */
+CALM .cdx-key, CALM .cdx-chip, CALM .cdx-more, CALM .cdx-ico, CALM .cdx-lift, CALM .cdx-shade, CALM .cdx-knob, CALM .cl-icon.cl-icon, CALM .cl-icon.cl-icon::before, CALM .cl-icon.cl-icon::after{ transition:none !important; }
+CALM .cdx-key.cdx-go.cdx-go::after{ transform:none !important; transition:none !important; }
+CALM .cdx-key.cdx-key, CALM .cdx-chip.cdx-chip, CALM .cdx-more.cdx-more, CALM .cdx-key.cdx-key .cdx-ico, CALM .cdx-stage.cdx-stage .cdx-lift, CALM .cdx-top .cd-door-cluster .cl-icon.cl-icon.cl-icon, CALM .cdx-top .cd-door-cluster .cl-icon.cl-icon.cl-icon::before, CALM .cdx-top .cd-door-cluster .cl-icon.cl-icon.cl-icon::after{ transform:none !important; }
+@media (prefers-reduced-motion: reduce){
+  SYSCALM .cdx-key, SYSCALM .cdx-chip, SYSCALM .cdx-more, SYSCALM .cdx-ico, SYSCALM .cdx-lift, SYSCALM .cdx-shade, SYSCALM .cdx-knob, SYSCALM .cl-icon.cl-icon, SYSCALM .cl-icon.cl-icon::before, SYSCALM .cl-icon.cl-icon::after{ transition:none !important; }
+  SYSCALM .cdx-key.cdx-go.cdx-go::after{ transform:none !important; transition:none !important; }
+  SYSCALM .cdx-key.cdx-key, SYSCALM .cdx-chip.cdx-chip, SYSCALM .cdx-more.cdx-more, SYSCALM .cdx-key.cdx-key .cdx-ico, SYSCALM .cdx-stage.cdx-stage .cdx-lift, SYSCALM .cdx-top .cd-door-cluster .cl-icon.cl-icon.cl-icon, SYSCALM .cdx-top .cd-door-cluster .cl-icon.cl-icon.cl-icon::before, SYSCALM .cdx-top .cd-door-cluster .cl-icon.cl-icon.cl-icon::after{ transform:none !important; }
+}
+/* the lift turned off in the app's Display menu: everything lies flat, as in the app */
+FLAT, FLAT .cdx-key.cdx-go{ --lift-rest:0 0 0 0 rgba(0,0,0,0); --lift-up:0 0 0 0 rgba(0,0,0,0); --lift-down:0 0 0 0 rgba(0,0,0,0); --lift-chip:0 0 0 0 rgba(0,0,0,0); --lift-chip-up:0 0 0 0 rgba(0,0,0,0); --bar-rest:0 0 0 0 rgba(0,0,0,0); --bar-up:0 0 0 0 rgba(0,0,0,0); }
+FLAT .cdx-key.cdx-key, FLAT .cdx-chip.cdx-chip, FLAT .cdx-more.cdx-more, FLAT .cdx-key.cdx-key .cdx-ico, FLAT .cdx-stage.cdx-stage .cdx-lift, FLAT .cdx-top .cd-door-cluster .cl-icon.cl-icon.cl-icon, FLAT .cdx-top .cd-door-cluster .cl-icon.cl-icon.cl-icon::before, FLAT .cdx-top .cd-door-cluster .cl-icon.cl-icon.cl-icon::after{ transform:none !important; }
+FLAT .cdx-key.cdx-go.cdx-go::after{ transform:none !important; box-shadow:none !important; }
+FLAT .cdx-stage.cdx-stage .cdx-shade{ opacity:0; }
+FLAT .cdx-slab{ filter:none; }

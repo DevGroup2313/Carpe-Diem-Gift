@@ -1,0 +1,48 @@
+/* the keys at the top of the door: what every bar shares. The keys are the app's own (found by their exact words, so the letters are
+   never changed by a rule); each keeps what it opens. Every ornament is a piece of its own (class cdx-bit, put in by door_full.js).
+   Sizes are counted in --u, one pixel that grows with a large screen (door_fit.py). */
+/* the fine scale (26 December 2026). The owner's words: "Why are the buttons and the entire top bar of the introduction door of both
+   apps so big and chunky? It looks cheap and really bad." Every bar is drawn at seven tenths of its first size and its letters at about
+   five sixths, in a lighter weight, so that the keys stand at the size of the door's own chips; their lift is drawn again at that size */
+DOOR{ --fine:.7; --fz:1.2; --fmin:14.5px; }
+@media (max-width: 480px){ DOOR{ --fine:.82; --fz:1.08; --fmin:0px; } }
+DOOR .cdx-top{ --bu:var(--u); }
+DOOR .cdx-top .cd-door-cluster{ --u:calc(var(--bu) * var(--fine)) !important;
+--lift-rest:inset 0 1px 0 var(--lift-hi), inset 0 calc(-2 * var(--u)) 0 var(--lift-lo), 0 calc(2 * var(--u)) 0 var(--lift-edge), 0 calc(4 * var(--u)) calc(5 * var(--u)) var(--lift-1), 0 calc(9 * var(--u)) calc(13 * var(--u)) var(--lift-2), 0 calc(17 * var(--u)) calc(24 * var(--u)) var(--lift-3);
+  --lift-up:inset 0 1px 0 var(--lift-hi), inset 0 calc(-2 * var(--u)) 0 var(--lift-lo), 0 calc(4 * var(--u)) 0 var(--lift-edge), 0 calc(9 * var(--u)) calc(11 * var(--u)) var(--lift-1), 0 calc(18 * var(--u)) calc(24 * var(--u)) var(--lift-2), 0 calc(32 * var(--u)) calc(42 * var(--u)) var(--lift-3);
+  --lift-down:inset 0 calc(2 * var(--u)) calc(5 * var(--u)) var(--lift-1), 0 0 0 0 rgba(0,0,0,0), 0 calc(1 * var(--u)) 0 var(--lift-edge);
+  --lift-chip:inset 0 1px 0 var(--lift-hi), inset 0 calc(-1.5 * var(--u)) 0 var(--lift-lo), 0 calc(1.5 * var(--u)) 0 var(--lift-edge), 0 calc(3 * var(--u)) calc(4 * var(--u)) var(--lift-1), 0 calc(6 * var(--u)) calc(9 * var(--u)) var(--lift-2);
+  --lift-chip-up:inset 0 1px 0 var(--lift-hi), inset 0 calc(-1.5 * var(--u)) 0 var(--lift-lo), 0 calc(3 * var(--u)) 0 var(--lift-edge), 0 calc(7 * var(--u)) calc(8 * var(--u)) var(--lift-1), 0 calc(13 * var(--u)) calc(18 * var(--u)) var(--lift-2), 0 calc(22 * var(--u)) calc(30 * var(--u)) var(--lift-3);
+  --bar-rest:0 calc(2 * var(--u)) 0 var(--lift-edge), 0 calc(5 * var(--u)) calc(6 * var(--u)) var(--lift-1), 0 calc(11 * var(--u)) calc(15 * var(--u)) var(--lift-2), 0 calc(20 * var(--u)) calc(28 * var(--u)) var(--lift-3); }
+DOOR .cdx-top{ grid-column:3 !important; grid-row:1 !important; justify-content:flex-start !important; width:100% !important; max-width:calc(560 * var(--u)) !important; padding:0 !important; }
+DOOR .cdx-top .cd-door-cluster{ position:relative !important; isolation:isolate; display:flex !important; align-items:center !important; justify-content:flex-start !important; flex:1 1 auto !important;
+  width:100% !important; height:auto !important; min-width:0 !important; max-width:none !important; margin:0 !important; padding:0 !important; gap:0 !important; box-sizing:border-box !important; border:0 !important; border-radius:0 !important; overflow:visible !important;
+  background:none !important; box-shadow:none !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; filter:none !important; transform:none !important; }
+DOOR .cdx-top .cd-door-cluster::before, DOOR .cdx-top .cd-door-cluster::after{ content:none !important; }
+DOOR .cdx-top .cd-door-cluster .cl-icon{ position:relative !important; isolation:isolate; display:inline-flex !important; align-items:center !important; justify-content:center !important; flex:0 0 auto !important;
+  height:calc(44 * var(--u)) !important; width:auto !important; min-width:0 !important; margin:0 !important; padding:0 calc(16 * var(--u)) !important; box-sizing:border-box !important; border:0 !important; border-radius:calc(12 * var(--u)) !important; outline:none !important;
+  background:transparent !important; box-shadow:none !important; filter:none !important; opacity:1 !important; cursor:pointer !important; -webkit-tap-highlight-color:transparent;
+  font-family:var(--cdx-text-font) !important; font-weight:600 !important; font-size:max(var(--fmin, 0px), calc(18.5 * var(--u) * var(--fz, 1))) !important; line-height:1 !important; letter-spacing:0 !important; white-space:nowrap !important; color:var(--cdx-key-title) !important; text-shadow:none !important;
+  transform:none !important; transition:transform .28s var(--cdx-spring), box-shadow .24s ease, color .16s ease !important; }
+DOOR .cdx-top .cd-door-cluster .cl-icon::before, DOOR .cdx-top .cd-door-cluster .cl-icon::after{ content:none !important; }
+DOOR .cdx-top .cd-door-cluster .cl-icon[style*="display: none"]{ display:none !important; }
+DOOR .cdx-top .cd-door-cluster .cdx-lock svg{ width:calc(18 * var(--u)) !important; height:calc(18 * var(--u)) !important; }
+DOOR .cdx-top .cd-door-cluster .cdx-flag{ font-size:max(var(--fmin, 0px), calc(19 * var(--u) * var(--fz, 1))) !important; }
+DOOR .cdx-top .cd-door-cluster .cl-icon:focus-visible{ outline:2px solid var(--cdx-accent) !important; outline-offset:3px !important; }
+DOOR .cdx-bit{ font-style:normal; pointer-events:none; }
+DOOR .cdx-pic{ position:absolute; display:block; background-position:50% 100%; background-size:contain; background-repeat:no-repeat; transform-origin:50% 92%; transition:transform .42s var(--cdx-spring), filter .24s ease; will-change:auto; }
+DOOR [data-cdx="display"] .cdx-pic{ background-image:var(--pic-display); } DOOR [data-cdx="guide"] .cdx-pic{ background-image:var(--pic-guide); } DOOR [data-cdx="about"] .cdx-pic{ background-image:var(--pic-about); }
+DOOR [data-cdx="fr"] .cdx-pic{ background-image:var(--pic-fr); } DOOR [data-cdx="uk"] .cdx-pic{ background-image:var(--pic-uk); } DOOR [data-cdx="shut"] .cdx-pic{ background-image:var(--pic-shut); } DOOR [data-cdx="open"] .cdx-pic{ background-image:var(--pic-open); }
+/* the flag and the padlock are pictures in every form: their own sign (an emoji, which some computers write as two letters) stays, unseen */
+DOOR .cdx-top .cd-door-cluster .cdx-has-pic:is([data-cdx="fr"],[data-cdx="uk"],[data-cdx="open"],[data-cdx="shut"]){ font-size:0 !important; color:transparent !important; }
+DOOR .cdx-top .cd-door-cluster .cdx-has-pic:is([data-cdx="open"],[data-cdx="shut"]) svg{ display:none !important; }
+DOOR .cdx-has-pic:is([data-cdx="fr"],[data-cdx="uk"],[data-cdx="open"],[data-cdx="shut"]) .cdx-pic{ left:50%; top:50%; width:calc(var(--ps, 30) * var(--u)); height:calc(var(--ps, 30) * var(--u)); margin:calc(var(--ps, 30) * -.5 * var(--u)) 0 0 calc(var(--ps, 30) * -.5 * var(--u)); background-position:50% 50%;
+  filter:drop-shadow(0 calc(1.5 * var(--u)) calc(1 * var(--u)) var(--lift-edge)) drop-shadow(0 calc(3 * var(--u)) calc(3 * var(--u)) var(--lift-2)); }
+@media (hover:hover){ DOOR .cl-icon:hover .cdx-pic{ transform:translateY(calc(-3 * var(--u))) scale(1.14) rotate(-5deg); } }
+DOOR .cl-icon:focus-visible .cdx-pic{ transform:translateY(calc(-3 * var(--u))) scale(1.14) rotate(-5deg); }
+@media (max-width: 760px), (max-width: 1100px) and (orientation: portrait){ DOOR .cdx-top{ grid-column:1 !important; max-width:none !important; margin-bottom:12px !important; } }
+/* Minimal motion, the system's reduced motion, and the lift turned off in Display: nothing on the bar moves; the shadow or the colour alone answers */
+CALM .cdx-bit, CALM .cdx-bit *{ transition:none !important; animation:none !important; }
+CALM .cdx-pic, CALM .cdx-orn b, CALM .cdx-ic *{ transform:none !important; } CALM .cdx-sun svg{ transform:translateY(calc(7 * var(--u))) scale(.92) !important; }
+@media (prefers-reduced-motion: reduce){ SYSCALM .cdx-bit, SYSCALM .cdx-bit *{ transition:none !important; animation:none !important; } SYSCALM .cdx-pic, SYSCALM .cdx-orn b, SYSCALM .cdx-ic *{ transform:none !important; } SYSCALM .cdx-sun svg{ transform:translateY(calc(7 * var(--u))) scale(.92) !important; } }
+FLAT .cdx-pic, FLAT .cdx-orn b, FLAT .cdx-ic *{ transform:none !important; } FLAT .cdx-sun svg{ transform:translateY(calc(7 * var(--u))) scale(.92) !important; }

@@ -1,0 +1,10 @@
+// node sweep.js [PV|FILE=app:path] -> every form, both languages, landscape windows of 1100 to 3440 by 680 to 1440: where the door does not fit (scrolls), or its last line comes closer than 6 px to the frame
+const { chromium } = require('playwright'); const path = require('path'); const B = { cd: ['objects', 'line', 'crown', 'tray'], fg: ['shelf', 'scale', 'sunrise', 'raised'] };
+const WS = [1000, 1100, 1180, 1280, 1366, 1440, 1512, 1536, 1728, 1920, 2560, 3440], HS = []; for (let h = 700; h <= 1100; h += 25) HS.push(h); HS.push(1200, 1300, 1440);
+(async () => { const b = await chromium.launch(), out = []; let n = 0;
+  await Promise.all([['cd', 'en'], ['cd', 'fr'], ['fg', 'en'], ['fg', 'fr']].map(async ([a, l]) => { const p = await (await b.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+    await p.goto('file://' + path.resolve(__dirname, 'pv/' + a + '.html') + '#classic,day,' + l + ',' + B[a][0], { waitUntil: 'load' }); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(300);
+    for (const w of WS) for (const h of HS) { if (w / h < 1.05 || w / h > 2.8) continue; await p.setViewportSize({ width: w, height: h });
+      const r = await p.evaluate((bs) => bs.map((x) => { window.__look({ bar: x }); const m = document.querySelector('#cd-door .modal'), f = m.querySelector('.cdx-foot').lastElementChild.getBoundingClientRect(), t = m.querySelector('.cdx-top').getBoundingClientRect(), q = m.querySelector('.cdx-right').getBoundingClientRect(); return [x, m.scrollHeight - innerHeight, Math.round(innerHeight - 16 - f.bottom), m.scrollWidth - innerWidth, Math.round(q.top - t.bottom)]; }), B[a]);
+      for (const c of r) { n++; if (c[1] > 0 || c[2] < 5 || c[3] > 0) out.push([a, l, w, h, ...c]); } } }));
+  await b.close(); const by = {}; for (const o of out) { const k = [o[0], o[1], o[4]].join(' '); (by[k] = by[k] || []).push(`${o[2]}x${o[3]}(${o[5]},${o[6]})`); } for (const k in by) console.log(k, by[k].length + ':', by[k].slice(0, 14).join(' ')); console.log('measured', n, 'not right', out.length); })();

@@ -1,0 +1,167 @@
+/* The Forge's door in its four looks (670). The owner's words, 26 December 2026: "make sure that the introduction doors for both
+   apps fit with the colour palettes of both Day/Night and Classic/Folio looks". Until 669 one page served both looks by Day and one
+   both by Night. Now each look has its own, taken from the app behind the door:
+     Classic by Day    a bright workshop in cool steel, steel-blue words and tooling
+     Folio by Day      the workshop's ledger: warm paper, bronze tooling, umber words
+     Classic by Night  blue-black steel, pale steel words
+     Folio by Night    warm charcoal lit by the ember, copper and bronze tooling
+   The anvil, its sun and its glowing bar are the same object in all four, lit by a window by Day and by the fire by Night. */
+@font-face{ font-family:"CDX Cinzel"; font-weight:600; font-style:normal; font-display:swap; src:url(data:font/woff2;base64,{{font_cinzel600full}}) format("woff2"); }
+@font-face{ font-family:"CDX Cormorant"; font-weight:500; font-style:normal; font-display:swap; src:url(data:font/woff2;base64,{{font_cormorant500}}) format("woff2"); }
+@font-face{ font-family:"CDX Cormorant"; font-weight:500; font-style:italic; font-display:swap; src:url(data:font/woff2;base64,{{font_cormorant500i}}) format("woff2"); }
+@font-face{ font-family:"CDX Cormorant"; font-weight:600; font-style:normal; font-display:swap; src:url(data:font/woff2;base64,{{font_cormorant600}}) format("woff2"); }
+@font-face{ font-family:"CDX Cormorant"; font-weight:700; font-style:normal; font-display:swap; src:url(data:font/woff2;base64,{{font_cormorant700}}) format("woff2"); }
+DOOR{
+  --cdx-display:"CDX Cinzel","Cinzel","Trajan Pro",Optima,Georgia,serif;
+  --cdx-text-font:"CDX Cormorant","Cormorant Garamond",Garamond,Georgia,serif;
+  --cdx-ar:{{forge_ar}}; --cdx-spark-x:{{forge_sx}}; --cdx-spark-y:{{forge_sy}};
+  --cdx-stage-w:440px; --cdx-stage-n:440; --cdx-stage-w-phone:310px; --cdx-stage-short-n:384; --cdx-stage-w-short:clamp(330px, 42vh, 410px);
+  --cdx-plate-size:132%; --cdx-plate-y:50%;
+  --cdx-shade-x:40%; --cdx-shade-y:88%; --cdx-shade-w:62%;
+}
+CDAY{
+  --cdx-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .24 0 0 0 0 .32 0 0 0 0 .40 0 0 0 .18 -.06'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --cdx-ground:radial-gradient(30% 42% at 26% 44%, rgba(255,188,112,.22), rgba(255,188,112,0) 70%),
+    radial-gradient(40% 58% at 26% 50%, rgba(255,255,255,.96), rgba(255,255,255,0) 74%),
+    radial-gradient(130% 110% at 50% 50%, rgba(0,0,0,0) 62%, rgba(30,54,74,.12) 100%),
+    linear-gradient(180deg,#f7f9fa 0%,#e1e8ed 100%);
+  --cdx-frame:rgba(23,87,122,.44); --cdx-frame2:rgba(23,87,122,.22);
+  --cdx-corner:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Ccircle cx='11' cy='11' r='4.2' fill='%2358758a' fill-opacity='.9'/%3E%3Ccircle cx='10' cy='9.8' r='1.5' fill='%23fff' fill-opacity='.7'/%3E%3C/svg%3E");
+  --cdx-plate:#17577A; --cdx-plate-op:.28;
+  --cdx-word:#10293b; --cdx-accent:#17577A; --cdx-label:#17577A; --cdx-initial:#17577A;
+  --cdx-text:#2f3a44; --cdx-text3:#52606c; --cdx-credit:#17577A;
+  --cdx-rule:rgba(23,87,122,.34); --cdx-diamond:#b8692f; --cdx-diamond-ring:rgba(184,105,47,.15); --cdx-flare:rgba(255,190,110,.75);
+  --cdx-chip:#ffffff; --cdx-chip-edge:rgba(23,87,122,.34); --cdx-chip-ink:#2b3742; --cdx-chip-on:#dfeaf0; --cdx-chip-on-edge:#17577A;
+  --cdx-card:linear-gradient(180deg,#ffffff 0%,#f0f4f6 100%); --cdx-card-edge:rgba(23,87,122,.28); --cdx-card-hair:rgba(23,87,122,.20);
+  --cdx-key-title:#0E405C;
+  --cdx-roundel:radial-gradient(circle at 50% 35%,#ffffff 0%,#dde5ea 100%); --cdx-roundel-lift:inset 0 1px 0 #fff, 0 1px 2px rgba(16,30,44,.20);
+  --cdx-go:linear-gradient(180deg,#1f648b 0%,#134a69 100%); --cdx-go-edge:#0d3a54; --cdx-go-hair:rgba(200,224,238,.44);
+  --cdx-go-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12h14M13 6.2l5.8 5.8-5.8 5.8'/%3E%3C/svg%3E");
+  --cdx-go-title:#ffffff; --cdx-go-desc:rgba(232,242,248,.94);
+  --cdx-track:rgba(16,42,62,.20); --cdx-track-on:#17577A; --cdx-knob:#ffffff;
+  --lift-hi:rgba(255,255,255,.95); --lift-lo:rgba(16,42,58,.15); --lift-edge:rgba(16,38,56,.34); --lift-1:rgba(16,38,56,.22); --lift-2:rgba(16,38,56,.16); --lift-3:rgba(16,38,56,.10);
+  --lift-go-hi:rgba(255,255,255,.16); --lift-go-lo:rgba(4,20,32,.36); --lift-go-edge:#0a2d42;
+  --cdx-shade:rgba(16,34,50,.34);
+  /* the bar: brushed steel, steel rivets, keys that warm like hot iron */
+  --bar-face:linear-gradient(180deg,#f4f7f9 0%,#dde5ea 46%,#c7d2da 100%); --bar-rim:#a9b8c3; --bar-edge:#8296a5; --bar-brush-op:.34;
+  --bar-groove:linear-gradient(180deg,#93a5b2 0%,#aebcc6 100%); --bar-groove-in:rgba(16,34,50,.46); --bar-groove-lip:rgba(255,255,255,.85);
+  --bar-key:linear-gradient(180deg,#fdfefe 0%,#e2e9ee 100%); --bar-key-hi:rgba(255,255,255,1); --bar-key-lo:rgba(16,38,56,.18); --bar-key-edge:#7d909e; --bar-ink:#0E405C; --bar-ink-press:rgba(255,255,255,.9);
+  --bar-hot:radial-gradient(80% 190% at 50% 128%, #ffb871 0%, #ffcf9c 34%, #ffe6cb 70%, #fff3e4 100%); --bar-hot-ink:#7a3008; --bar-hot-edge:#c4611f; --bar-hot-rim:rgba(214,110,40,.75); --bar-glow:rgba(255,142,52,.52);
+  --bar-rivet:radial-gradient(circle at 38% 32%,#ffffff 0%,#b9c6cf 34%,#74899a 72%,#4f6475 100%);
+}
+FDAY{
+  --cdx-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .38 0 0 0 0 .30 0 0 0 0 .20 0 0 0 .20 -.06'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --cdx-ground:radial-gradient(30% 42% at 26% 44%, rgba(255,184,104,.32), rgba(255,184,104,0) 70%),
+    radial-gradient(40% 58% at 26% 50%, rgba(255,254,249,.96), rgba(255,254,249,0) 74%),
+    radial-gradient(130% 110% at 50% 50%, rgba(0,0,0,0) 62%, rgba(96,68,34,.12) 100%),
+    linear-gradient(180deg,#fcf9f3 0%,#efe8db 100%);
+  --cdx-frame:rgba(156,85,36,.50); --cdx-frame2:rgba(156,85,36,.24);
+  --cdx-corner:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Ccircle cx='11' cy='11' r='4.2' fill='%239c5524' fill-opacity='.78'/%3E%3Ccircle cx='10' cy='9.8' r='1.5' fill='%23fff' fill-opacity='.6'/%3E%3C/svg%3E");
+  --cdx-plate:#9c5524; --cdx-plate-op:.26;
+  --cdx-word:#2b2118; --cdx-accent:#17577A; --cdx-label:#8f4d1f; --cdx-initial:#9c5524;
+  --cdx-text:#3b342b; --cdx-text3:#655c50; --cdx-credit:#8f4d1f;
+  --cdx-rule:rgba(156,85,36,.38); --cdx-diamond:#b8692f; --cdx-diamond-ring:rgba(184,105,47,.15); --cdx-flare:rgba(255,190,110,.75);
+  --cdx-chip:#fffdf8; --cdx-chip-edge:rgba(156,104,54,.48); --cdx-chip-ink:#3b342b; --cdx-chip-on:#f3e4d5; --cdx-chip-on-edge:#9c5524;
+  --cdx-card:linear-gradient(180deg,#fffefb 0%,#f8f1e5 100%); --cdx-card-edge:rgba(156,104,54,.38); --cdx-card-hair:rgba(156,85,36,.28);
+  --cdx-key-title:#3a2817;
+  --cdx-roundel:radial-gradient(circle at 50% 35%,#fffdf8 0%,#eee1cd 100%); --cdx-roundel-lift:inset 0 1px 0 #fff, 0 1px 2px rgba(84,56,24,.22);
+  --cdx-go:linear-gradient(180deg,#1f648b 0%,#134a69 100%); --cdx-go-edge:#0d3a54; --cdx-go-hair:rgba(240,190,130,.58);
+  --cdx-go-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbefdc' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12h14M13 6.2l5.8 5.8-5.8 5.8'/%3E%3C/svg%3E");
+  --cdx-go-title:#fbefdc; --cdx-go-desc:rgba(246,238,226,.92);
+  --cdx-track:rgba(96,66,30,.22); --cdx-track-on:#9c5524; --cdx-knob:#ffffff;
+  --lift-hi:rgba(255,255,255,.95); --lift-lo:rgba(116,82,40,.20); --lift-edge:rgba(116,82,40,.46); --lift-1:rgba(104,74,38,.27); --lift-2:rgba(104,74,38,.18); --lift-3:rgba(104,74,38,.12);
+  --lift-go-hi:rgba(255,255,255,.16); --lift-go-lo:rgba(4,20,32,.36); --lift-go-edge:#0a2d42;
+  --cdx-shade:rgba(70,44,16,.34);
+  /* the bar: a warm bronze plate, copper rivets */
+  --bar-face:linear-gradient(180deg,#fbf3e4 0%,#ead9bd 46%,#d8c09b 100%); --bar-rim:#bd9d6e; --bar-edge:#957347; --bar-brush-op:.36;
+  --bar-groove:linear-gradient(180deg,#ab8c62 0%,#c5a97f 100%); --bar-groove-in:rgba(66,42,14,.48); --bar-groove-lip:rgba(255,250,238,.85);
+  --bar-key:linear-gradient(180deg,#fffdf8 0%,#f3e6d1 100%); --bar-key-hi:rgba(255,255,255,1); --bar-key-lo:rgba(116,82,40,.22); --bar-key-edge:#97784f; --bar-ink:#5b3313; --bar-ink-press:rgba(255,255,255,.9);
+  --bar-hot:radial-gradient(80% 190% at 50% 128%, #ffb163 0%, #ffca90 34%, #ffe3c2 70%, #fff1de 100%); --bar-hot-ink:#7a3008; --bar-hot-edge:#c25d1b; --bar-hot-rim:rgba(214,110,40,.78); --bar-glow:rgba(255,136,44,.54);
+  --bar-rivet:radial-gradient(circle at 38% 32%,#ffe9d2 0%,#d39a63 34%,#a8642c 72%,#7a431a 100%);
+}
+CNIGHT{
+  --cdx-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .66 0 0 0 0 .74 0 0 0 0 .82 0 0 0 .12 -.04'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --cdx-ground:radial-gradient(30% 44% at 26% 46%, rgba(242,140,62,.21), rgba(242,140,62,0) 70%),
+    radial-gradient(70% 60% at 86% 12%, rgba(96,168,214,.13), rgba(96,168,214,0) 70%),
+    radial-gradient(130% 110% at 50% 50%, rgba(0,0,0,0) 56%, rgba(4,8,14,.42) 100%),
+    linear-gradient(180deg,#1d2a3a 0%,#121b27 100%);
+  --cdx-frame:rgba(109,181,223,.42); --cdx-frame2:rgba(109,181,223,.18);
+  --cdx-corner:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Ccircle cx='11' cy='11' r='4.2' fill='%2378a9c6' fill-opacity='.85'/%3E%3Ccircle cx='10' cy='9.8' r='1.5' fill='%23eaf6fd' fill-opacity='.7'/%3E%3C/svg%3E");
+  --cdx-plate:#7fc0e6; --cdx-plate-op:.22;
+  --cdx-word:#f1f6fa; --cdx-accent:#82c4e9; --cdx-label:#7fc0e6; --cdx-initial:#82c4e9;
+  --cdx-text:#ced7df; --cdx-text3:#9ba8b4; --cdx-credit:#82c4e9;
+  --cdx-rule:rgba(109,181,223,.36); --cdx-diamond:#e3955a; --cdx-diamond-ring:rgba(227,149,90,.15); --cdx-flare:rgba(255,170,80,.85);
+  --cdx-chip:#253447; --cdx-chip-edge:rgba(109,181,223,.42); --cdx-chip-ink:#e2eaf0; --cdx-chip-on:#1c4a66; --cdx-chip-on-edge:#82c4e9;
+  --cdx-card:linear-gradient(180deg,#283849 0%,#1e2b39 100%); --cdx-card-edge:rgba(109,181,223,.32); --cdx-card-hair:rgba(109,181,223,.20);
+  --cdx-key-title:#edf4f9;
+  --cdx-roundel:radial-gradient(circle at 50% 35%,#384c60 0%,#243342 100%); --cdx-roundel-lift:inset 0 1px 0 rgba(255,255,255,.08), 0 1px 2px rgba(0,0,0,.38);
+  --cdx-go:linear-gradient(180deg,#28658e 0%,#1b4a6b 100%); --cdx-go-edge:rgba(130,196,233,.66); --cdx-go-hair:rgba(196,226,243,.34);
+  --cdx-go-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12h14M13 6.2l5.8 5.8-5.8 5.8'/%3E%3C/svg%3E");
+  --cdx-go-title:#ffffff; --cdx-go-desc:rgba(230,240,247,.94);
+  --cdx-track:rgba(255,255,255,.16); --cdx-track-on:#3d86b0; --cdx-knob:#f3f5f7;
+  --lift-hi:rgba(255,255,255,.08); --lift-lo:rgba(0,0,0,.50); --lift-edge:rgba(1,4,8,.82); --lift-1:rgba(0,0,0,.44); --lift-2:rgba(0,0,0,.34); --lift-3:rgba(0,0,0,.22);
+  --lift-go-hi:rgba(255,255,255,.14); --lift-go-lo:rgba(0,10,18,.46); --lift-go-edge:#071a28;
+  --cdx-shade:rgba(0,0,0,.52);
+  --bar-face:linear-gradient(180deg,#4b6176 0%,#36495b 46%,#273644 100%); --bar-rim:#5f7a91; --bar-edge:#0c141c; --bar-brush-op:.30;
+  --bar-groove:linear-gradient(180deg,#131c26 0%,#1d2935 100%); --bar-groove-in:rgba(0,0,0,.72); --bar-groove-lip:rgba(196,222,240,.20);
+  --bar-key:linear-gradient(180deg,#42576b 0%,#2f4153 100%); --bar-key-hi:rgba(214,232,246,.22); --bar-key-lo:rgba(0,0,0,.42); --bar-key-edge:#0b1219; --bar-ink:#e6f1f8; --bar-ink-press:rgba(0,0,0,.6);
+  --bar-hot:radial-gradient(78% 200% at 50% 126%, #ffd28c 0%, #ffb35c 30%, #f0893a 62%, #c8601f 100%); --bar-hot-ink:#2b1004; --bar-hot-edge:#6b2a08; --bar-hot-rim:rgba(255,206,142,.80); --bar-glow:rgba(255,132,44,.50);
+  --bar-rivet:radial-gradient(circle at 38% 32%,#e6f2f9 0%,#93aec1 34%,#54708a 72%,#2f465a 100%);
+}
+FNIGHT{
+  --cdx-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .80 0 0 0 0 .70 0 0 0 0 .56 0 0 0 .13 -.045'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --cdx-ground:radial-gradient(30% 44% at 26% 46%, rgba(246,142,62,.25), rgba(246,142,62,0) 70%),
+    radial-gradient(70% 60% at 86% 12%, rgba(232,178,120,.08), rgba(232,178,120,0) 70%),
+    radial-gradient(130% 110% at 50% 50%, rgba(0,0,0,0) 56%, rgba(8,5,2,.42) 100%),
+    linear-gradient(180deg,#312c27 0%,#1c1815 100%);
+  --cdx-frame:rgba(228,152,92,.46); --cdx-frame2:rgba(228,152,92,.20);
+  --cdx-corner:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Ccircle cx='11' cy='11' r='4.2' fill='%23e3955a' fill-opacity='.8'/%3E%3Ccircle cx='10' cy='9.8' r='1.5' fill='%23ffe2c4' fill-opacity='.65'/%3E%3C/svg%3E");
+  --cdx-plate:#e7a873; --cdx-plate-op:.24;
+  --cdx-word:#f8ecda; --cdx-accent:#9accea; --cdx-label:#ebae7a; --cdx-initial:#ebae7a;
+  --cdx-text:#dbd2c5; --cdx-text3:#aca192; --cdx-credit:#ebae7a;
+  --cdx-rule:rgba(228,152,92,.38); --cdx-diamond:#e3955a; --cdx-diamond-ring:rgba(227,149,90,.15); --cdx-flare:rgba(255,170,80,.85);
+  --cdx-chip:#3a332c; --cdx-chip-edge:rgba(228,152,92,.44); --cdx-chip-ink:#efe6d8; --cdx-chip-on:#5a3d28; --cdx-chip-on-edge:#ebae7a;
+  --cdx-card:linear-gradient(180deg,#3b352e 0%,#2c2722 100%); --cdx-card-edge:rgba(228,152,92,.36); --cdx-card-hair:rgba(228,152,92,.22);
+  --cdx-key-title:#f8ecda;
+  --cdx-roundel:radial-gradient(circle at 50% 35%,#4f463c 0%,#342e28 100%); --cdx-roundel-lift:inset 0 1px 0 rgba(255,240,220,.08), 0 1px 2px rgba(0,0,0,.38);
+  --cdx-go:linear-gradient(180deg,#28658e 0%,#1b4a6b 100%); --cdx-go-edge:rgba(231,168,115,.68); --cdx-go-hair:rgba(231,168,115,.42);
+  --cdx-go-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fdf2e0' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12h14M13 6.2l5.8 5.8-5.8 5.8'/%3E%3C/svg%3E");
+  --cdx-go-title:#fdf2e0; --cdx-go-desc:rgba(243,235,223,.92);
+  --cdx-track:rgba(255,240,220,.16); --cdx-track-on:#c98450; --cdx-knob:#f7f1e8;
+  --lift-hi:rgba(255,226,190,.12); --lift-lo:rgba(0,0,0,.50); --lift-edge:rgba(6,3,1,.82); --lift-1:rgba(0,0,0,.44); --lift-2:rgba(0,0,0,.34); --lift-3:rgba(0,0,0,.22);
+  --lift-go-hi:rgba(255,226,190,.20); --lift-go-lo:rgba(0,10,18,.46); --lift-go-edge:#071a28;
+  --cdx-shade:rgba(0,0,0,.52);
+  --bar-face:linear-gradient(180deg,#6a5a49 0%,#4c4035 46%,#382f27 100%); --bar-rim:#85705a; --bar-edge:#120d09; --bar-brush-op:.30;
+  --bar-groove:linear-gradient(180deg,#1b1511 0%,#28201a 100%); --bar-groove-in:rgba(0,0,0,.72); --bar-groove-lip:rgba(244,214,178,.20);
+  --bar-key:linear-gradient(180deg,#5c4e40 0%,#43382e 100%); --bar-key-hi:rgba(255,226,190,.24); --bar-key-lo:rgba(0,0,0,.42); --bar-key-edge:#120d09; --bar-ink:#f9ead4; --bar-ink-press:rgba(0,0,0,.6);
+  --bar-hot:radial-gradient(78% 200% at 50% 126%, #ffd48f 0%, #ffb45a 30%, #f18836 62%, #c95f1c 100%); --bar-hot-ink:#2b1004; --bar-hot-edge:#6b2a08; --bar-hot-rim:rgba(255,206,142,.80); --bar-glow:rgba(255,132,44,.54);
+  --bar-rivet:radial-gradient(circle at 38% 32%,#ffe6cc 0%,#d69a66 34%,#a3602c 72%,#6b3a16 100%);
+}
+DOOR .cdx-o1{ background-image:url(data:image/webp;base64,{{forge_day}}); }
+NIGHT .cdx-o1{ background-image:url(data:image/webp;base64,{{forge_night}}); }
+@media (max-width: 760px), (max-width: 1100px) and (orientation: portrait){   /* one column: the light stands behind the emblem */
+  CDAY{ --cdx-ground:radial-gradient(90% 30% at 50% 20%, rgba(255,196,128,.22), rgba(255,196,128,0) 72%), linear-gradient(180deg,#f7f9fa 0%,#e1e8ed 100%); }
+  FDAY{ --cdx-ground:radial-gradient(90% 30% at 50% 20%, rgba(255,190,118,.30), rgba(255,190,118,0) 72%), linear-gradient(180deg,#fcf9f3 0%,#efe8db 100%); }
+  CNIGHT{ --cdx-ground:radial-gradient(90% 30% at 50% 20%, rgba(236,146,72,.20), rgba(236,146,72,0) 72%), linear-gradient(180deg,#1d2a3a 0%,#121b27 100%); }
+  FNIGHT{ --cdx-ground:radial-gradient(90% 30% at 50% 20%, rgba(240,146,68,.24), rgba(240,146,68,0) 72%), linear-gradient(180deg,#312c27 0%,#1c1815 100%); }
+}
+/* the lowest windows (the Forge): its words run longer than Carpe Diem's and it has one key more, so a small laptop's window and a
+   tablet lying down set it closer still, and the whole door is seen without scrolling */
+@media {{lowest}}{
+  DOOR .cdx-top{ --bar-u:.86px; --u:.86px !important; margin-bottom:5px !important; }
+  DOOR > .modal{ padding-top:22px !important; padding-bottom:24px !important; }
+  DOOR .cdx-welcome{ margin-bottom:9px !important; }
+  DOOR .cdx-intro{ font-size:16.5px !important; line-height:1.32 !important; }
+  DOOR .cdx-intro > div:nth-child(n+3){ margin-top:3px !important; }
+  DOOR .cdx-chip{ font-size:15px !important; padding:3px 12px !important; }
+  DOOR .cdx-vibe{ margin:6px 0 8px !important; font-size:15.5px !important; }
+  DOOR .cdx-enter, DOOR .cdx-shapes{ gap:8px; }
+  DOOR .cdx-key{ min-height:54px; padding:7px 14px 7px !important; }
+  DOOR .cdx-key .cdx-ico{ flex:0 0 27px !important; width:27px !important; height:27px !important; font-size:14px !important; }
+  DOOR .cdx-key .cdx-kt, DOOR .cdx-key > div > div:first-child span:last-child{ font-size:17.5px !important; }
+  DOOR .cdx-key > div > div:last-child{ margin-top:2px !important; font-size:14px !important; line-height:1.24 !important; }
+  DOOR .cdx-key.cdx-tour-wide{ padding-top:7px !important; padding-bottom:7px !important; }
+  DOOR .cdx-shapes-h{ margin:10px 0 5px !important; }
+  DOOR .cdx-more{ margin:7px 0 0 !important; padding:3px 13px !important; font-size:14.5px !important; }
+  DOOR .cdx-foot{ padding:4px 0 0; }
+}

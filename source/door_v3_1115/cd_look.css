@@ -1,0 +1,167 @@
+/* Carpe Diem's door in its four looks (1115). The owner's words, 26 December 2026: "make sure that the introduction doors for both
+   apps fit with the colour palettes of both Day/Night and Classic/Folio looks". Until 1114 one cream page served both looks by Day
+   and one navy page both by Night. Now each look has its own, taken from the app behind the door:
+     Classic by Day    a cool white study, blue ink, the app's own blue (#1B6B93) on the first key and on the bar
+     Folio by Day      the cream page under a reading lamp, blue ink, gold edges, deep navy (the shelf labels') on the first key
+     Classic by Night  graphite and steel blue, white words
+     Folio by Night    the study after dark: deep navy, gilt tooling, gold words
+   The hourglass, its brass and its two navy books are the same object in all four, lit by a window by Day and a lamp by Night. */
+@font-face{ font-family:"CDX Cinzel"; font-weight:600; font-style:normal; font-display:swap; src:url(data:font/woff2;base64,{{font_cinzel600full}}) format("woff2"); }
+@font-face{ font-family:"CDX Cormorant"; font-weight:500; font-style:normal; font-display:swap; src:url(data:font/woff2;base64,{{font_cormorant500}}) format("woff2"); }
+@font-face{ font-family:"CDX Cormorant"; font-weight:500; font-style:italic; font-display:swap; src:url(data:font/woff2;base64,{{font_cormorant500i}}) format("woff2"); }
+@font-face{ font-family:"CDX Cormorant"; font-weight:600; font-style:normal; font-display:swap; src:url(data:font/woff2;base64,{{font_cormorant600}}) format("woff2"); }
+@font-face{ font-family:"CDX Cormorant"; font-weight:700; font-style:normal; font-display:swap; src:url(data:font/woff2;base64,{{font_cormorant700}}) format("woff2"); }
+DOOR{
+  --cdx-display:"CDX Cinzel","Cinzel","Trajan Pro",Optima,Georgia,serif;
+  --cdx-text-font:"CDX Cormorant","Cormorant Garamond",Garamond,Georgia,serif;
+  --cdx-ar:{{cd_ar}}; --cdx-pivot:{{cd_pivot}}; --cdx-stage-w:400px; --cdx-stage-w-phone:290px; --cdx-stage-short-n:330; --cdx-stage-w-short:330px;
+  --cdx-plate-size:150%; --cdx-plate-x:{{cd_px}}; --cdx-plate-y:{{cd_py}};
+  --cdx-shade-x:42%; --cdx-shade-y:92%; --cdx-shade-w:80%;
+}
+CDAY{
+  --cdx-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .20 0 0 0 0 .34 0 0 0 0 .44 0 0 0 .18 -.06'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --cdx-ground:radial-gradient(38% 56% at 26% 50%, rgba(255,255,255,.98), rgba(255,255,255,0) 74%),
+    radial-gradient(130% 110% at 50% 50%, rgba(0,0,0,0) 60%, rgba(24,62,86,.10) 100%),
+    linear-gradient(180deg,#f8fafc 0%,#e7eef3 100%);
+  --cdx-frame:rgba(27,107,147,.42); --cdx-frame2:rgba(27,107,147,.20);
+  --cdx-corner:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Cpath d='M11 3l3 8-3 8-3-8z' fill='%231b6b93' fill-opacity='.6'/%3E%3C/svg%3E");
+  --cdx-plate:#1b6b93; --cdx-plate-op:.30;
+  --cdx-word:#13202b; --cdx-accent:#1B6B93; --cdx-label:#1B6B93; --cdx-initial:#1B6B93;
+  --cdx-text:#333b44; --cdx-text3:#56606a; --cdx-credit:#1b5f83;
+  --cdx-rule:rgba(27,107,147,.32); --cdx-diamond:#b88a3a; --cdx-diamond-ring:rgba(184,138,58,.16);
+  --cdx-chip:#ffffff; --cdx-chip-edge:rgba(27,107,147,.36); --cdx-chip-ink:#2f3a44; --cdx-chip-on:#e3eff5; --cdx-chip-on-edge:#1B6B93;
+  --cdx-card:linear-gradient(180deg,#ffffff 0%,#f3f7fa 100%); --cdx-card-edge:rgba(27,107,147,.26); --cdx-card-hair:rgba(27,107,147,.20);
+  --cdx-key-title:#123a52;
+  --cdx-roundel:radial-gradient(circle at 50% 35%,#ffffff 0%,#dbe8ef 100%); --cdx-roundel-lift:inset 0 1px 0 #fff, 0 1px 2px rgba(16,42,58,.18);
+  --cdx-go:linear-gradient(180deg,#22749d 0%,#175a7d 100%); --cdx-go-edge:#124c69; --cdx-go-hair:rgba(214,236,247,.46);
+  --cdx-go-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12h14M13 6.2l5.8 5.8-5.8 5.8'/%3E%3C/svg%3E");
+  --cdx-go-title:#ffffff; --cdx-go-desc:rgba(236,246,251,.94);
+  --cdx-track:rgba(16,42,58,.20); --cdx-track-on:#1B6B93; --cdx-knob:#ffffff;
+  /* the signature lift in this look's own shadow (the app's Classic: steel blue) */
+  --lift-hi:rgba(255,255,255,.95); --lift-lo:rgba(16,42,58,.15); --lift-edge:rgba(16,42,58,.32); --lift-1:rgba(16,42,58,.22); --lift-2:rgba(16,42,58,.16); --lift-3:rgba(16,42,58,.10);
+  --lift-go-hi:rgba(255,255,255,.16); --lift-go-lo:rgba(4,24,36,.34); --lift-go-edge:#0c3a52;
+  --cdx-shade:rgba(16,42,58,.30);
+  /* the bar: a blue cloth spine, silver tooling, a white title label */
+  --bar-skin:linear-gradient(180deg,#2f7ea7 0%,#22719a 34%,#1a6088 72%,#154f70 100%); --bar-edge:#0e3d57;
+  --bar-foil:linear-gradient(180deg,#a9cfe2 0%,#f3fafd 28%,#c4deeb 58%,#8db9cf 100%); --bar-ink:#ffffff; --bar-ink-press:rgba(6,30,44,.55);
+  --bar-rib:linear-gradient(90deg,rgba(6,32,48,.52) 0%,rgba(255,255,255,.05) 26%,rgba(255,255,255,.26) 46%,rgba(255,255,255,.05) 68%,rgba(6,32,48,.58) 100%);
+  --bar-label:linear-gradient(180deg,#ffffff 0%,#eef5f9 100%); --bar-label-ink:#14506f; --bar-label-hair:rgba(27,107,147,.42); --bar-label-edge:#9dbccc;
+  --bar-lis:#e8f4fa;
+}
+FDAY{
+  --cdx-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .40 0 0 0 0 .32 0 0 0 0 .18 0 0 0 .22 -.07'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --cdx-ground:radial-gradient(38% 56% at 26% 50%, rgba(255,253,245,.98), rgba(255,253,245,0) 74%),
+    radial-gradient(130% 110% at 50% 50%, rgba(0,0,0,0) 60%, rgba(110,86,40,.10) 100%),
+    linear-gradient(180deg,#f8f3e8 0%,#efe6d4 100%);
+  --cdx-frame:rgba(156,117,44,.58); --cdx-frame2:rgba(156,117,44,.28);
+  --cdx-corner:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Cpath d='M11 3l3 8-3 8-3-8z' fill='%239c752c' fill-opacity='.72'/%3E%3C/svg%3E");
+  --cdx-plate:#1b5a80; --cdx-plate-op:.30;
+  --cdx-word:#16243f; --cdx-accent:#1B6B93; --cdx-label:#1e2d4e; --cdx-initial:#1B6B93;
+  --cdx-text:#3d3a34; --cdx-text3:#5d5850; --cdx-credit:#1e2d4e;
+  --cdx-rule:rgba(156,117,44,.44); --cdx-diamond:#b88a3a; --cdx-diamond-ring:rgba(184,138,58,.16);
+  --cdx-chip:#fffdf7; --cdx-chip-edge:rgba(170,128,48,.48); --cdx-chip-ink:#2f3542; --cdx-chip-on:#e9ecea; --cdx-chip-on-edge:#1B6B93;
+  --cdx-card:linear-gradient(180deg,#fffdf8 0%,#f8f1e3 100%); --cdx-card-edge:rgba(170,128,48,.40); --cdx-card-hair:rgba(184,138,58,.34);
+  --cdx-key-title:#1e2d4e;
+  --cdx-roundel:radial-gradient(circle at 50% 35%,#fffaf0 0%,#efe2c4 100%); --cdx-roundel-lift:inset 0 1px 0 #fff, 0 1px 2px rgba(90,66,24,.20);
+  --cdx-go:linear-gradient(180deg,#25385e 0%,#1a2847 100%); --cdx-go-edge:#14203a; --cdx-go-hair:rgba(232,201,106,.50);
+  --cdx-go-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f3e2a8' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12h14M13 6.2l5.8 5.8-5.8 5.8'/%3E%3C/svg%3E");
+  --cdx-go-title:#f3e2a8; --cdx-go-desc:rgba(243,236,220,.90);
+  --cdx-track:rgba(94,70,28,.22); --cdx-track-on:#1e2d4e; --cdx-knob:#ffffff;
+  --lift-hi:rgba(255,255,255,.95); --lift-lo:rgba(120,90,40,.22); --lift-edge:rgba(120,90,40,.46); --lift-1:rgba(120,90,40,.28); --lift-2:rgba(120,90,40,.19); --lift-3:rgba(120,90,40,.12);
+  --lift-go-hi:rgba(255,255,255,.12); --lift-go-lo:rgba(4,8,18,.40); --lift-go-edge:#0e172c;
+  --cdx-shade:rgba(74,54,18,.32);
+  /* the bar: the emblem's own binding, navy cloth with gilt tooling, and a cream paper title label */
+  --bar-skin:linear-gradient(180deg,#42588f 0%,#354a7c 32%,#2a3c68 70%,#213055 100%); --bar-edge:#141f3a;
+  --bar-foil:linear-gradient(180deg,#b88f43 0%,#f4e2ab 28%,#d8b665 58%,#94702f 100%); --bar-ink:#f7e8b9; --bar-ink-press:rgba(8,14,30,.6);
+  --bar-rib:linear-gradient(90deg,rgba(8,14,32,.55) 0%,rgba(255,255,255,.04) 26%,rgba(255,255,255,.22) 46%,rgba(255,255,255,.04) 68%,rgba(8,14,32,.60) 100%);
+  --bar-label:linear-gradient(180deg,#fffcf2 0%,#f4e8cd 100%); --bar-label-ink:#1e2d4e; --bar-label-hair:rgba(170,128,48,.62); --bar-label-edge:#c1a566;
+  --bar-lis:#efd795;
+}
+CNIGHT{
+  --cdx-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .62 0 0 0 0 .74 0 0 0 0 .82 0 0 0 .12 -.045'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --cdx-ground:radial-gradient(36% 52% at 26% 50%, rgba(227,184,104,.12), rgba(227,184,104,0) 72%),
+    radial-gradient(60% 60% at 84% 10%, rgba(91,174,219,.09), rgba(91,174,219,0) 72%),
+    radial-gradient(130% 110% at 50% 50%, rgba(0,0,0,0) 56%, rgba(2,5,9,.44) 100%),
+    linear-gradient(180deg,#222b35 0%,#141a20 100%);
+  --cdx-frame:rgba(91,174,219,.42); --cdx-frame2:rgba(91,174,219,.18);
+  --cdx-corner:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Cpath d='M11 3l3 8-3 8-3-8z' fill='%235baedb' fill-opacity='.75'/%3E%3C/svg%3E");
+  --cdx-plate:#5baedb; --cdx-plate-op:.22;
+  --cdx-word:#f1f5f8; --cdx-accent:#83c8ee; --cdx-label:#74bfe8; --cdx-initial:#83c8ee;
+  --cdx-text:#d1d8df; --cdx-text3:#9ba6b0; --cdx-credit:#83c8ee;
+  --cdx-rule:rgba(91,174,219,.36); --cdx-diamond:#d9b877; --cdx-diamond-ring:rgba(217,184,119,.14);
+  --cdx-chip:#28313b; --cdx-chip-edge:rgba(91,174,219,.44); --cdx-chip-ink:#e2eaf0; --cdx-chip-on:#1f4257; --cdx-chip-on-edge:#83c8ee;
+  --cdx-card:linear-gradient(180deg,#2b3540 0%,#20282f 100%); --cdx-card-edge:rgba(91,174,219,.34); --cdx-card-hair:rgba(91,174,219,.20);
+  --cdx-key-title:#eef5fa;
+  --cdx-roundel:radial-gradient(circle at 50% 35%,#3d4b58 0%,#27323b 100%); --cdx-roundel-lift:inset 0 1px 0 rgba(255,255,255,.08), 0 1px 2px rgba(0,0,0,.40);
+  --cdx-go:linear-gradient(180deg,#2b7ba6 0%,#1e5f84 100%); --cdx-go-edge:rgba(131,200,238,.72); --cdx-go-hair:rgba(200,232,248,.36);
+  --cdx-go-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12h14M13 6.2l5.8 5.8-5.8 5.8'/%3E%3C/svg%3E");
+  --cdx-go-title:#ffffff; --cdx-go-desc:rgba(234,244,250,.94);
+  --cdx-track:rgba(255,255,255,.16); --cdx-track-on:#3a90be; --cdx-knob:#f4f8fa;
+  --lift-hi:rgba(255,255,255,.08); --lift-lo:rgba(0,0,0,.50); --lift-edge:rgba(0,0,0,.82); --lift-1:rgba(0,0,0,.46); --lift-2:rgba(0,0,0,.36); --lift-3:rgba(0,0,0,.24);
+  --lift-go-hi:rgba(255,255,255,.14); --lift-go-lo:rgba(0,12,20,.46); --lift-go-edge:#071d2b;
+  --cdx-shade:rgba(0,0,0,.50);
+  --bar-skin:linear-gradient(180deg,#38536a 0%,#2c4458 34%,#223646 72%,#1a2a37 100%); --bar-edge:#0a1219;
+  --bar-foil:linear-gradient(180deg,#4d88a8 0%,#b4def2 28%,#7cbbdb 58%,#3c6f8b 100%); --bar-ink:#d9eefa; --bar-ink-press:rgba(0,0,0,.65);
+  --bar-rib:linear-gradient(90deg,rgba(0,0,0,.58) 0%,rgba(255,255,255,.03) 26%,rgba(190,226,244,.22) 46%,rgba(255,255,255,.03) 68%,rgba(0,0,0,.62) 100%);
+  --bar-label:linear-gradient(180deg,#2f86b4 0%,#216a92 100%); --bar-label-ink:#ffffff; --bar-label-hair:rgba(206,235,250,.55); --bar-label-edge:#0b2c40;
+  --bar-lis:#a8d8f0;
+}
+FNIGHT{
+  --cdx-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .78 0 0 0 0 .70 0 0 0 0 .50 0 0 0 .14 -.05'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --cdx-ground:radial-gradient(36% 52% at 26% 50%, rgba(227,184,104,.16), rgba(227,184,104,0) 72%),
+    radial-gradient(130% 110% at 50% 50%, rgba(0,0,0,0) 56%, rgba(3,7,16,.46) 100%),
+    linear-gradient(180deg,#1b2947 0%,#111a31 100%);
+  --cdx-frame:rgba(232,201,106,.40); --cdx-frame2:rgba(232,201,106,.20);
+  --cdx-corner:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Cpath d='M11 3l3 8-3 8-3-8z' fill='%23e3c074' fill-opacity='.7'/%3E%3C/svg%3E");
+  --cdx-plate:#e3c074; --cdx-plate-op:.26;
+  --cdx-word:#f3e2a8; --cdx-accent:#e3c074; --cdx-label:#d8b867; --cdx-initial:#e3c074;
+  --cdx-text:#d9d3c4; --cdx-text3:#a9a291; --cdx-credit:#e3c074;
+  --cdx-rule:rgba(232,201,106,.34); --cdx-diamond:#e3c074; --cdx-diamond-ring:rgba(227,192,116,.14);
+  --cdx-chip:#1f2e50; --cdx-chip-edge:rgba(232,201,106,.36); --cdx-chip-ink:#ece2ca; --cdx-chip-on:#3a3a3c; --cdx-chip-on-edge:#e3c074;
+  --cdx-card:linear-gradient(180deg,#22345a 0%,#192743 100%); --cdx-card-edge:rgba(232,201,106,.32); --cdx-card-hair:rgba(232,201,106,.22);
+  --cdx-key-title:#f3e2a8;
+  --cdx-roundel:radial-gradient(circle at 50% 35%,#2d4270 0%,#1a2846 100%); --cdx-roundel-lift:inset 0 1px 0 rgba(255,255,255,.08), 0 1px 2px rgba(0,0,0,.35);
+  --cdx-go:linear-gradient(180deg,#2f4676 0%,#213257 100%); --cdx-go-edge:rgba(232,201,106,.66); --cdx-go-hair:rgba(232,201,106,.42);
+  --cdx-go-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f6e7b6' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12h14M13 6.2l5.8 5.8-5.8 5.8'/%3E%3C/svg%3E");
+  --cdx-go-title:#f6e7b6; --cdx-go-desc:rgba(236,228,206,.90);
+  --cdx-track:rgba(255,255,255,.14); --cdx-track-on:#c9a45a; --cdx-knob:#f6f0e0;
+  --lift-hi:rgba(233,202,138,.18); --lift-lo:rgba(0,0,0,.50); --lift-edge:rgba(2,5,12,.82); --lift-1:rgba(0,0,0,.46); --lift-2:rgba(0,0,0,.36); --lift-3:rgba(0,0,0,.24);
+  --lift-go-hi:rgba(233,202,138,.24); --lift-go-lo:rgba(0,0,0,.44); --lift-go-edge:#0a1122;
+  --cdx-shade:rgba(0,0,0,.52);
+  --bar-skin:linear-gradient(180deg,#3a5084 0%,#2d4070 34%,#223258 72%,#1a2645 100%); --bar-edge:#090f1f;
+  --bar-foil:linear-gradient(180deg,#9a7634 0%,#f1dc9f 28%,#cfac5b 58%,#7d5e26 100%); --bar-ink:#f5e4b0; --bar-ink-press:rgba(0,0,0,.65);
+  --bar-rib:linear-gradient(90deg,rgba(0,0,0,.58) 0%,rgba(255,255,255,.03) 26%,rgba(236,212,150,.20) 46%,rgba(255,255,255,.03) 68%,rgba(0,0,0,.62) 100%);
+  --bar-label:linear-gradient(180deg,#f1dda2 0%,#d3b162 100%); --bar-label-ink:#17213c; --bar-label-hair:rgba(70,50,12,.46); --bar-label-edge:#735722;
+  --bar-lis:#e9cd86;
+}
+DOOR .cdx-o1{ background-image:url(data:image/webp;base64,{{cd_books_day}}); }
+DOOR .cdx-o2{ background-image:url(data:image/webp;base64,{{cd_glass_day_down}}); }
+DOOR .cdx-o3{ background-image:url(data:image/webp;base64,{{cd_glass_day_up}}); }
+NIGHT .cdx-o1{ background-image:url(data:image/webp;base64,{{cd_books_night}}); }
+NIGHT .cdx-o2{ background-image:url(data:image/webp;base64,{{cd_glass_night_down}}); }
+NIGHT .cdx-o3{ background-image:url(data:image/webp;base64,{{cd_glass_night_up}}); }
+@media (max-width: 760px), (max-width: 1100px) and (orientation: portrait){   /* one column: the light stands behind the emblem */
+  CDAY{ --cdx-ground:radial-gradient(90% 30% at 50% 20%, rgba(255,255,255,.98), rgba(255,255,255,0) 74%), linear-gradient(180deg,#f8fafc 0%,#e7eef3 100%); }
+  FDAY{ --cdx-ground:radial-gradient(90% 30% at 50% 20%, rgba(255,253,245,.98), rgba(255,253,245,0) 74%), linear-gradient(180deg,#f8f3e8 0%,#efe6d4 100%); }
+  CNIGHT{ --cdx-ground:radial-gradient(90% 30% at 50% 20%, rgba(227,184,104,.12), rgba(227,184,104,0) 72%), linear-gradient(180deg,#222b35 0%,#141a20 100%); }
+  FNIGHT{ --cdx-ground:radial-gradient(90% 30% at 50% 20%, rgba(227,184,104,.15), rgba(227,184,104,0) 72%), linear-gradient(180deg,#1b2947 0%,#111a31 100%); }
+}
+/* the lowest windows (Carpe Diem): a small laptop's window with its bars */
+@media {{lowest}}{
+  DOOR .cdx-top{ --bar-u:.86px; --u:.86px !important; margin-bottom:5px !important; }
+  DOOR > .modal{ padding-top:22px !important; padding-bottom:24px !important; }
+  DOOR .cdx-welcome{ margin-bottom:9px !important; }
+  DOOR .cdx-intro{ font-size:16.5px !important; line-height:1.34 !important; }
+  DOOR .cdx-intro > div:nth-child(n+3){ margin-top:4px !important; }
+  DOOR .cdx-chip{ font-size:15px !important; padding:3px 12px !important; }
+  DOOR .cdx-vibe{ margin:6px 0 8px !important; font-size:15.5px !important; }
+  DOOR .cdx-enter, DOOR .cdx-shapes{ gap:9px; }
+  DOOR .cdx-key{ min-height:58px; padding:8px 14px 8px !important; }
+  DOOR .cdx-key .cdx-ico{ flex:0 0 28px !important; width:28px !important; height:28px !important; font-size:14.5px !important; }
+  DOOR .cdx-key .cdx-kt, DOOR .cdx-key > div > div:first-child span:last-child{ font-size:18px !important; }
+  DOOR .cdx-key > div > div:last-child{ margin-top:3px !important; font-size:14.5px !important; line-height:1.26 !important; }
+  DOOR .cdx-shapes-h{ margin:10px 0 5px !important; }
+  DOOR .cdx-more{ margin:7px 0 0 !important; padding:3px 13px !important; font-size:14.5px !important; }
+  DOOR .cdx-foot{ padding:5px 0 0; }
+  DOOR .cdx-skip{ margin-bottom:4px !important; }
+}
