@@ -335,6 +335,29 @@ SETS = dict(
                        still=((1900, 1400), (2450, 1400), (2560, 1150), (2620, 1064), (2720, 1064), (2800, 1200), (2900, 1400), (3460, 1400)),
                        lower=((1900, 60), (2020, 110), (2100, 140), (2190, 152), (2300, 150), (2450, 135), (2560, 118), (2650, 104), (2760, 102), (2860, 108), (2960, 122), (3100, 118), (3200, 90), (3300, 40),
                               (3400, 0), (3460, -30)))),
+        # The owner's words (26 December 2026): "that one lone waterfall ... looks HORRIBLE. Why is there only one???" So Velaris's head
+        # fall has company, each where water would come down: out of the woods over the cliffs on either side of the town, and from the
+        # snow of the two far peaks, faint in the air.
+        # on the far left, over the dark cliff above the high houses: a brook leaves the wood at the ledge and falls behind their roofs
+        dict(film='deer', az=-38.2, el=12.55, s=0.165, size=0.6, mirror=True, play=22, before=0.485, v=(0.0, 4.0, 0.0, 8.0),
+             day=((1.0, 0.985, 0.95), (0.96, 0.955, 0.94)), night=((0.48, 0.55, 0.66), (0.42, 0.49, 0.60)), gain=1.15,
+             inside=((-39.1, 12.75), (-37.3, 12.75), (-37.25, 9.2), (-39.15, 9.2)),
+             patch=dict(wide=(0.55, 0.25, 3.6), dark=None, wet=0.45)),
+        # left of the domed house: down the pale rock face, between the tall house and the trees
+        dict(film='bridalveil', az=-26.0, el=11.9, s=0.34, size=0.5, mirror=True, play=27, before=0.372, v=(0.06, 0.9, 0.03, 0.9),
+             day=((0.92, 0.93, 0.95), (0.84, 0.86, 0.89)), night=((0.44, 0.51, 0.62), (0.38, 0.45, 0.56)),
+             inside=((-26.85, 12.05), (-25.25, 12.05), (-25.25, 9.3), (-26.85, 9.3)),
+             patch=dict(wide=(0.7, 0.3, 3.0), dark=(0.17, 0.36), day=1.0, night=1.0, wet=0.25)),
+        # right of the castle's hill: out of the trees over the outcrop's edge, down between the stone house and the tall yellow one
+        dict(film='bridalveil', az=25.0, el=12.1, s=0.40, size=0.5, play=26, before=0.383, v=(0.06, 0.9, 0.03, 0.9),
+             day=((0.92, 0.93, 0.95), (0.84, 0.86, 0.89)), night=((0.44, 0.51, 0.62), (0.38, 0.45, 0.56)),
+             inside=((24.4, 12.3), (25.6, 12.3), (25.6, 8.95), (24.45, 8.95)),
+             patch=dict(wide=(0.7, 0.3, 3.4), dark=(0.17, 0.36), day=1.0, night=1.0, wet=0.25)),
+        # far right, seen on a wide screen: over the ledges below the wood, behind the last houses
+        dict(film='deer', az=38.0, el=13.6, s=0.12, size=0.5, mirror=True, play=22, before=0.485, v=(0.0, 4.0, 0.0, 8.0),
+             day=((1.0, 0.985, 0.95), (0.96, 0.955, 0.94)), night=((0.48, 0.55, 0.66), (0.42, 0.49, 0.60)), gain=1.1,
+             inside=((37.3, 13.8), (38.7, 13.8), (38.7, 10.4), (37.3, 10.4)),
+             patch=dict(wide=(0.45, 0.25, 3.0), dark=None, wet=0.4)),
     ],
 )
 SHEET_W = 4096

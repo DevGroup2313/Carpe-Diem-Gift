@@ -286,6 +286,10 @@ rep('''    /* the city's planes on the canvas (once for each graphics context; t
     var SHF = 0;
     function shifted() { if (stage || VW.on || Date.now() - SHF < 1500) return false; SHF = Date.now(); if (!VLK) return true; var f = four(); for (var i = 0; i < 16; i++) if (Math.abs(f[i] - VLK.b[i]) > 2) { VLK = CLR = null; dirty = true; return true; } return false; }
     function veilNow() {
+      /* 3.87: no haze behind the words, by Day or by Night. The owner's words (26 December 2026): "I do however hate the white or light
+         greyish shading that is applied to the text area of the 3D header cards for Phaistos. I hate it and it makes the whole thing look
+         cheap." The words keep their own soft shadow instead (cities.css) */
+      return null;
       if (stage || VW.on >= 1) return null; var sz = SH.P ? SH.P.size() : [0, 0], key = sz.join("x") + night();
       if (!VLK || VLK.key !== key || Date.now() - VLK.at > 1500) VLK = { key: key, at: Date.now(), b: four() };
       return { f: [Math.max(70, sz[0] * 0.12), Math.max(46, sz[1] * 0.17)], k: 1 - VW.on, b: VLK.b };

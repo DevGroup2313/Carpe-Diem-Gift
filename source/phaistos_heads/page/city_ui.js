@@ -1,8 +1,12 @@
 /* PHAISTOS · THE HEADS' CITIES: THEIR KEYS, THEIR NAMES, THEIR FULL VIEW (3.85, in preparation)
    The cities behind the heads of Mentes (Babylon), Concordia (the Roman Forum), the Guide (Alexandria) and Settings (Athens) are looked at
    freely (pool.js): dragged along, brought nearer with the keys, the wheel or a pinch, each great building pressed to come to it. This file
-   gives them what stands over the picture: a small capsule of raised keys at the card's foot, a plate with the name of the building the eye
-   has come to, the name under a resting pointer, and, over the whole window, the city's name, its places as keys and the way back. */
+   gives them what stands over the picture: one small key in the card's top right corner, in the form of Adamas's colours key in the family's other app
+   (a well holding one round key), which unfolds a panel down the card's right side with the city's name, its keys and its places, the
+   page's words stepping aside meanwhile; a plate with the name of the building the eye has come to; the name under a resting pointer;
+   and, over the whole window, the city's name, its places as keys and the way back. The owner's words (26 December 2026), of the keys
+   that stood at the card's foot before: "I want you fold them into a sleek button on the top right corner of the headers like it is
+   done on Ingeniu's Adamas page". */
 (function (W) {
   "use strict";
   var D = W.document;
@@ -20,30 +24,70 @@
   function t(k, c) { var w = T[lang()] || T.en; return (w[k] || T.en[k]).replace("{c}", c || ""); }
   function mk(tag, cls, txt) { var e = D.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
   var I = { out: '<path d="M5 12h14"/>', in: '<path d="M12 5v14M5 12h14"/>', whole: '<path d="M4 12a8 8 0 1 1 2.6 5.9"/><path d="M4 19v-5h5"/>', open: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>' };
+  /* the corner key's sign: a compass rose drawn in line, for looking about the city */
+  var ROSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2 7.4 7.4 2-7.4 2-2 7.4-2-7.4-7.4-2 7.4-2z"/><path d="M12 7.2v9.6M7.2 12h9.6" opacity=".55"/></svg>';
   function key(k) { var b = mk("button", "phx-cv-key"); b.type = "button"; b.setAttribute("data-k", k); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + I[k] + "</svg>"; return b; }
   W.PhxCityUI = function (host, api, C, stage) {
     var say = W.PhxPool.say, name = say(C.name), row = mk("div", "phx-cv-keys"), plate = mk("div", "phx-cv-plate"), tip = mk("div", "phx-cv-tip"), list = null, over = null, seated = "", shown = null, tells = [];
+    var corner = null, ck = null, panel = null, spacer = null, open = false;
     /* each word is said again when the app's language changes (these parts say their own words: the app's own translator leaves them alone) */
     function tell(f) { tells.push(f); f(); }
     function titled(b, k, c) { tell(function () { var w = t(k, c ? name : ""); b.title = w; b.setAttribute("aria-label", w); }); return b; }
     [row, plate, tip].forEach(function (e) { e.setAttribute("data-no-lang", ""); });
     row.setAttribute("role", "group"); tell(function () { row.setAttribute("aria-label", t("look", name)); }); plate.setAttribute("role", "status"); plate.hidden = true; tip.setAttribute("aria-hidden", "true"); tip.hidden = true;
-    if (!stage) { var nm = mk("button", "phx-cv-name"); nm.type = "button"; nm.innerHTML = "<b></b><i></i>"; tell(function () { nm.title = t("open", name); nm.firstChild.textContent = name; nm.lastChild.textContent = say(C.part); }); nm.addEventListener("click", function () { api.stage(); }); row.appendChild(nm); }
     var out = titled(key("out"), "back"), inn = titled(key("in"), "nearer"), who = titled(key("whole"), "whole"), big = titled(key(stage ? "close" : "open"), stage ? "close" : "open", 1);
     [who, out, inn, big].forEach(function (b) { row.appendChild(b); });   /* the way back stands before the others: when it appears, − and + stay under the hand that presses them */
     out.addEventListener("click", function () { api.near(1 / 1.45); }); inn.addEventListener("click", function () { api.near(1.45); }); who.addEventListener("click", function () { api.whole(); });
     big.addEventListener("click", function () { stage ? api.close() : api.stage(); });
-    if (C.walk && W.IngWalk && D.getElementById("ing-scene-babylon")) { var wk = mk("button", "phx-cv-walk"); wk.type = "button"; tell(function () { wk.textContent = t("walk"); }); wk.addEventListener("click", function () { W.IngWalk.open(wk, { back: t("home") }); }); row.insertBefore(wk, row.firstChild.nextSibling); row.classList.add("phx-cv-haswalk"); }
-    host.appendChild(row); host.appendChild(plate); host.appendChild(tip);
+    var wk = null;
+    if (C.walk && W.IngWalk && D.getElementById("ing-scene-babylon")) { wk = mk("button", "phx-cv-walk"); wk.type = "button"; tell(function () { wk.textContent = t("walk"); }); wk.addEventListener("click", function () { W.IngWalk.open(wk, { back: t("home") }); }); if (stage) { row.insertBefore(wk, row.firstChild.nextSibling); row.classList.add("phx-cv-haswalk"); } }
+    function placeKeys() { var L = mk("div", "phx-cv-list"); L.setAttribute("data-no-lang", ""); L.setAttribute("role", "group"); tell(function () { L.setAttribute("aria-label", t("places")); });
+      api.places().slice().sort(function (a, b) { return a.az - b.az; }).forEach(function (p) { var b = mk("button", "phx-cv-place"); b.type = "button"; tell(function () { b.textContent = say(p.n); }); b.setAttribute("data-p", p.id); b.addEventListener("click", function () { api.go(p); }); L.appendChild(b); });
+      return L; }
+    if (!stage) {
+      /* the corner key, and the panel it unfolds: the city's name and how to look at it, its keys, Walk in Babylon where there is one, and its places */
+      corner = mk("div", "phx-cv-corner"); corner.setAttribute("data-no-lang", ""); var well = mk("span", "phx-cv-well");
+      ck = mk("button", "phx-cv-ck"); ck.type = "button"; ck.innerHTML = ROSE; ck.setAttribute("aria-expanded", "false"); ck.setAttribute("aria-haspopup", "true");
+      tell(function () { var w = t("look", name); ck.title = w; ck.setAttribute("aria-label", w); }); well.appendChild(ck); corner.appendChild(well);
+      panel = mk("div", "phx-cv-panel"); panel.setAttribute("data-no-lang", ""); panel.setAttribute("role", "group"); panel.hidden = true; tell(function () { panel.setAttribute("aria-label", t("look", name)); });
+      var pt = mk("div", "phx-cv-ptitle"); tell(function () { pt.textContent = ""; pt.appendChild(mk("b", "", name)); pt.appendChild(mk("span", "", say(C.part))); pt.appendChild(mk("p", "", t("hint"))); });
+      var ph = mk("div", "phx-cv-phead"); tell(function () { ph.textContent = t("places"); });
+      list = placeKeys(); panel.appendChild(pt); panel.appendChild(row); if (wk) panel.appendChild(wk); panel.appendChild(ph); panel.appendChild(list);
+      spacer = mk("div", "phx-cv-spacer"); spacer.setAttribute("aria-hidden", "true");
+      ck.addEventListener("click", function () { openPanel(!open); });
+      D.addEventListener("keydown", function (e) { if (open && e.key === "Escape" && host.isConnected) { openPanel(false); try { ck.focus(); } catch (x) {} } });
+      host.appendChild(spacer); host.appendChild(corner); host.appendChild(panel);
+    } else host.appendChild(row);
+    host.appendChild(plate); host.appendChild(tip);
+    function openPanel(v) {
+      open = !!v; panel.hidden = !open; ck.setAttribute("aria-expanded", open ? "true" : "false"); host.classList.toggle("phx-cv-beside", open);
+      if (open) { panel.classList.remove("phx-cv-unfold"); void panel.offsetWidth; panel.classList.add("phx-cv-unfold"); seatCorner();
+        /* the instrument glides left until it stands clear of the panel */
+        /* the instrument steps aside by what is drawn of it (its case, not the square it stands in), the medallion only when there is none */
+        var art = null; [".tr-scene", ".bx-move", ".phx-inst", ".phx-pl-art"].some(function (q) { var e = host.querySelector(q); if (e && e.offsetWidth > 0 && getComputedStyle(e).visibility !== "hidden") { art = e; return true; } return false; });
+        var core = art && (art.querySelector(".skv-case,.phx-reg-core,.tq-case") || art), ar = core && core.getBoundingClientRect(), pr = panel.getBoundingClientRect();
+        host.style.setProperty("--phx-cv-shift", (ar && ar.width ? Math.max(0, Math.round(ar.right - pr.left + 28)) : 0) + "px"); }
+      api.again(); ui.state();
+    }
+    /* the corner key's seat: the card's top right corner; where another key holds that corner (the Guide's What's new), just under it;
+       on a phone, the top right corner of the city's own strip */
+    function seatCorner() {
+      if (!corner) return; var H = host.getBoundingClientRect(), phone = host.clientWidth < 600, top = 14, right = 14;
+      if (phone) { var s = spacer.getBoundingClientRect(); top = Math.round(s.top - H.top + 8); }
+      else { var scope = host.closest(".page") || host.parentNode || host;
+        [].forEach.call(scope.querySelectorAll("button,a,[role=button]"), function (b) { if (corner.contains(b) || panel.contains(b)) return; var r = b.getBoundingClientRect();
+          if (r.width && r.bottom > H.top + 4 && r.top < H.top + 52 && r.right > H.right - 260 && r.left < H.right - 4) top = Math.max(top, Math.round(r.bottom - H.top + 8)); }); }
+      corner.style.top = top + "px"; corner.style.right = right + "px";
+      panel.style.top = (top + 42) + "px"; host.classList.toggle("phx-cv-phone", phone);
+    }
     if (stage) {
       var hd = mk("div", "phx-cv-title"); hd.setAttribute("data-no-lang", ""); tell(function () { hd.textContent = ""; hd.appendChild(mk("b", "", name)); hd.appendChild(mk("span", "", say(C.part))); hd.appendChild(mk("p", "", t("hint"))); }); host.appendChild(hd);
-      list = mk("div", "phx-cv-list"); list.setAttribute("data-no-lang", ""); list.setAttribute("role", "group"); tell(function () { list.setAttribute("aria-label", t("places")); });
-      api.places().slice().sort(function (a, b) { return a.az - b.az; }).forEach(function (p) { var b = mk("button", "phx-cv-place"); b.type = "button"; tell(function () { b.textContent = say(p.n); }); b.setAttribute("data-p", p.id); b.addEventListener("click", function () { api.go(p); }); list.appendChild(b); });
+      list = placeKeys();
       host.appendChild(list);
     }
-    /* the plate's seat: at the left of the capsule, as wide as the room there; in a narrow head, above it */
-    function settle() { if (stage || plate.hidden) return; var H = host.getBoundingClientRect(), r = row.getBoundingClientRect(), x = r.left - H.left - 36, up = x < 300;
-      plate.style.maxWidth = up ? "min(430px,calc(100% - 28px))" : Math.min(430, Math.floor(x)) + "px"; plate.style.bottom = up ? Math.round(H.bottom - r.top + 10) + "px" : ""; }
+    /* the plate's seat: at the card's foot, on the left; while the panel is open, left of it */
+    function settle() { if (stage || plate.hidden) return; var H = host.getBoundingClientRect(), x = open ? panel.getBoundingClientRect().left - H.left - 36 : H.width - 44;
+      plate.style.maxWidth = Math.max(220, Math.min(430, Math.floor(x))) + "px"; plate.style.bottom = ""; }
     /* whether the name above the pointer would lie on the page's own words (it then stands beneath the pointer) */
     function onWords(q, w) { if (api.view().z > 1.06) return false; var hw = tip.offsetWidth / 2 + 6, x = Math.max(70, Math.min(w - 70, q[0])), y1 = Math.max(34, q[1] - 14), y0 = y1 - tip.offsetHeight; return api.words().some(function (b) { return b && b[0] < x + hw && b[2] > x - hw && b[1] < y1 && b[3] > y0; }); }
     var ui = {
@@ -58,21 +102,16 @@
         if (p !== over) { over = p; host.classList.toggle("phx-over", !!p); if (p) tip.textContent = say(p.n); }
         tip.hidden = !p || (api.view().place === p); if (p && q) { var w = host.clientWidth; tip.style.left = Math.max(70, Math.min(w - 70, q[0])) + "px"; tip.style.top = Math.max(34, q[1] - 14) + "px"; tip.classList.toggle("phx-cv-under", !stage && !tip.hidden && onWords(q, w)); }
       },
-      /* the capsule's seat: at the head's foot, where no word and no medallion stands: in the right corner, else beside the medallion, else in
-         two rows, else in a row of its own under the words (each language's words are as long as they are). On a phone the words fill the card's
-         width, so the city has a strip of its own beneath them, with the capsule at its foot: the words stand in the sky, the city under them */
+      /* the corner key's seat (seatCorner); on a phone the city has a strip of its own beneath the words, which the spacer holds open */
       seat: function () {
-        if (stage) return; var words = host.querySelector(".phx-pl-words,.tr-words,.bx-words"), k = host.clientWidth + "|" + lang() + "|" + (words ? words.textContent.length : 0) + "|" + row.childNodes.length; if (k === seated) return; seated = k;
-        row.classList.remove("phx-cv-flow", "phx-cv-stack", "phx-cv-strip"); row.style.right = ""; if (host.clientWidth < 600) { row.classList.add("phx-cv-flow", "phx-cv-strip"); api.again(); return; } var W0 = host.clientWidth, B = api.words(), art = B[B.length - 1], H = host.getBoundingClientRect();
-        var free = function () { var r = row.getBoundingClientRect(), x0 = r.left - H.left - 10, x1 = r.right - H.left + 10, y0 = r.top - H.top - 8, y1 = r.bottom - H.top + 8; return x0 > 12 && !B.some(function (b) { return b && b[0] < x1 && b[2] > x0 && b[1] < y1 && b[3] > y0; }); };
-        var beside = art && art[0] > W0 * 0.5 ? Math.round(W0 - art[0] + 20) + "px" : "";
-        if (free()) return; if (beside) { row.style.right = beside; if (free()) return; }
-        row.classList.add("phx-cv-stack"); if (free()) return; row.style.right = ""; if (free()) return;
-        row.classList.remove("phx-cv-stack"); row.classList.add("phx-cv-flow"); api.again();
+        if (stage) return; var k = host.clientWidth + "|" + lang() + "|" + open; if (k === seated) return; seated = k;
+        spacer.classList.toggle("phx-cv-strip", host.clientWidth < 600); seatCorner(); api.again();
       },
-      /* on a phone: where the water's line stands at rest, just above the capsule */
-      line: function () { return !stage && row.classList.contains("phx-cv-strip") ? row.getBoundingClientRect().top - host.getBoundingClientRect().top - 14 : 0; },
-      state: function () { ui.seat(); var v = api.view(), far = v.z > 1.06 || Math.abs(v.a) > 0.02; var kept = row.classList.contains("phx-cv-stack") || row.classList.contains("phx-cv-strip"); who.hidden = !far && !kept; who.disabled = !far; out.disabled = v.z <= 1.001; settle(); }
+      /* on a phone: where the water's line stands at rest, near the foot of the city's own strip */
+      line: function () { return !stage && spacer && spacer.classList.contains("phx-cv-strip") ? spacer.getBoundingClientRect().bottom - host.getBoundingClientRect().top - 48 : 0; },
+      state: function () { ui.seat(); var v = api.view(), far = v.z > 1.06 || Math.abs(v.a) > 0.02; who.hidden = false; who.disabled = !far; out.disabled = v.z <= 1.001; settle(); },
+      /* for tests: the panel opened or closed, and whether it is */
+      panel: function (v) { if (v !== undefined && panel) openPanel(v); return open; }
     };
     ui.state(); setInterval(function () { if (host.isConnected && !D.hidden && host.clientWidth) ui.state(); }, 400);
     W.addEventListener("ing-lang", function () { if (!host.isConnected) return; name = say(C.name); tells.forEach(function (f) { f(); }); if (shown) ui.show(shown); tip.hidden = true; over = null; seated = ""; api.again(); if (host.clientWidth) ui.state(); });

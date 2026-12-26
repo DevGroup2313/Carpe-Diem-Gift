@@ -78,3 +78,73 @@ html body .phx-cv-place.on:not(#phx-z){background:var(--px-gold);border-color:va
 @media (max-width:760px){.phx-cv-name i{display:none}.phx-cv-keys{right:14px;bottom:14px}.phx-cv-plate{left:14px;right:14px;max-width:none;bottom:70px}.phx-cityview .phx-cv-title{left:20px;top:78px}.phx-cityview .phx-cv-title p{display:none}.phx-cityview .phx-cv-keys{right:16px;top:18px}.phx-cityview .phx-cv-plate{left:16px;right:16px;bottom:84px}.phx-cv-list{padding:12px 16px 20px;justify-content:flex-start}}
 @media (prefers-reduced-motion:reduce){.phx-cv-plate.phx-cv-in,.phx-cityview{animation:none}}
 html body[data-motion="minimal"] .phx-cv-plate.phx-cv-in,html body[data-motion="minimal"] .phx-cityview{animation:none}
+/* ---------- the corner key and its panel (in the form of Adamas's colours key in the family's other app, r314: a well holding one round key, and a slab
+   of frosted glass that unfolds from it down the card's right side while the page's words step aside). The owner's words (26 December 2026):
+   "I want you fold them into a sleek button on the top right corner of the headers like it is done on Ingeniu's Adamas page" ---------- */
+.phx-cv-corner{position:absolute;top:14px;right:14px;z-index:9;pointer-events:auto}
+.phx-cv-well{display:inline-flex;padding:3px;border-radius:999px;background:rgba(255,255,255,.56);box-shadow:inset 0 1px 2.5px rgba(30,50,80,.18),inset 0 -1px 0 rgba(255,255,255,.72),0 1px 0 rgba(255,255,255,.4);
+  -webkit-backdrop-filter:blur(8px) saturate(1.1);backdrop-filter:blur(8px) saturate(1.1)}
+html body[data-theme="night"] .phx-cv-well{background:rgba(8,18,34,.56);box-shadow:inset 0 1px 3px rgba(0,0,0,.55),inset 0 -1px 0 rgba(255,255,255,.06)}
+html body .phx-cv-ck:not(#phx-z){-webkit-appearance:none;appearance:none;width:34px;height:28px;margin:0;padding:0;border:0;border-radius:999px;display:grid;place-items:center;cursor:pointer;
+  color:#9a7428;background:transparent;transition:color .2s ease,transform .2s var(--px-spring)}
+html body[data-theme="night"] .phx-cv-ck:not(#phx-z){color:#d9b766}
+html body .phx-cv-ck:not(#phx-z):hover,html body .phx-cv-ck[aria-expanded="true"]:not(#phx-z){color:#6f5216;transform:translateY(-1px)}
+html body[data-theme="night"] .phx-cv-ck:not(#phx-z):hover,html body[data-theme="night"] .phx-cv-ck[aria-expanded="true"]:not(#phx-z){color:#f3dc9c}
+html body .phx-cv-ck:not(#phx-z):active{transform:translateY(1px)}
+.phx-cv-ck svg{width:17px;height:17px;display:block;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.phx-cv-ck[aria-expanded="true"] svg{transform:rotate(45deg);transition:transform .45s var(--px-spring)}
+.phx-cv-ck svg{transition:transform .45s var(--px-spring)}
+html body .phx-cv-ck:focus-visible{outline:2px solid #c99a33;outline-offset:3px}
+.phx-cv-panel{position:absolute;top:56px;right:16px;bottom:16px;width:min(340px,46%);z-index:9;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;padding:14px 14px 12px;border-radius:20px;
+  border:1.5px solid transparent;background:linear-gradient(180deg,#ffffff,#f4f8fc) padding-box,linear-gradient(150deg,#f6e7bf 0%,#c9a456 30%,#fff3d6 55%,#b88d3e 80%,#f3dfae 100%) border-box;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 2px 0 rgba(40,60,90,.06),0 14px 30px rgba(30,50,90,.18),0 34px 70px rgba(30,50,90,.16);
+  background-color:#f8fbfe;overflow:hidden;transform-origin:calc(100% - 18px) -26px;color:var(--ink-1);isolation:isolate}
+html body[data-theme="night"] .phx-cv-panel{background-color:#0d1b33;background:linear-gradient(180deg,#14233f,#0b1730) padding-box,linear-gradient(150deg,#f3dc9c 0%,#8a6a2a 30%,#e8c479 55%,#6b4f1d 80%,#d9b766 100%) border-box;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 2px 0 rgba(0,0,0,.4),0 16px 34px rgba(0,0,0,.5),0 38px 80px rgba(2,8,22,.55)}
+html body .phx-cv-panel[hidden]{display:none !important}
+.phx-cv-panel.phx-cv-unfold{animation:phxCvUnfold .46s cubic-bezier(.2,.9,.25,1.06) backwards}
+@keyframes phxCvUnfold{from{opacity:0;transform:scale(.86) translateY(-8px)}to{opacity:1;transform:none}}
+.phx-cv-ptitle b{display:inline;font:600 21px/1.2 var(--px-serif);letter-spacing:.005em;color:var(--ink-1)}
+.phx-cv-ptitle span{margin-left:8px;font:italic 500 15px/1.2 var(--px-serif);color:var(--ink-3)}
+.phx-cv-ptitle p{margin:6px 0 0;font:400 12.5px/1.45 var(--px-sans);color:var(--ink-2)}
+html body .phx-cv-panel .phx-cv-keys{position:static;display:flex;flex-wrap:wrap;gap:7px;padding:0;margin:0;background:none;box-shadow:none;border-radius:0}
+html body .phx-cv-panel .phx-cv-walk:not(#phx-z){align-self:flex-start}
+.phx-cv-phead{margin-top:2px;font:700 10.5px/1.2 var(--px-sans);letter-spacing:.2em;text-transform:uppercase;color:#17436c}
+html body[data-theme="night"] .phx-cv-phead{color:#e8c479}
+html body .phx-cv-panel .phx-cv-list{position:static;flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;justify-content:flex-start;
+  padding:2px 2px 6px;margin:0;background:none;box-shadow:none;scrollbar-width:none;-ms-overflow-style:none;max-width:none;transform:none;left:auto;right:auto;bottom:auto;top:auto}
+.phx-cv-panel .phx-cv-list::-webkit-scrollbar{width:0;height:0;display:none}   /* her rule: no scroll bar in view; the scrolling stays */
+html body .phx-cv-panel .phx-cv-place:not(#phx-z){height:30px;padding:0 11px;font:600 12.5px/28px var(--px-sans);white-space:nowrap}
+html body .phx-cv-panel .phx-cv-place.on:not(#phx-z){background:var(--px-gold);border-color:var(--px-gold-edge);color:var(--px-gold-ink);box-shadow:var(--px-gold-pop)}
+/* while the panel is open the page's words step aside and the instrument glides toward the middle, as Adamas's diamond does */
+.phx-city .phx-pl-words,.phx-city .tr-words,.phx-city .bx-words,.phx-city .bx-count,.phx-city .rm-says,.phx-city .phx-pl-art{transition:opacity .3s ease,transform .5s cubic-bezier(.2,.8,.2,1)}
+html body .phx-cv-beside .phx-pl-words:not(#phx-z),html body .phx-cv-beside .tr-words:not(#phx-z),html body .phx-cv-beside .bx-words:not(#phx-z),html body .phx-cv-beside .bx-count:not(#phx-z),html body .phx-cv-beside .rm-says:not(#phx-z){opacity:0 !important;transform:translateX(-18px) !important;pointer-events:none !important}
+html body .phx-cv-beside .phx-pl-art:not(#phx-z){transform:translateX(calc(var(--phx-cv-shift,180px) * -1)) !important}
+/* on a phone: the city's own strip beneath the words, which the spacer holds open; the corner key at its top right; the panel over the strip */
+.phx-cv-spacer{display:none}
+html body .phx-cv-spacer.phx-cv-strip{display:block;grid-column:1 / -1;height:178px;pointer-events:none}
+html body .phx-cv-phone .phx-cv-panel{left:12px;right:12px;width:auto;bottom:12px}
+@media (prefers-reduced-motion:reduce){.phx-cv-panel.phx-cv-unfold{animation:none}.phx-city .phx-pl-words,.phx-city .tr-words,.phx-city .bx-words,.phx-city .phx-pl-art{transition:none}}
+html body[data-ing-motion="minimal"] .phx-cv-panel.phx-cv-unfold{animation:none}
+
+/* Phaistos's colour guard (runtime.js) takes a pale glass for one of the other app's tinted surfaces and paints it its own pale blue
+   (.phx-acc-bg, .phx-lav); the panel and the well keep their own grounds. At release the guard also passes them by (runtime.js) */
+html body .phx-cv-panel:not(#phx-z):not(#phx-y){background:linear-gradient(180deg,#ffffff,#f4f8fc) padding-box,linear-gradient(150deg,#f6e7bf 0%,#c9a456 30%,#fff3d6 55%,#b88d3e 80%,#f3dfae 100%) border-box !important;
+  background-color:#f8fbfe !important;border:1.5px solid transparent !important;color:var(--ink-1) !important}
+html body[data-theme="night"] .phx-cv-panel:not(#phx-z):not(#phx-y){background:linear-gradient(180deg,#14233f,#0b1730) padding-box,linear-gradient(150deg,#f3dc9c 0%,#8a6a2a 30%,#e8c479 55%,#6b4f1d 80%,#d9b766 100%) border-box !important;background-color:#0d1b33 !important}
+html body .phx-cv-well:not(#phx-z):not(#phx-y){background:rgba(255,255,255,.56) !important}
+html body[data-theme="night"] .phx-cv-well:not(#phx-z):not(#phx-y){background:rgba(8,18,34,.56) !important}
+html body .phx-cv-ptitle:not(#phx-z),html body .phx-cv-phead:not(#phx-z){background:none !important}
+/* 3.87: the copies of the other app's instruments first tried here (the turret, the movement, the compass) are gone; the heads' own instruments
+   stand where the medallions stood (../instruments/phx_inst3d.css) */
+/* 3.87: no haze behind a head's words (pool_cities.py, veilNow). The owner's words (26 December 2026): "I do however hate the white or light
+   greyish shading that is applied to the text area of the 3D header cards for Phaistos." Nothing is laid over the city's colours now: behind
+   the words the city is only brought a little out of focus (no tint at all, its edges feathered away), and each word keeps a close shadow
+   about its own letters, so that it reads over the city by Day and by Night */
+html body .phx-city :is(.phx-pl-words,.tr-words,.bx-words){position:relative;isolation:isolate}
+html body .phx-city :is(.phx-pl-words,.tr-words,.bx-words)::before{content:"";position:absolute;left:-18px;top:-12px;right:-26px;bottom:-12px;z-index:-1;pointer-events:none;
+  -webkit-backdrop-filter:blur(2.2px);backdrop-filter:blur(2.2px);background:none;
+  -webkit-mask-image:radial-gradient(ellipse 72% 78% at 40% 50%,#000 52%,rgba(0,0,0,.6) 74%,transparent 100%);mask-image:radial-gradient(ellipse 72% 78% at 40% 50%,#000 52%,rgba(0,0,0,.6) 74%,transparent 100%)}
+html body .phx-city.phx-exploring :is(.phx-pl-words,.tr-words,.bx-words)::before{display:none}
+html body .phx-city :is(.phx-pl-words,.tr-words,.bx-words) :is(h1,h2,h3,h4,p,small,em,i,b,strong,span,div):not(button):not(button *):not(.tr-engine):not(.tr-engine *){text-shadow:0 0 1px rgba(255,255,255,.95),0 0 3px rgba(255,255,255,.85),0 1px 7px rgba(255,255,255,.6)}
+html body[data-theme="night"] .phx-city :is(.phx-pl-words,.tr-words,.bx-words) :is(h1,h2,h3,h4,p,small,em,i,b,strong,span,div):not(button):not(button *):not(.tr-engine):not(.tr-engine *){text-shadow:0 0 1px rgba(2,8,20,.95),0 0 3px rgba(2,8,20,.85),0 1px 8px rgba(2,8,20,.65)}

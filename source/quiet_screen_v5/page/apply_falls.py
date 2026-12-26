@@ -107,7 +107,18 @@ rep('if(away())return 10;if(slowDev())return 12;return TOUCH?15:20;}', '''if(LD&
     if(away())return 10;if(slowDev())return 12;return TOUCH?15:20;}''')
 
 # ---------- the old film's block ----------
-between('<!-- qsc-falls-data:', '<!-- /qsc-falls-data -->', '', keep_b=False)
+# its own block alone, and the two comments round it: since 4.9 the flowers' block (ing-scene-qsc-flowers) stands between those
+# comments too, and it stays (until 26 December 2026 this cut everything from one comment to the other, the flowers with it)
+import re as _re
+_i = s.index('<!-- qsc-falls-data:'); _j = s.index('<!-- /qsc-falls-data -->', _i)
+_part = s[_i:_j + len('<!-- /qsc-falls-data -->')]
+_film = _re.search(r'<script\b[^>]*\bid="qsc-falls-data"[^>]*>[^<]*</script>\n?', _part)
+if not _film:
+    raise SystemExit('the old film\'s block is not between its comments')
+_kept = _part.replace(_film.group(0), '')
+_kept = _re.sub(r'^<!-- qsc-falls-data:[^>]*-->\n?', '', _kept)
+_kept = _kept.replace('<!-- /qsc-falls-data -->', '')
+s = s[:_i] + _kept + s[_j + len('<!-- /qsc-falls-data -->'):]
 for gone in ('FILM', 'fallsOf', 'filmMeta', 'filmLoad', 'fcell', 'qsc-falls-data'):
     if gone in s:
         raise SystemExit('still there: ' + gone)
