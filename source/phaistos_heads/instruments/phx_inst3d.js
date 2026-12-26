@@ -739,12 +739,16 @@
   function wake(H) { if (H) { H.live = true; H.dirty = Math.max(H.dirty || 0, 1); } if (!RAF) RAF = requestAnimationFrame(loop); }
   function seat(H) {
     var spot = H.head.querySelector(PAGES[H.pg].spot), P = H.head.getBoundingClientRect(); if (!P.width) return;
-    var S = spot ? spot.getBoundingClientRect() : null, side, cx, cy;
-    if (S && S.width) { side = Math.max(S.width, S.height) * PAGES[H.pg].grow; cx = S.left - P.left + S.width / 2; cy = S.top - P.top + S.height / 2; }
+    var S = spot ? spot.getBoundingClientRect() : null, side, cx, cy, strip = H.head.classList.contains("phx-cv-phone") ? H.head.querySelector(".phx-cv-spacer.phx-cv-strip") : null;
+    /* 3.87: on a phone the instrument stands large in the city's own strip beneath the words, before the city, not small beside the title
+       (the owner's words: "Why is the 3D instument so small on the screen? The entire display looks off on that screen size") */
+    var Sr = strip ? strip.getBoundingClientRect() : null;
+    if (Sr && Sr.height > 60) { side = Math.min(Sr.height * 0.92, P.width * 0.66); cx = P.width / 2; cy = Sr.top - P.top + Sr.height * 0.52; }
+    else if (S && S.width) { side = Math.max(S.width, S.height) * PAGES[H.pg].grow; cx = S.left - P.left + S.width / 2; cy = S.top - P.top + S.height / 2; }
     else {  /* where no medallion stands (Mentes and Concordia keep none in their heads), the head's right side, clear of its words */
       var wd = H.head.querySelector(".tr-words,.bx-words,.phx-pl-words"), Wr = wd ? wd.getBoundingClientRect() : null, free0 = Wr ? Wr.right - P.left + 24 : P.width * 0.55;
       side = Math.min(P.height * 0.92, Math.max(220, (P.width - free0) * 0.9)); cx = Math.max(free0 + side / 2, P.width - side / 2 - 44); cy = P.height / 2 + 6; }
-    side = Math.min(side, P.height * 0.96); cy = Math.min(Math.max(cy, side / 2 + 2), P.height - side / 2 - 2);
+    side = Math.min(side, P.height * 0.96); cy = Math.min(Math.max(cy, side / 2 + 2), P.height - side / 2 - 2); H.head.classList.toggle("phx-i3-strip", !!(Sr && Sr.height > 60));
     H.box.style.left = Math.round(cx - side / 2) + "px"; H.box.style.top = Math.round(cy - side / 2) + "px"; H.box.style.width = H.box.style.height = Math.round(side) + "px"; size(H); wake(H);
   }
   function hitAt(H, e) { var r = H.stage.getBoundingClientRect(); var v = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
@@ -774,6 +778,9 @@
     var panel = mk("div", "phx-ic-panel"); panel.hidden = true; panel.setAttribute("role", "dialog");
     if (well) well.insertBefore(key, well.firstChild); else { corner = mk("div", "phx-ic-corner"); well = mk("div", "phx-ic-well"); well.appendChild(key); corner.appendChild(well); H.head.appendChild(corner); }
     H.head.appendChild(panel); H.key = key; H.panel = panel;
+    /* 3.87: the key joins the city's own in the corner's well whenever that well comes after it (the city is drawn once its pictures are in) */
+    function adopt() { var w = H.head.querySelector(".phx-cv-corner .phx-cv-well"); if (w && key.parentNode !== w) { var oc = key.closest(".phx-ic-corner"); w.insertBefore(key, w.firstChild); if (oc) oc.remove(); } }
+    try { new MutationObserver(adopt).observe(H.head, { childList: true }); } catch (e) {} adopt();
     key.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); open(H, panel.hidden); });
     D.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden) { open(H, false); key.focus(); } });
     D.addEventListener("pointerdown", function (e) { if (!panel.hidden && !panel.contains(e.target) && e.target !== key && !key.contains(e.target)) open(H, false); }, true);

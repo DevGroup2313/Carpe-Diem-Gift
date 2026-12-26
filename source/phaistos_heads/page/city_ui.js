@@ -61,7 +61,7 @@
     host.appendChild(plate); host.appendChild(tip);
     function openPanel(v) {
       open = !!v; panel.hidden = !open; ck.setAttribute("aria-expanded", open ? "true" : "false"); host.classList.toggle("phx-cv-beside", open);
-      if (open) { panel.classList.remove("phx-cv-unfold"); void panel.offsetWidth; panel.classList.add("phx-cv-unfold"); seatCorner();
+      if (open) { panel.classList.remove("phx-cv-unfold"); void panel.offsetWidth; panel.classList.add("phx-cv-unfold"); seatCorner(); fitPanel();
         /* the instrument glides left until it stands clear of the panel */
         /* the instrument steps aside by what is drawn of it (its case, not the square it stands in), the medallion only when there is none */
         var art = null; [".tr-scene", ".bx-move", ".phx-inst", ".phx-pl-art"].some(function (q) { var e = host.querySelector(q); if (e && e.offsetWidth > 0 && getComputedStyle(e).visibility !== "hidden") { art = e; return true; } return false; });
@@ -71,6 +71,16 @@
     }
     /* the corner key's seat: the card's top right corner; where another key holds that corner (the Guide's What's new), just under it;
        on a phone, the top right corner of the city's own strip */
+    /* 3.87: on a phone the city stands in a strip beneath the words, too low for the panel: it opens upward over the words where it would
+       not fit below, and scrolls inside itself where it would fit nowhere whole; it never runs past the card's foot */
+    function fitPanel() {
+      panel.style.maxHeight = ""; panel.style.overflowY = ""; panel.style.bottom = "";
+      if (!host.classList.contains("phx-cv-phone")) return;
+      var Hh = host.clientHeight, ct = parseFloat(corner.style.top) || 14, below = Hh - (ct + 42) - 10, above = ct - 12, ph = panel.scrollHeight;
+      if (ph <= below) return;   /* (the sheet holds it between its top and the card's foot, 12 points above it) */
+      if (above > below) { var hgt = Math.min(ph, above); panel.style.top = Math.max(10, Math.round(ct - 8 - hgt)) + "px"; panel.style.bottom = "auto"; panel.style.maxHeight = Math.round(hgt) + "px"; panel.style.overflowY = ph > above ? "auto" : "visible"; }
+      else { panel.style.maxHeight = Math.max(120, Math.round(below)) + "px"; panel.style.overflowY = "auto"; }
+    }
     function seatCorner() {
       if (!corner) return; var H = host.getBoundingClientRect(), phone = host.clientWidth < 600, top = 14, right = 14;
       if (phone) { var s = spacer.getBoundingClientRect(); top = Math.round(s.top - H.top + 8); }
@@ -78,7 +88,7 @@
         [].forEach.call(scope.querySelectorAll("button,a,[role=button]"), function (b) { if (corner.contains(b) || panel.contains(b)) return; var r = b.getBoundingClientRect();
           if (r.width && r.bottom > H.top + 4 && r.top < H.top + 52 && r.right > H.right - 260 && r.left < H.right - 4) top = Math.max(top, Math.round(r.bottom - H.top + 8)); }); }
       corner.style.top = top + "px"; corner.style.right = right + "px";
-      panel.style.top = (top + 42) + "px"; host.classList.toggle("phx-cv-phone", phone);
+      panel.style.top = (top + 42) + "px"; host.classList.toggle("phx-cv-phone", phone); if (open) fitPanel();
     }
     if (stage) {
       var hd = mk("div", "phx-cv-title"); hd.setAttribute("data-no-lang", ""); tell(function () { hd.textContent = ""; hd.appendChild(mk("b", "", name)); hd.appendChild(mk("span", "", say(C.part))); hd.appendChild(mk("p", "", t("hint"))); }); host.appendChild(hd);
@@ -92,6 +102,8 @@
     function onWords(q, w) { if (api.view().z > 1.06) return false; var hw = tip.offsetWidth / 2 + 6, x = Math.max(70, Math.min(w - 70, q[0])), y1 = Math.max(34, q[1] - 14), y0 = y1 - tip.offsetHeight; return api.words().some(function (b) { return b && b[0] < x + hw && b[2] > x - hw && b[1] < y1 && b[3] > y0; }); }
     var ui = {
       show: function (p) {
+        /* 3.87: on a phone a place chosen is read on its plate, which the open panel would cover: the panel folds away first */
+        if (p && open && host.classList.contains("phx-cv-phone")) openPanel(false);
         shown = p; if (!p) plate.hidden = true;
         else { plate.textContent = ""; plate.appendChild(mk("b", "", say(p.n))); if (p.l) plate.appendChild(mk("span", "", say(p.l))); plate.hidden = false; plate.classList.remove("phx-cv-in"); void plate.offsetWidth; plate.classList.add("phx-cv-in"); }
         tip.hidden = true; over = null; host.classList.remove("phx-over");

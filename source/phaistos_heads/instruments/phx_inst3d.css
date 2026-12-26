@@ -50,3 +50,13 @@ html body[data-ing-motion="minimal"] .phx-ic-panel.phx-ic-unfold{animation:none}
 /* the caption: shown for a while after a press, and while the pointer rests on the instrument */
 html body .phx-i3 > .phx-i3-say:not(#phx-z){opacity:0;transform:translateY(4px);transition:opacity .35s ease,transform .35s ease}
 html body .phx-i3.is-saying > .phx-i3-say:not(#phx-z),html body .phx-i3:hover > .phx-i3-say:not(#phx-z),html body .phx-i3:focus-within > .phx-i3-say:not(#phx-z){opacity:1;transform:none}
+
+/* 3.87: on a phone the city's strip beneath the words grows to hold the instrument, which stands in it, large, before the city; the small
+   medallion beside the title, now only the instrument's former seat, gives its place back to the title */
+html body .phx-cv-phone.phx-has-i3 > .phx-cv-spacer.phx-cv-strip:not(#phx-z){height:300px}
+html body .phx-cv-phone.phx-has-i3 > .phx-pl-art:not(#phx-z){display:none !important}
+/* 3.87: come nearer to the city, the instrument steps aside as the words do, and comes back with the whole view */
+html body .phx-has-i3 > .phx-i3:not(#phx-z){transition:opacity .35s ease}
+html body .phx-exploring.phx-has-i3 > .phx-i3:not(#phx-z){opacity:0;pointer-events:none !important}
+html body .phx-exploring.phx-has-i3 > .phx-i3:not(#phx-z) .phx-i3-stage{pointer-events:none !important}
+@media (prefers-reduced-motion:reduce){html body .phx-has-i3 > .phx-i3:not(#phx-z){transition:none}}
