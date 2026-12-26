@@ -520,9 +520,36 @@ def corner_turret(H, at, r, z0, z1, bid, st, seg=10):
 
 
 # ---------- the water's side ----------
-def quay(H, pts, z1, z0, bid=0.3, col=None, arches=0.22, steps=True, rail=False):
+def courses(B, f, a0, a1, z0, z1, hz, r, bid, col, d=-0.03, z_wet=None, clear=()):
+    """a wall's face laid in single stones, each in its own tone and proud of the wall by a hair (f: its frame, the face at d 0): from a0 to a1,
+    z0 to z1, in rows about hz high; darker and greener where the water reaches (under z_wet); none where an opening is (clear: (a0, a1, z0, z1))"""
+    V, F, U, C = {}, {}, {}, {}
+    z, row = z0, 0
+    j = 0.02
+    while z < z1 - 0.05:
+        h_ = min(hz * r.uniform(0.85, 1.12), z1 - z)
+        if z1 - z - h_ < 0.3 * hz:
+            h_ = z1 - z
+        a = a0 - r.uniform(0.0, hz * 1.5)
+        while a < a1:
+            w_ = hz * r.uniform(1.5, 2.9)
+            b0, b1 = max(a, a0), min(a + w_, a1)
+            a += w_
+            if b1 - b0 < 0.12 or any(b1 > c[0] and b0 < c[1] and z + h_ > c[2] and z < c[3] for c in clear):
+                continue
+            wet = 0.0 if z_wet is None else min(max((z_wet + r.uniform(-0.25, 0.25) - z) / 0.7, 0.0), 1.0)
+            g = r.uniform(0.80, 1.14) * (1.0 - 0.42 * wet)
+            t = (1.0 - 0.10 * wet, r.uniform(0.985, 1.015), r.uniform(0.94, 1.04) * (1.0 - 0.10 * wet))
+            q = [f.p(b0 + j, d, z + j), f.p(b1 - j, d, z + j), f.p(b1 - j, d, z + h_ - j), f.p(b0 + j, d, z + h_ - j)]
+            B.add(q, [[0, 1, 2, 3]], [[(b0, z), (b1, z), (b1, z + h_), (b0, z + h_)]], bid + 0.37 * r.random(), kind=LR.STONE, col=tuple(c * g * k for c, k in zip(col, t)), top=0.0)
+        z += h_
+        row += 1
+
+
+def quay(H, pts, z1, z0, bid=0.3, col=None, arches=0.22, steps=True, rail=False, blocks=0.0, lantern=0.0):
     """a quay's wall along a line of points (left to right as the eye sees them): courses of stone, a coping, buttresses, dark low arches for
-    boats here and there, stairs down to the water"""
+    boats here and there, stairs down to the water. blocks: the height of its courses, each stone laid and toned by itself (0: one plain
+    face); lantern: how many of its buttresses carry a lantern low over the water (0 to 1)"""
     B, r = H.B, H.rnd
     col = col or S(0.62, 0.60, 0.55)
     B.cur.update(kind=LR.STONE, col=col, open=None)
@@ -534,12 +561,27 @@ def quay(H, pts, z1, z0, bid=0.3, col=None, arches=0.22, steps=True, rail=False)
         if ln > 7.0 and r.random() < arches:
             w = min(3.2, ln * 0.4)
             ops = [op(ln / 2 - w / 2, ln / 2 + w / 2, z0 + 0.4, z0 + 0.4 + w * 0.95, w * 0.5, 0.0, DARK, (1, 1), 0.30, sill=False)]
-        facade(B, f, ln, z0 - 3.0, z1, ops, bid + 0.013 * i, LR.STONE, tuple(c * r.uniform(0.93, 1.05) for c in col), 0.9, tuple(c * 1.1 for c in col), 1)
+        facade(B, f, ln, z0 - 3.0, z1, ops, bid + 0.013 * i, LR.STONE, tuple(c * (0.55 if blocks else r.uniform(0.93, 1.05)) for c in col), 0.9, tuple(c * 1.1 for c in col), 1)
+        if blocks:
+            courses(B, f, 0.0, ln, z0 - 0.5, z1 - 0.02, blocks, r, bid, col, -0.03, z0 + 0.7, [(o['u0'] - 0.36, o['u1'] + 0.36, o['v0'] - 0.5, o['v1'] + 0.36) for o in ops])
         boxes(B, f, [(-0.05, ln + 0.05, -0.16, 0.75, z1 - 0.02, z1 + 0.30)], bid, LR.STONE, tuple(c * 1.18 for c in col))
         # where the water has stood: a darker foot
-        boxes(B, f, [(0.0, ln, -0.03, 0.02, z0 - 3.0, z0 + 0.75)], bid + 0.3, LR.STONE, dark)
+        if not blocks:
+            boxes(B, f, [(0.0, ln, -0.03, 0.02, z0 - 3.0, z0 + 0.75)], bid + 0.3, LR.STONE, dark)
         if ln > 5.0:
-            boxes(B, f, [(-0.55, 0.55, -0.45, 0.2, z0 - 3.0, z1 - 0.25)], bid + 0.1, LR.STONE, tuple(c * 1.04 for c in col))
+            boxes(B, f, [(-0.55, 0.55, -0.45, 0.2, z0 - 3.0, z1 - 0.25)], bid + 0.1, LR.STONE, tuple(c * (0.55 if blocks else 1.04) for c in col))
+            if blocks:
+                courses(B, f, -0.57, 0.57, z0 - 0.5, z1 - 0.26, blocks, r, bid, tuple(c * 1.06 for c in col), -0.48, z0 + 0.7)
+            if lantern and r.random() < lantern:                # an iron arm and its lantern, over the water
+                zl = z1 - r.uniform(0.9, 1.3)
+                E.bars(B, [(f.p(0.0, -0.45, zl + 0.45), f.p(0.0, -1.05, zl + 0.45)), (f.p(0.0, -0.45, zl + 0.05), f.p(0.0, -0.95, zl + 0.43))], 0.05, 0.0, LR.WOOD, IRON)
+                p = f.p(0.0, -1.0, zl)
+                k0, c0 = B.cur['kind'], B.cur['col']
+                B.cur['kind'], B.cur['col'] = LR.WOOD, IRON
+                K.lathe(B, p[0], p[1], [(0.27, zl + 0.20), (0.14, zl + 0.36), (0.0, zl + 0.52)], seg=6, bid=0.0, cap=False)
+                K.lathe(B, p[0], p[1], [(0.10, zl - 0.30), (0.19, zl - 0.22), (0.19, zl - 0.18)], seg=6, bid=0.0)
+                B.cur['kind'], B.cur['col'] = k0, c0
+                H.lamp(p[0], p[1], p[2], 'quay', E.CANDLE if r.random() < 0.5 else E.GOLD)
         if steps and not ops and ln > 8.0 and r.random() < 0.30:
             n = max(6, int((z1 - z0) / 0.21))
             sw, a0 = 0.34, r.uniform(0.8, max(0.9, ln - n * 0.34 - 0.8))
@@ -548,9 +590,10 @@ def quay(H, pts, z1, z0, bid=0.3, col=None, arches=0.22, steps=True, rail=False)
             E.balustrade(B, [f.p(0.0, 0.25, z1 + 0.30), f.p(ln, 0.25, z1 + 0.30)], 0.95, 0.42, 5.0, bid, LR.STONE, tuple(c * 1.15 for c in col))
 
 
-def stone_bridge(H, P0, P1, width, camber, arches, z_water, bid=0.6, col=None, n=120, lamps=0.0, ring=0.55, pier=1.0, colour=None, towers=False):
+def stone_bridge(H, P0, P1, width, camber, arches, z_water, bid=0.6, col=None, n=120, lamps=0.0, ring=0.55, pier=1.0, colour=None, towers=False, blocks=0.0):
     """a stone bridge from P0 to P1 (x, y, z of its walk's middle), rising to its middle. arches: [(t0, t1, springing's height, rise), ...] along
-    it, each round or low; between them piers with pointed cutwaters; a parapet, lanterns on posts (lamps: how far apart)"""
+    it, each round or low; between them piers with pointed cutwaters; a parapet, lanterns on posts (lamps: how far apart). blocks: the height
+    of its courses, each stone laid and toned by itself (0: one plain face)"""
     B, r = H.B, H.rnd
     col = col or S(0.80, 0.76, 0.68)
     trim = tuple(c * 1.10 for c in col)
@@ -582,11 +625,39 @@ def stone_bridge(H, P0, P1, width, camber, arches, z_water, bid=0.6, col=None, n
             V += [(a[0], a[1], z0a), (b[0], b[1], z0b), (b[0], b[1], zb), (a[0], a[1], za)]
             F.append([i, i + 1, i + 2, i + 3])
             U.append([(t0 * ln, z0a), (t1 * ln, z0b), (t1 * ln, zb), (t0 * ln, za)])
-        B.add(V, F, U, bid, kind=LR.STONE, col=col, top=0.0)
+        if blocks:
+            low = lambda t: z_water - 3.0 if under(t) is None else under(t)
+            z, row = z_water - 0.6, 0
+            zt_ = max(top(t) for t in ts)
+            while z < zt_:
+                hz = blocks * r.uniform(0.85, 1.12)
+                u = -r.uniform(0.0, 1.6)
+                while u < ln:
+                    w_ = blocks * r.uniform(1.6, 2.9)
+                    t0, t1 = max(u, 0.0) / ln, min(u + w_, ln) / ln
+                    u += w_
+                    if t1 - t0 < 1e-5:
+                        continue
+                    q = []
+                    for t, e in ((t0, 1e-6), (t1, -1e-6)):
+                        lo_, hi_ = low(t + e), top(t)
+                        q.append((min(max(z, lo_), hi_), max(min(z + hz, hi_), min(lo_, hi_))))
+                    if q[0][1] - q[0][0] < 0.02 and q[1][1] - q[1][0] < 0.02:
+                        continue
+                    a, b = P0 + ax * t0 + o, P0 + ax * t1 + o
+                    g = r.uniform(0.80, 1.12) * (0.94 + 0.12 * math.sin(u / 7.0 + row)) * (0.55 if z < z_water + 0.7 else 0.80 if z < z_water + 1.6 else 1.0)
+                    j = 0.022                                   # (the joints: a hair of the darker core shows between the stones)
+                    d_ = side * sg * 0.03
+                    B.add([(a[0] + d_[0] + ax[0] / ln * j, a[1] + d_[1] + ax[1] / ln * j, q[0][0] + j), (b[0] + d_[0] - ax[0] / ln * j, b[1] + d_[1] - ax[1] / ln * j, q[1][0] + j),
+                           (b[0] + d_[0] - ax[0] / ln * j, b[1] + d_[1] - ax[1] / ln * j, q[1][1] - j), (a[0] + d_[0] + ax[0] / ln * j, a[1] + d_[1] + ax[1] / ln * j, q[0][1] - j)], [[0, 1, 2, 3]],
+                          [[(t0 * ln, q[0][0]), (t1 * ln, q[1][0]), (t1 * ln, q[1][1]), (t0 * ln, q[0][1])]], bid, kind=LR.STONE, col=tuple(c * g * k_ for c, k_ in zip(col, (1.0, r.uniform(0.985, 1.015), r.uniform(0.95, 1.04)))), top=0.0)
+                z += hz
+                row += 1
+        B.add(V, F, U, bid, kind=LR.STONE, col=tuple(c * 0.55 for c in col) if blocks else col, top=0.0)
         # the arches' rings, a string course, the parapet and its coping
         S0 = []
         for (t0, t1, zs, rise) in arches:
-            m = 26
+            m = 26 if not blocks else max(21, int((t1 - t0) * ln * 1.25 / (blocks * 1.05)) | 1)
             q = []
             for k in range(m + 1):
                 th = math.pi * k / m
@@ -594,7 +665,12 @@ def stone_bridge(H, P0, P1, width, camber, arches, z_water, bid=0.6, col=None, n
                 p = P0 + ax * t + side * sg * (width / 2.0 + 0.04)
                 q.append((p[0], p[1], zs + rise * math.sin(th) + ring * 0.5))
             S0 += list(zip(q[:-1], q[1:]))
-        E.bars(B, S0, ring, bid, LR.STONE, trim, 0.16)
+        if blocks:                                             # (each stone of the ring by itself, a little proud, in its own tone)
+            for g in (0.84, 0.95, 1.04, 1.14):
+                S1 = [s_ for i_, s_ in enumerate(S0) if (i_ * 7 + int(s_[0][2] * 13)) % 4 == (0.84, 0.95, 1.04, 1.14).index(g)]
+                E.bars(B, S1, ring, bid, LR.STONE, tuple(c * g for c in trim), 0.16)
+        else:
+            E.bars(B, S0, ring, bid, LR.STONE, trim, 0.16)
         m = 40
         ln_ = [P0 + ax * k / m + side * sg * (width / 2.0 + 0.02) for k in range(m + 1)]
         E.bars(B, [((p[0], p[1], top(k / m) + 0.05), (q[0], q[1], top((k + 1) / m) + 0.05)) for k, (p, q) in enumerate(zip(ln_[:-1], ln_[1:]))], 0.22, bid, LR.STONE, trim, 0.22)
@@ -880,11 +956,24 @@ def keep(H, at, w, l, h, rh, st, bays, rows_=2, sink=8.0, dorm=True, crest=True,
     return h + rh + 1.5
 
 
+def laid_plinth(H, at, w, h, bays, col, hz=0.78):
+    """the face of a platform (E.plinth, the same measures) laid in single stones: over its blind arches, and in them up to where they spring"""
+    B, r = H.B, H.rnd
+    b = w / bays
+    zs = -h + (h - 0.5) * 0.45
+    za = zs + min(b * 0.75, -0.6 - zs) + 0.42
+    f = at.sub(-w / 2.0, 0.0, 0.0)
+    courses(B, f, 0.0, w, za, -0.42, hz * 0.92, r, 0.2, col, d=-0.48)
+    for i in range(bays):
+        courses(B, f, i * b + 0.30, (i + 1) * b - 0.30, -h, zs + 0.3, hz, r, 0.2, tuple(c * 0.96 for c in col), d=-0.03)
+
+
 def palace(H, at, st, k=1.0):
     """a palace of spires on its terrace (at: the middle of the terrace's front, its floor at z 0), 52 k metres wide: a great hall, two wings,
     ten round towers of different heights, the tallest behind the hall. Returns the height of its highest point"""
     B = H.B
-    E.plinth(H, at, 52.0 * k, 30.0 * k, 12.0 * k, 11, stone=st['trim'])
+    E.plinth(H, at, 52.0 * k, 30.0 * k, 15.0 * k, 11, stone=tuple(c * 0.78 for c in st['trim']))
+    laid_plinth(H, at, 52.0 * k, 15.0 * k, 11, tuple(c * 0.92 for c in st['trim']))
     q = lambda a, d, z=0.0: at.sub(a * k, d * k, z)
     keep(H, q(0.0, 9.0), 17.0 * k, 11.0 * k, 11.0 * k, 9.0 * k, st, 5)
     for s_ in (-1, 1):
@@ -906,7 +995,8 @@ def star_house(H, at, st, k=1.0):
     """a house for watching the stars (at: the middle of its terrace's front, its floor at z 0), 50 k metres wide: a round hall under a great dome,
     open galleries of tall arches to each side, a smaller domed pavilion at each end. Returns its height"""
     B = H.B
-    E.plinth(H, at, 50.0 * k, 24.0 * k, 11.0 * k, 11, stone=st['trim'])
+    E.plinth(H, at, 50.0 * k, 24.0 * k, 11.0 * k, 11, stone=tuple(c * 0.78 for c in st['trim']))
+    laid_plinth(H, at, 50.0 * k, 11.0 * k, 11, tuple(c * 0.92 for c in st['trim']))
     col = st['col']
     h_ = dome_hall(H, at.sub(0.0, 11.5 * k, 0.0), 8.2 * k, 11.5 * k, 16, stone=col)
     for s_ in (-1, 1):

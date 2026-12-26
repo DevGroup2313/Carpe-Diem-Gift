@@ -194,7 +194,7 @@ def land_h(X, Y):
     val = FALL_Z + 1.5 + 0.035 * (Y - 600.0) + (0.10 + 0.13 * S(8.0, 14.0, np.abs(az)) + 0.05 * (nz.fbm(X / 240.0, Y / 240.0 + 2.0, 4) - 0.5) * 2.0) * np.maximum(u - 44.0, 0.0) * (1.0 + 0.5 * n3)
     val = np.minimum(val, 60.0 + 0.105 * Y + 26.0 * n3)
     h = np.where(Y > 628.0, np.maximum(h * S(700.0, 640.0, Y), val), h)
-    inlet = 0.35 + INLET * S(0.35, 0.60, wedge(X, Y))              # (where a stream comes down, the lake reaches in under the quay's small bridge)
+    inlet = 2.3 + (INLET - 1.9) * S(0.35, 0.60, wedge(X, Y))       # (the land begins behind the quay's wall: nearer, the net's teeth stood out of it; where a stream comes down, the lake reaches in under the quay's small bridge)
     return np.where((q < inlet) & (Y < rim_y(X)), LAKE - 2.0 + 7.6 * S(468.0, 474.0, Y), h)
 
 
@@ -202,7 +202,7 @@ def far_h(X, Y):
     """the hills beyond, in the haze: long wooded ridges that come down to the river from both sides, one behind the other"""
     r, th = np.hypot(X, Y), np.arctan2(X, Y)
     a = np.degrees(th)
-    h = 40.0 + 0.045 * r
+    h = 46.0 + 0.028 * (r - 985.0)                             # (its near edge lies under the upper valley's floor: a higher one stood up as a dark wall behind the falls' bridge)
     for (r0, w, el0, lo, seed) in ((1250.0, 260.0, 6.4, 4.25, 1.0), (1800.0, 330.0, 6.7, 4.45, 2.0), (2500.0, 420.0, 7.0, 4.70, 3.0)):
         e = lo + (el0 - lo) * S(2.0, 15.0, np.abs(a - 1.2 * math.sin(seed * 2.3))) + 0.9 * (nz.fbm(a / 3.2 + 7.0 * seed, r / 900.0 + seed, 5) - 0.5) * (0.6 + 0.4 * S(3.0, 9.0, np.abs(a)))
         ridge = r0 * np.tan(np.radians(e))
@@ -213,16 +213,16 @@ def far_h(X, Y):
 # the snowy peak: the ground of a real massif, measured (get_heights.py: U.S. Geological Survey, public domain), seen from an unusual side, mirrored
 # and scaled, so that it is no known place but has a real mountain's ridges, faces and gullies
 class Horn:
-    BRG, D0, UP = math.radians(62.0), 17500.0, 1.30            # from which side it is seen; from how far; how much steeper
-
-    def __init__(self, az=0.55, dist=4032.0, el=8.25):
+    def __init__(self, side=62.0, mirrored=True, k=0.50, up=1.0, az=1.0, dist=4100.0, el=8.2):
+        """side: from which side it is seen; k: metres here to a metre there; up: how much steeper; az, dist, el: where its summit stands"""
+        self.BRG, self.UP, self.hand = math.radians(side), up, 1.0 if mirrored else -1.0
         q = np.load(os.path.join(LR.ASSETS, 'dem', 'horn.npz'))
         a, self.m = q['h'].astype(np.float32), float(q['m'])
         cx, cy, R = int(q['cx']), int(q['cy']), int(700.0 / self.m)
         j, i = np.unravel_index(a[cy - R:cy + R, cx - R:cx + R].argmax(), (2 * R, 2 * R))
         self.cy, self.cx = cy - R + j, cx - R + i
         self.top = float(a[self.cy, self.cx])
-        self.a, self.k = a, dist / self.D0
+        self.a, self.k = a, k
         self.hollow = gaussian_filter(a, 5.0) - a              # (positive in the gullies)
         self.x, self.y = dist * math.sin(math.radians(az)), dist * math.cos(math.radians(az))
         self.z = L.CAM_H + dist * math.tan(math.radians(el))
@@ -230,28 +230,62 @@ class Horn:
     def read(self, a, X, Y):
         dx, dy = (X - self.x) / self.k, (Y - self.y) / self.k
         fx, fy = -math.sin(self.BRG), -math.cos(self.BRG)
-        rx, ry = -fy, fx                                       # (mirrored: its right hand is our left)
+        rx, ry = -fy * self.hand, fx * self.hand               # (mirrored: its right hand is our left)
         ex, ey = dx * rx + dy * fx, dx * ry + dy * fy
         return map_coordinates(a, [self.cy - ey / self.m, self.cx + ex / self.m], order=1, mode='nearest')
 
+    def lay(self, x0, x1, y0, y1, step, seed):
+        """on a net over the side the eye sees (metres from the summit): ribs and gullies that follow the fall of the ground, in three widths, and
+        ledges that follow its height; from these how the steep faces stand out and in, and how readily snow lies there"""
+        X, Y = np.meshgrid(self.x + np.arange(x0, x1 + step, step), self.y + np.arange(y0, y1 + step, step))
+        h = self.read(self.a, X, Y)
+        z = gaussian_filter(h, 6.0 * self.k / step) * self.k * self.UP
+        gy, gx = np.gradient(z, step)
+        up = 1.0 / np.sqrt(1.0 + gx * gx + gy * gy)
+        ux, uy = gaussian_filter(gx, 14.0 * self.k / step), gaussian_filter(gy, 14.0 * self.k / step)
+        q = np.hypot(ux, uy) + 1e-6
+        ux, uy = ux / q, uy / q
+        r = np.random.default_rng(seed)
+        out = []
+        for wide, long_ in ((0.75, 12), (2.0, 26), (5.0, 48)):                     # (in cells of the net: half their width, and how far they run each way)
+            hop = max(1.0, long_ / 26.0)
+            w = gaussian_filter(r.standard_normal(X.shape).astype(np.float32), wide)
+            acc, tot = w.copy(), 1.0
+            for hand in (hop, -hop):
+                pi, pj = np.mgrid[0:X.shape[0], 0:X.shape[1]].astype(np.float32)
+                for t in range(int(long_ / hop)):
+                    ii, jj = np.rint(pi).astype(int).clip(0, X.shape[0] - 1), np.rint(pj).astype(int).clip(0, X.shape[1] - 1)
+                    pi, pj = pi + hand * uy[ii, jj], pj + hand * ux[ii, jj]
+                    e = 0.5 + 0.5 * math.cos(math.pi * (t + 1) * hop / (long_ + 1))
+                    acc += e * map_coordinates(w, [pi, pj], order=1, mode='nearest')
+                    tot += e
+            out.append(np.clip((acc - acc.mean()) / acc.std(), -2.4, 2.4))
+        wob = nz.fbm(X / 95.0 + seed, Y / 95.0, 5) - 0.5
+        k = self.k
+        led = [2.6 * (n_.fbm((X + s_ * Y) / (wd * k) + seed, (z + 60.0 * k * wob) / (hg * k), 3) - 0.5) for n_, s_, wd, hg in ((nz2, 1.0, 170.0, 26.0), (nz, -1.0, 90.0, 9.0))]
+        hollow = np.clip(self.read(self.hollow, X, Y) / 26.0, -0.8, 1.2)
+        steep = 1.0 - S(0.62, 0.92, up)
+        relief = steep * k * (1.1 * out[0] + 3.4 * out[1] + 8.0 * out[2] * (0.6 + wob) + 9.0 * led[0] + 3.0 * led[1])
+        lie = up + (0.30 + 0.70 * steep) * (-0.045 * out[0] - 0.080 * out[1] - 0.075 * out[2]) + steep * (0.20 * led[0] + 0.16 * led[1]) + 0.12 * hollow + 0.14 * wob + 0.05 * S(self.top - 1700.0, self.top - 300.0, h)
+        lie -= 1.2 * (1.0 - S(self.top - 1900.0, self.top - 1250.0, h + 420.0 * wob))
+        self.net = dict(x=self.x + x0, y=self.y + y0, step=step, lie=lie.astype(np.float32), relief=relief.astype(np.float32))
+        return self
+
+    def at(self, what, X, Y):
+        N = self.net
+        return map_coordinates(N[what], [(Y - N['y']) / N['step'], (X - N['x']) / N['step']], order=1, mode='nearest')
+
     def height(self, X, Y):
         h = self.read(self.a, X, Y)
-        fine = 9.0 * (nz.ridged(X / 21.0, Y / 21.0, 4) - 0.45) + 4.0 * (nz2.ridged(X / 7.0, Y / 7.0, 3) - 0.45)
-        return self.z - (self.top - h) * self.k * self.UP + 0.55 * fine * S(self.top - 1900.0, self.top - 900.0, h) * S(0.0, 60.0, self.top - h)
+        low = S(self.top - 1900.0, self.top - 900.0, h) * S(0.0, 60.0, self.top - h)
+        return self.z - (self.top - h) * self.k * self.UP + self.at('relief', X, Y) * low
 
     def snow(self, X, Y):
-        """where snow lies: on what is not too steep, in the gullies, more the higher"""
-        e = self.m * self.k * 1.2
-        f = self.UP / (2.0 * e)
-        z = lambda x, y: self.read(self.a, x, y) * self.k
-        up = 1.0 / np.sqrt(1.0 + ((z(X + e, Y) - z(X - e, Y)) * f) ** 2 + ((z(X, Y + e) - z(X, Y - e)) * f) ** 2)
-        h = self.read(self.a, X, Y)
-        k = nz.fbm(X / 40.0 + 3.0, Y / 40.0, 5) - 0.5
-        hi = S(self.top - 1700.0, self.top - 300.0, h)
-        return S(0.47, 0.62, up + 0.0065 * np.clip(self.read(self.hollow, X, Y), -14.0, 26.0) + 0.09 * k + 0.05 * hi) * S(self.top - 1750.0, self.top - 1150.0, h + 500.0 * k)
+        return self.at('lie', X, Y)
 
 
-HORN = Horn()
+HORN = Horn().lay(-930.0, 960.0, -960.0, 520.0, 1.3, 5)                                  # the great peak
+RANGE = Horn(170.0, False, 0.85, 1.0, 2.0, 8200.0, 7.35).lay(-3400.0, 3100.0, -1900.0, 1500.0, 3.6, 6)      # its range, twice as far, paler, running off to the left
 
 
 say('the land laid out')
@@ -264,12 +298,12 @@ M_LAND = LR.ground('slopes', (0.13, 0.115, 0.080), soil=('forest_ground_04',), r
                    grass_share=0.75, slope=(0.55, 0.80), rock_scale=9.0, macro=0.30, relief=(5.0, 0.5), rock_var=(30.0, 0.30, 0.45))
 M_HILL = LR.ground('hills', (0.050, 0.064, 0.034), soil=('forest_ground_04',), rock=('rock_face',), rock_col=(0.20, 0.19, 0.18), grass=('aerial_grass_rock',), grass_col=(0.045, 0.070, 0.030),
                    grass_share=0.8, slope=(0.45, 0.70), rock_scale=16.0, macro=0.30, relief=(12.0, 0.6))
-M_PEAK = C.peak_mat(snow='snow')
+M_PEAK = C.peak_mat(snow='snow', rock_=((0.058, 0.061, 0.070), (0.190, 0.188, 0.192)))
 
 # ---------------------------------------------------------------------------------------------------------------------
 # lamps, and the hands that build
 LAMP = dict(arcade=(200.0, 0.0, 0.0), wall=(50.0, 0.12, 30.0), bridge=(150.0, 0.19, 36.0), boat=(26.0, 0.13, 36.0), street=(120.0, 0.17, 34.0), belfry=(300.0, 0.26, 30.0), porch=(130.0, 0.10, 14.0),
-            small=(40.0, 0.12, 30.0), rotunda=(320.0, 0.24, 30.0), lantern=(70.0, 0.15, 38.0), terrace=(110.0, 0.16, 34.0), tree=(26.0, 0.13, 38.0), path=(70.0, 0.14, 34.0), far=(420.0, 0.30, 26.0))
+            small=(40.0, 0.12, 30.0), rotunda=(320.0, 0.24, 30.0), lantern=(70.0, 0.15, 38.0), terrace=(110.0, 0.16, 34.0), tree=(26.0, 0.13, 38.0), path=(70.0, 0.14, 34.0), far=(420.0, 0.30, 26.0), quay=(46.0, 0.15, 40.0), foot=(84.0, 0.12, 26.0))
 LA = L.Lamps()
 
 
@@ -336,6 +370,10 @@ for (P, h_, nm) in ((PAL, top_p, 'the palace'), (STARS, top_s, 'the house of sta
     c = P.p(0.0, 13.0)
     KEEP += [(P.p(a, d)[0], P.p(a, d)[1], 13.0) for a in (-18.0, 0.0, 18.0) for d in (3.0, 16.0)]
     say(nm, 'from %.1f to %.1f degrees up' % tuple(math.degrees(math.atan2(z - L.CAM_H, math.hypot(c[0], c[1]))) for z in (P.z, P.z + h_)))
+for (P, wd_, zf) in ((PAL, 52.0, -9.6), (STARS, 50.0, -7.0)):     # lamps on the piers of both terraces' eleven arches: their light runs up and down the stone
+    for k in range(0, 12, 2):
+        p = P.p(-wd_ / 2.0 + wd_ * k / 11.0, -1.0, zf)
+        lamp(p[0], p[1], p[2], 'foot', E.GOLD if k % 4 else E.CANDLE)
 st_b = dict(st_p, col=LR.srgb(0.80, 0.72, 0.58))
 for (az, r, w, h, sp, dz) in ((-15.4, 352.0, 5.0, 23.0, 11.0, 0.0), (11.6, 372.0, 4.4, 20.0, 10.0, 0.0), (28.6, 356.0, 4.8, 22.0, 10.0, 0.0), (-30.4, 372.0, 4.4, 19.0, 10.0, 0.0)):
     x, y = r * math.sin(math.radians(az)), r * math.cos(math.radians(az))
@@ -372,7 +410,7 @@ for (P, sg) in ((BANK_L, -1.0), (BANK_R, 1.0)):
         # (at a stream the wall turns the corner and follows it inland)
         inl = lambda p, d: (p[0] + d * float(INX(*p)) / max(math.hypot(float(INX(*p)), float(INY(*p))), 0.2), p[1] + d * float(INY(*p)) / max(math.hypot(float(INX(*p)), float(INY(*p))), 0.2))
         pts = ([inl(pts[0], INLET + 1.5)] if ends[0] else []) + pts + ([inl(pts[-1], INLET + 1.5)] if ends[1] else [])
-        T.quay(HB, pts[::-1] if sg > 0 else pts, QUAY, LAKE, rail=False, col=LR.srgb(0.52, 0.50, 0.45))
+        T.quay(HB, pts[::-1] if sg > 0 else pts, QUAY, LAKE, rail=False, col=LR.srgb(0.55, 0.52, 0.46), blocks=0.58, lantern=0.62)
     for c in cuts:                                             # a small bridge carries the quay over it
         a, b, m = q.at(c - HALF - 1.6)[:2], q.at(c + HALF + 1.6)[:2], q.at(c)[:2]
         if sg > 0:
@@ -390,16 +428,16 @@ for (P, sg) in ((BANK_L, -1.0), (BANK_R, 1.0)):
     up = [p for p in up if 470.0 <= p[1] < 562.0]
     if sg > 0:
         up = up[::-1]
-    T.quay(HB, up, QUAY + 7.1, 4.0, arches=0.0, steps=False, col=LR.srgb(0.52, 0.50, 0.45))
+    T.quay(HB, up, QUAY + 7.1, 4.0, arches=0.0, steps=False, col=LR.srgb(0.55, 0.52, 0.46), blocks=0.70)
 
 # ---------- the bridges ----------
-T.stone_bridge(HB, (-47.0, 392.0, 4.2), (51.0, 401.0, 4.2), 7.4, 7.4, [(0.055, 0.305, -0.6, 6.7), (0.350, 0.650, 0.2, 9.7), (0.695, 0.945, -0.6, 6.7)], LAKE, lamps=11.0, bid=0.61, colour=E.CANDLE, col=LR.srgb(0.62, 0.58, 0.50))
+T.stone_bridge(HB, (-47.0, 392.0, 4.2), (51.0, 401.0, 4.2), 7.4, 7.4, [(0.055, 0.305, -0.6, 6.7), (0.350, 0.650, 0.2, 9.7), (0.695, 0.945, -0.6, 6.7)], LAKE, lamps=11.0, bid=0.61, colour=E.CANDLE, col=LR.srgb(0.66, 0.61, 0.52), ring=0.95, blocks=0.62)
 for t in (0.3275, 0.6725):                                     # a slender lantern tower on each of the two piers in the water, on the lake's side
     x, y = -47.0 + 98.0 * t, 392.0 + 9.0 * t - 3.9
     T.round_tower(HB, At(x, y, 9.6, 0.0), 1.55, 8.2, 5.6, dict(st_p, col=LR.srgb(0.64, 0.60, 0.52), trim=LR.srgb(0.70, 0.66, 0.57)), 10, sink=13.0, lamp=True)
 KEEP += [(-47.0 + 98.0 * t, 392.0 + 9.0 * t, 7.0) for t in np.arange(-0.05, 1.06, 0.1)]
 T.stone_bridge(HB, (-53.0, 592.0, 45.2), (56.0, 596.0, 45.2), 6.0, 3.4, [(0.02 + 0.196 * k, 0.176 + 0.196 * k, FALL_Z + 2.5 + 0.9 * math.sin(math.pi * (k + 0.5) / 5), 6.6) for k in range(5)], FALL_Z - 1.0,
-               lamps=13.0, bid=0.63, colour=E.CANDLE, col=LR.srgb(0.66, 0.61, 0.53))
+               lamps=13.0, bid=0.63, colour=E.CANDLE, col=LR.srgb(0.68, 0.63, 0.54), ring=0.95, blocks=0.80)
 
 # ---------- the town ----------
 say('the town')
@@ -533,8 +571,10 @@ hth = np.linspace(-math.radians(50.0), math.radians(50.0), 900)
 L.polar_terrain('hills', 0, 0, 0, 0, 0, 0, lambda X, Y: np.where((np.abs(X) < 342.0) & (Y < 636.0), -30.0, np.where(np.hypot(X, Y) < 1010.0, land_h(np.clip(X, -429, 429), np.clip(Y, 41, 1500)), 0.0)) - 0.4, M_HILL,
                 ths=hth, rs=np.linspace(500.0, 1010.0, 170))
 L.polar_terrain('ridges', 0, 0, 0, 0, 0, 0, far_h, M_HILL, ths=hth, rs=np.concatenate([np.linspace(985.0, 1700.0, 200), np.linspace(1706.0, 3300.0, 200)]))
-L.polar_terrain('peaks', 0, 0, 0, 0, 0, 0, lambda X, Y: HORN.height(X, Y) - np.hypot(X, Y) ** 2 / (2 * 6371000.0), M_PEAK, attrs=dict(snow=HORN.snow),
-                ths=np.linspace(-math.radians(24.0), math.radians(24.0), 1500), rs=np.concatenate([np.linspace(3150.0, 4300.0, 520), np.linspace(4305.0, 5600.0, 200)]))
+L.polar_terrain('peaks', 0, 0, 0, 0, 0, 0, lambda X, Y: HORN.height(X, Y) - np.hypot(X, Y) ** 2 / (2 * 6371000.0) - 420.0 * S(3760.0, 3150.0, np.hypot(X, Y)), M_PEAK, attrs=dict(snow=HORN.snow),
+                ths=np.linspace(-math.radians(12.5), math.radians(13.0), 1500), rs=np.concatenate([np.linspace(3150.0, 4330.0, 900), np.linspace(4336.0, 4700.0, 60)]))
+L.polar_terrain('range', 0, 0, 0, 0, 0, 0, lambda X, Y: RANGE.height(X, Y) - np.hypot(X, Y) ** 2 / (2 * 6371000.0) - 700.0 * S(7300.0, 6300.0, np.hypot(X, Y)), M_PEAK, attrs=dict(snow=RANGE.snow),
+                ths=np.linspace(-math.radians(24.0), math.radians(24.0), 1100), rs=np.concatenate([np.linspace(6300.0, 8600.0, 360), np.linspace(8608.0, 10400.0, 120)]))
 say('the land')
 
 # ---------- the rocks ----------
@@ -574,12 +614,12 @@ for k in range(11):                                            # the low sill at
     x = -29.0 + 6.0 * k + rr.uniform(-1.2, 1.2)
     RK.crag(x, 471.0 + rr.uniform(-2.0, 2.0), rr.uniform(-0.3, 0.3), rr.choice(('face1', 'face2', 'round1')), LAKE - 1.0, 4.0 + rr.uniform(-1.0, 1.2), rr.uniform(0.9, 1.5), 0.7)
 # the heights under the palace and the house of stars
-for (P, z0, hw) in ((PAL, 28.0, 29.0), (STARS, 36.0, 28.0)):
-    for tier, (d_, dz0, dz1) in enumerate(((-1.6, 0.0, -11.4), (-7.0, -4.0, -20.0))):
+for (P, z0, hw, foot_) in ((PAL, 28.0, 29.0, -15.0), (STARS, 36.0, 28.0, -11.0)):
+    for tier, (d_, dz0, dz1) in enumerate(((-1.6, 0.0, foot_ + 1.0), (-7.0, -4.0, -20.0), (-3.4, 0.0, foot_ + 3.4))):
         a_ = -hw
         while a_ <= hw:
-            p = P.p(a_, d_ + rr.uniform(-1.2, 1.2) + 0.010 * a_ * a_)
-            RK.crag(p[0], p[1], P.yaw + 0.020 * a_ + rr.uniform(-0.3, 0.3), rr.choice(('mount', 'mount', 'face2', 'face1')), z0 + dz0, P.z + dz1 + rr.uniform(-1.5, 1.0) + (1.8 if tier == 0 else rr.uniform(-6.0, 3.0)),
+            p = P.p(a_, d_ + rr.uniform(-1.2, 1.2) + (0.010 if tier < 2 else 0.003) * a_ * a_)          # (the third row keeps to the terrace's front up to its corners)
+            RK.crag(p[0], p[1], P.yaw + 0.020 * a_ + rr.uniform(-0.3, 0.3), rr.choice(('mount', 'mount', 'face2', 'face1')), z0 + dz0, P.z + dz1 + rr.uniform(-1.5, 1.0) + (0.8 if tier == 0 else rr.uniform(-6.0, 3.0) if tier == 1 else rr.uniform(-0.6, 1.8)),
                     rr.uniform(0.6, 0.95), 0.55)
             a_ += rr.uniform(6.0, 10.0)
 # in the wedges: a step of rock at every terrace, for the streams
@@ -625,7 +665,7 @@ for rd in range(6):
         for az in np.arange(-43.0, 43.1, 0.5):
             a_, e_ = math.radians(az + rr.uniform(-0.2, 0.2)), math.radians(el + rr.uniform(-0.2, 0.2))
             ok, p, nr, _, ob, _ = sc.ray_cast(dg_, (0.0, 0.0, L.CAM_H), (math.sin(a_) * math.cos(e_), math.cos(a_) * math.cos(e_), math.sin(e_)))
-            if ok and ob.name == 'ledges' and nr[2] < 0.60 and math.hypot(p[0], p[1]) < 640.0 and (rd < 3 or math.hypot(p[0], p[1]) > 452.0):
+            if ok and ob.name == 'ledges' and nr[2] < 0.60 and math.hypot(p[0], p[1]) < 640.0 and (rd < 3 or math.hypot(p[0], p[1]) > 452.0 or (abs(az - 0.2) < 6.0 and p[1] > 405.0)):
                 spots.append((math.degrees(a_), math.degrees(e_), tuple(p), tuple(nr)))
     rr.shuffle(spots)
     new = []
@@ -634,7 +674,9 @@ for rd in range(6):
         q_ = float(IN(p[0], p[1]))
         n_ = float(terrace(np.array(p[0]), np.array(p[1]), 1.7)[1])
         town_ = r_ < WALL_R - 10.0 and float(wedge(np.array(p[0]), np.array(p[1]))) < 0.3 and p[2] < n_ + 1.0 and p[1] < float(rim_y(np.array(p[0]))) - 3.0
-        if town_:                                              # (a terrace's own step: its wall stands before it)
+        if town_ and not (abs(az - 0.2) < 6.0 and p[1] > 405.0):                                              # (a terrace's own step: its wall stands before it)
+            continue
+        if p[2] < 24.0 and not free(p[0], p[1], -1.6):                                                        # (a house stands there: the rock would show in its arcade)
             continue
         hz = rr.uniform(9.0, 20.0) * (1.0 - 0.22 * min(rd, 2)) * min(r_ / 300.0, 1.5)
         g = math.degrees(hz / r_)
@@ -675,7 +717,7 @@ def lead(kind, az, half, near, far, w, q, v0, foot, seed, hi=15.2, lo=0.4):
 
 
 # the great falls, in three strands between their two heads of rock; and the river's low sill below them
-for k, (az, hf, w, q_) in enumerate(((-1.75, 0.45, 13.0, 1.1), (0.18, 0.45, 17.0, 1.3), (2.05, 0.45, 12.0, 1.0))):
+for k, (az, hf, w, q_) in enumerate(((-1.75, 0.45, 13.0, 1.1), (0.18, 0.45, 17.0, 1.3), (1.55, 0.22, 7.0, 0.95), (2.38, 0.22, 6.0, 0.9))):
     lead('r', az, hf, 535.0, 612.0, w, q_, 2.4, 3.6, 110 + k, hi=4.7, lo=2.0)
 for k, (az, hf, w, q_) in enumerate(((-2.45, 0.35, 6.0, 1.1), (-0.40, 0.40, 8.5, 1.5), (1.95, 0.40, 7.0, 1.2))):
     lead('r', az, hf, 452.0, 492.0, w, q_, 1.7, LAKE, 130 + k, hi=1.6, lo=-0.2)
@@ -694,12 +736,6 @@ for n_, (a0, hw) in enumerate(WEDGE):
         if e_ and w < 3.7:                                     # a narrow one has a thinner thread beside it
             d_ = (w / 2.0 + wr.uniform(1.6, 3.0)) / r_ * 57.3 * wr.choice((-1.0, 1.0))
             lead('e', e_[0] + d_, 0.12, r_ - 9.0, r_ + 10.0, wr.uniform(0.9, 1.5), 0.55, 1.5, z0 + 0.4 if k else LAKE, 170 + 10 * n_ + k, lo=-0.3)
-# from the rocks at the feet of the palace and of the house of stars
-for k, (az, near, far, w, q_) in enumerate(((13.55, 376.0, 420.0, 2.6, 0.9), (-16.1, 398.0, 446.0, 2.6, 0.9))):
-    e_ = SP.notch(lambda a: SP.rim(a, near, far, 9.6, 3.0), az, 0.6)
-    if e_:
-        x, y = e_[2] * math.sin(math.radians(e_[0])), e_[2] * math.cos(math.radians(e_[0]))
-        SP.spring('v', e_[0], e_[1], e_[2], w, q_, 1.8, float(terrace(np.array(x * 0.97), np.array(y * 0.97))[1]) + 0.3, 90 + k)
 for w in SP.waters:
     print('   %s az %6.2f el %5.2f r %4.0f z %5.1f to %5.1f w %.1f' % (w['kind'], w['az'], w['el'], w['r'], w['z'], w['foot'], w['w']), flush=True)
 say('streams', len(SP.waters))
@@ -713,8 +749,8 @@ BANKS = (
     # in the basin, and down the river
     (0.0, 545.0, 2.0, 36.0, 26.0, 14.0, 0.010, 20.0, 0.92), (1.0, 500.0, 1.0, 34.0, 26.0, 8.0, 0.009, 14.0, 1.00), (0.5, 436.0, -3.0, 30.0, 26.0, 5.0, 0.008, 9.0, 1.15),
     # behind the upper town, before its cliffs
-    (-28.5, 478.0, 72.0, 46.0, 14.0, 22.0, 0.013, 22.0, 0.95), (-23.4, 474.0, 66.0, 30.0, 14.0, 18.0, 0.012, 20.0, 0.95), (-14.4, 470.0, 50.0, 40.0, 16.0, 18.0, 0.011, 20.0, 0.95),
-    (13.4, 470.0, 50.0, 40.0, 16.0, 18.0, 0.011, 20.0, 0.95), (24.6, 474.0, 68.0, 32.0, 14.0, 20.0, 0.012, 20.0, 0.95), (30.0, 478.0, 74.0, 46.0, 14.0, 22.0, 0.013, 22.0, 0.95),
+    (-28.5, 478.0, 72.0, 46.0, 14.0, 22.0, 0.013, 22.0, 0.95), (-23.4, 474.0, 66.0, 30.0, 14.0, 18.0, 0.012, 20.0, 0.95),
+    (24.6, 474.0, 68.0, 32.0, 14.0, 20.0, 0.012, 20.0, 0.95), (30.0, 478.0, 74.0, 46.0, 14.0, 22.0, 0.013, 22.0, 0.95),
     # over the lake: thin, low, torn
     (-36.0, 262.0, -0.5, 30.0, 12.0, 4.5, 0.010, 8.0, 1.28), (36.0, 262.0, -0.5, 30.0, 12.0, 4.5, 0.010, 8.0, 1.28), (-17.5, 256.0, -0.5, 26.0, 9.0, 2.6, 0.006, 6.0, 1.32), (15.5, 259.0, -0.5, 26.0, 9.0, 2.6, 0.006, 6.0, 1.32),
 )
@@ -863,6 +899,16 @@ if TREES:
             plant(fir() if tr.random() < 0.55 else broad(), x, y, h_[1], tr.uniform(5.0, 11.0), 0.04, tr.uniform(0.7, 1.0), 'far')
         elif tr.random() < 0.75:
             bush(x, y, h_[1], tr.uniform(0.9, 2.6))
+    # at the foot of the palace's and the star house's terraces: bushes, and here and there a tree, so that the stone grows out of the hill
+    for (P, foot_, hw) in ((PAL, -15.0, 27.0), (STARS, -11.0, 26.0)):
+        for a_ in np.arange(-hw, hw + 0.1, 1.9):
+            q_ = P.p(a_ + tr.uniform(-0.7, 0.7), -2.2 - tr.uniform(0.0, 2.6))
+            zz = ground_at(q_[0], q_[1])
+            if zz is None:
+                continue
+            zz = min(max(zz, P.z + foot_ - 2.6), P.z + foot_ + 2.2)
+            TP.place(tr.choice(('bush1', 'bush2', 'bush3')), q_[0], q_[1], zz - 0.4, tr.uniform(2.0, 3.8), tr.uniform(0, 6.28), tr.uniform(0.0, 0.15), squash=tr.uniform(1.0, 1.5), tint=(tr.uniform(0.48, 0.52), tr.uniform(0.7, 1.0), tr.uniform(0.8, 1.2)))
+            n_t['bush'] += 1
     # above the town, along the cliffs' tops and shelves, round the brim of the falls
     for t, r, zt_ in zip(tth, trr, TOPZ):
         x, y = r * math.sin(t), r * math.cos(t)

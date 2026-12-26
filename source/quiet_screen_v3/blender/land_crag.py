@@ -47,7 +47,7 @@ def pane_mat(name='glass', E0=1.0):
     return m
 
 
-def peak_mat(lie_=(0.50, 0.66), high_=(95.0, 250.0), rough_=0.62, snow=None):
+def peak_mat(lie_=(0.50, 0.66), high_=(95.0, 250.0), rough_=0.62, snow=None, rock_=((0.070, 0.068, 0.072), (0.235, 0.222, 0.214))):
     """a far mountain: rock in broad and fine tones, darker runs down its faces, snow where it can lie. No photo scan: on a far face a
     scan's repeat shows as a net"""
     m = L.new_mat('peak')
@@ -59,15 +59,19 @@ def peak_mat(lie_=(0.50, 0.66), high_=(95.0, 250.0), rough_=0.62, snow=None):
     n1 = N.n('ShaderNodeTexNoise', pos, None, 1.0 / 85.0, 9.0, 0.66).outputs['Factor']
     sv = N.vmath('MULTIPLY', pos, (1.0 / 13.0, 1.0 / 13.0, 1.0 / 130.0))
     n2 = N.n('ShaderNodeTexNoise', sv, None, 1.0, 6.0, 0.62).outputs['Factor']
-    rock = LR.cmix(N, LR.smoothstep(N, n1, 0.34, 0.68), (0.070, 0.068, 0.072), (0.235, 0.222, 0.214))
+    rock = LR.cmix(N, LR.smoothstep(N, n1, 0.34, 0.68), *rock_)
     rock = LR.cscale(N, rock, N.math('ADD', 0.55, N.math('MULTIPLY', n2, 0.95)))
     n3 = N.n('ShaderNodeTexNoise', pos, None, 1.0 / 42.0, 8.0, 0.64).outputs['Factor']
     lie = LR.smoothstep(N, N.math('ADD', up, N.math('MULTIPLY', N.math('SUBTRACT', n3, 0.5), rough_)), *lie_)
     high = LR.smoothstep(N, N.math('ADD', z, N.math('MULTIPLY', N.math('SUBTRACT', n1, 0.5), 260.0)), *high_)
     where = N.math('MULTIPLY', lie, high)
-    if snow:                                                   # (the scene says itself where the snow lies; here only its torn edge)
-        fr = N.n('ShaderNodeTexNoise', pos, None, 1.0 / 7.0, 5.0, 0.60).outputs['Factor']
-        where = LR.smoothstep(N, N.math('ADD', LR.attr(N, snow), N.math('MULTIPLY', N.math("SUBTRACT", fr, 0.5), 0.42)), 0.38, 0.62)
+    if snow:                                                   # (the scene says how readily snow lies at each point; here its edge is torn, finely, and in runs down the faces)
+        fr = N.n('ShaderNodeTexNoise', pos, None, 1.0 / 11.0, 9.0, 0.66).outputs['Factor']
+        rn = N.n('ShaderNodeTexNoise', N.vmath('MULTIPLY', pos, (1.0 / 4.0, 1.0 / 4.0, 1.0 / 34.0)), None, 1.0, 5.0, 0.60).outputs['Factor']
+        t = N.math('ADD', N.math('MULTIPLY', N.math('SUBTRACT', fr, 0.5), 0.62), N.math('MULTIPLY', N.math('SUBTRACT', rn, 0.5), 0.42))
+        where = LR.smoothstep(N, N.math('ADD', LR.attr(N, snow), t), 0.37, 0.47)
+        ck = N.n('ShaderNodeTexNoise', N.vmath('MULTIPLY', pos, (1.0 / 6.0, 1.0 / 6.0, 1.0 / 15.0)), None, 1.0, 8.0, 0.70).outputs['Factor']
+        rock = LR.cscale(N, rock, N.math('ADD', 0.35, N.math('MULTIPLY', LR.smoothstep(N, ck, 0.30, 0.66), 1.0)))     # (cracks and shades in the bare rock)
     col = LR.cmix(N, where, rock, (0.86, 0.88, 0.93))
     b = N.n('ShaderNodeBsdfPrincipled')
     N.link(col, b.inputs['Base Color'])

@@ -10,6 +10,9 @@ Options (each name=value on the command line of either):
   moon=r,g,b    the moon's light re-tinted to this colour (the render's own tint is in info.json, or a pale blue)
   sat=1         the saturation of the land's own colours in the moon's light (1: as rendered)
   wb=r,g,b      the white balance of the lamps' light (each colour times these; 1,1,1: as rendered)
+  far=1         the moon's light on what lies beyond far_km (a snowy peak in the clear air above a dark town), times this
+  far_km=2.6    where that begins (in full 0.6 km further on)
+  foot=k,a,b    mist at the foot of the far land: at the elevation a (degrees) it hides k of it, at b none
 """
 import numpy as np
 from scipy.ndimage import gaussian_filter, distance_transform_edt
@@ -66,9 +69,17 @@ def parts(d, opts, haze_km, s=None, render_moon=RENDER_MOON):
         # the very measure another picture of the same land was made with
         p99 = float(d['p99a'])
     M = M / p99 * km
+    beyond = np.clip((D - float(opts.get('far_km', 2.6))) / 0.6, 0.0, 1.0) * (D < 59.0)
+    if 'far' in opts:
+        M = M * (1.0 + (float(opts['far']) - 1.0) * beyond)[..., None]
     # the lights, dimmed a little with distance; the air over the land
     att = np.where(A > 0.02, np.exp(-np.minimum(D, 60.0) / 28.0), 1.0)[..., None]
     f = 1 - np.exp(-np.minimum(D, 60.0) / haze_km)
+    if 'foot' in opts:
+        k, a, b = [float(x) for x in opts['foot'].split(',')]
+        el = 21.75 - (np.arange(A.shape[0]) + 0.5) / A.shape[0] * 22.5
+        t = np.clip((b - el) / (b - a), 0.0, 1.0)
+        f = 1 - (1 - f) * (1 - k * (t * t * (3 - 2 * t))[:, None] * beyond)
     wbn = wb / lum(wb[None])[0]
     G = np.stack([d['Gr'], d['Gg'], d['Gb']], -1) * kg * att * (1 - 0.6 * f[..., None]) * wbn
     E = np.stack([d['Er'], d['Eg'], d['Eb']], -1) * ke * att * wbn
