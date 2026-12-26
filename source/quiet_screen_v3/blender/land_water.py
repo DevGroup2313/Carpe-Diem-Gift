@@ -27,7 +27,7 @@ import subprocess
 import sys
 import time
 import numpy as np
-from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates, zoom
+from scipy.ndimage import distance_transform_edt, gaussian_filter, label, map_coordinates, maximum_filter, zoom
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 C_F = ctypes.c_float
@@ -215,18 +215,19 @@ def look(p, c, s, w):
     return out
 
 
-def paint(p, tau, spray, across, phase, age, T, side):
+def paint(p, tau, spray, across, phase, age, T, side, sure=1.0):
     """the water at time T: how much it hides, and how much of the light on it it gives back"""
     w, w2 = weights(age)
     s = T / LOOP - phase
     p1 = look(p, across, s, w)                                                                # the clumps and their tails
     p2 = look(p, 0.37 * WIDE - across * 0.577, s + 0.37 - 0.12 * age / LOOP, w2)              # the spray behind them, slower
     p3 = look(p, 0.19 * WIDE + across * 2.0, s * 2.0 + 0.61, w2)                              # the grain of the drops
+    dx = (look(p, across + 0.24, s, w) - p1) * sure
+    p1, p2, p3 = (1.0 + (k - 1.0) * sure for k in (p1, p2, p3))
     q = 0.73 * p1 + 0.16 * p2 + 0.11 * p3
     tt = tau * q ** 1.35
     a = 1.0 - np.exp(-(tt + spray * (0.40 + 0.35 * p2 + 0.25 * p3)))
     # where it is dense it is white, between the clumps it is grey; the side toward the light is a very little brighter
-    dx = look(p, across + 0.24, s, w) - p1
     return a, np.clip(0.31 + 0.91 * (1.0 - np.exp(-0.82 * q)) - 0.05 * side * dx * np.minimum(tau, 1.5), 0.30, 1.25)
 
 
@@ -244,6 +245,23 @@ def one_render(d_, o):
     R = Rel(rel.shape[1], rel.shape[0], float(sc['rel_az'][0]), float(sc['rel_el'][0]), float(sc['rel_az'][1] - sc['rel_az'][0]), fp(rel))
     # how far each point of the picture stands (m); the sky: very far
     D = np.where(ch['A'] > 0.35, ch['D'] * 1000.0, 1e6).astype(np.float32)
+    POOL = np.zeros((H, W), bool)
+    for q in js.get('pools', ()):
+        # a river's own floor, seen from under the water's level (the screen's lake begins lower than the scene's): it is water there, away to the
+        # fall's foot, and looks as what stands just over it does
+        a_, e_ = -45.0 + (np.arange(W) + 0.5) / px, 21.75 - (np.arange(H) + 0.5) / px
+        floor = (D > q['r'][0]) & (D < q['r'][1]) & (e_[:, None] < q['el']) & (a_[None, :] > q['az'][0]) & (a_[None, :] < q['az'][1])
+        floor = maximum_filter(floor.astype(np.uint8), 3) > 0
+        POOL |= floor
+        up_ = (e_ > q['el'] + 0.06) & (e_ < q['el'] + 0.40)
+        free = (np.median(D[up_], 0) > q['r'][0]) & (a_ > q['az'][0]) & (a_ < q['az'][1])          # (where no rock of the banks stands before it)
+        for c in ('Mr', 'Mg', 'Mb', 'Gr', 'Gg', 'Gb', 'Er', 'Eg', 'Eb'):
+            row = np.interp(np.arange(W), np.nonzero(free)[0], ch[c][up_].mean(0)[free])
+            row = gaussian_filter(row, 8.0 * px / 22.75)
+            ch[c] = np.where(floor, row[None, :], ch[c]).astype(np.float32)
+        sink = cam - q['z']
+        D = np.where(floor, np.minimum(q['far'], sink / np.tan(np.radians(np.maximum(-e_, 1e-3)))[:, None]), D).astype(np.float32)
+        ch['D'] = np.where(floor, D / 1000.0, ch['D']).astype(np.float32)
     full = np.ascontiguousarray(D)
     # (the screen draws the lake from 0.75 degrees under the horizon down: what falls, and what mist lies there, reaches down to it)
     level = lambda r: cam - r * math.tan(math.radians(0.75))
@@ -266,7 +284,7 @@ def one_render(d_, o):
         cf = os.path.join(cache, '%d.npz' % i)
         if os.path.exists(cf):
             z = np.load(cf)
-            return i, z['box'], [({k: z['%s%d' % (k, j)] for k in KEYS}, z['feet%d' % j]) for j in (0, 1)], z['seen']
+            return i, z['box'], [({k: z['%s%d' % (k, j)] for k in KEYS}, z['feet%d' % j]) for j in (0, 1)], z['seen'], z['rim']
         w = js['waters'][i]
         r = math.hypot(w['x'], w['y'])
         ax = np.array([w['y'] / r, -w['x'] / r], np.float32)
@@ -275,34 +293,54 @@ def one_render(d_, o):
         turn = rs.uniform(-0.35, 0.35)
         out = (to * math.cos(turn) + ax * math.sin(turn)).astype(np.float32)
         lip = np.array([w['x'], w['y'], w['z']], np.float32)
-        # the edge the water leaves by: at seventeen places across the lip, the rock's own top there
-        edge = np.zeros((17, 2), np.float32)
+        # the edge the water leaves by: at NE places across the lip, the rock's own rim there. The water stands behind it as behind a weir, and
+        # leaves by its low places, in tongues, the more the lower each lies
+        NE, span, flow, rim = 65, 1.0, None, np.zeros((2, 65), np.float32)
+        edge = np.zeros((NE, 2), np.float32)
         if w['kind'] in 'pver':
-            re_, stp = sc['rel_el'], float(sc['rel_az'][1] - sc['rel_az'][0])
-            j0 = int(round((w['el'] - float(re_[0])) / stp))
-            for k in range(17):
-                a_ = math.degrees(math.atan2(w['x'] + ax[0] * (k / 16.0 - 0.5) * w['w'], w['y'] + ax[1] * (k / 16.0 - 0.5) * w['w']))
-                c = rel[:, int(np.clip(round((a_ - float(sc['rel_az'][0])) / stp), 0, rel.shape[1] - 1))]
+            span = 1.7
+            re_, ra_ = sc['rel_el'], sc['rel_az']
+            stp, stp_e = float(ra_[1] - ra_[0]), float(re_[1] - re_[0])
+            high = max(3, int(math.ceil(4.5 / (stp_e * r / 57.3))))   # how far up and down its rim is looked for
+            j0 = int(round((w['el'] - float(re_[0])) / stp_e))
+            z_ = np.full(NE, 1e3)
+            for k in range(NE):
+                o_ = (k / (NE - 1.0) - 0.5) * span * w['w']
+                a_ = math.degrees(math.atan2(w['x'] + ax[0] * o_, w['y'] + ax[1] * o_))
+                q = (a_ - float(ra_[0])) / stp
+                c = rel[:, int(np.clip(round(q), 0, rel.shape[1] - 1))]
                 j = j0
-                near = lambda q: np.isfinite(c[q]) and abs(c[q] - r) < 9.0
-                while j + 1 < len(c) and j - j0 < 9 and near(j + 1):
+                near = lambda g: 0 <= g < len(c) and np.isfinite(c[g]) and abs(c[g] - r) < 9.0
+                while near(j + 1) and j - j0 < high:
                     j += 1
-                while j > 2 and j0 - j < 9 and not near(j):
+                while not near(j) and j0 - j < high:
                     j -= 1
+                rim[:, k] = a_, float(re_[0]) + j * stp_e + 0.5 * stp_e
                 if near(j):
-                    edge[k] = (cam + c[j] * math.tan(math.radians(float(re_[j]))) - w['z'], np.clip(c[j] - r, -3.0, 3.0))
-            edge[:, 0] = np.clip(gaussian_filter(edge[:, 0], 0.8), -1.6, 1.6)
-            edge[:, 1] = gaussian_filter(edge[:, 1], 0.8)
+                    z_[k] = cam + c[j] * math.tan(math.radians(float(re_[0]) + j * stp_e)) - w['z']
+                    edge[k, 1] = np.clip(c[j] - r, -3.0, 3.0)
+            rim[1] = gaussian_filter(rim[1], 1.4, mode='nearest')
+            z_ = gaussian_filter(np.minimum(z_, 12.0), 1.0, mode='nearest')
+            # the water's level: the lowest that wets the stream's own width
+            lv_ = np.sort(z_)[min(NE - 1, int(round(NE / span * 0.94)))] + 0.12
+            lv_ = min(lv_, float(z_.min()) + 1.7)
+            flow = np.maximum(lv_ - z_, 0.0) ** 1.5
+            # (what the rim's measure is too coarse to tell: the unevenness of its stones)
+            grain = gaussian_filter(rs.standard_normal(NE), 2.2)
+            flow = np.ascontiguousarray((flow * np.exp(0.50 * grain / grain.std())).astype(np.float32))
+            edge[:, 0] = np.clip(z_, -1.6, lv_ + 0.1)
+            edge[:, 1] = gaussian_filter(edge[:, 1], 1.6)
         else:
             # from the dark under a floor: each thread from its own height
-            edge[:, 0] = gaussian_filter(rs.uniform(-2.6, 0.6, 17), 1.0)
+            edge[:, 0] = np.interp(np.linspace(0, 16, NE), np.arange(17), gaussian_filter(rs.uniform(-2.6, 0.6, 17), 1.0))
         res = []
         seen = np.zeros(2, np.float32)
         for (n, vt0, vt1, gu, sct, bed) in ((n_core, 24.0, 80.0, 0.30, 0.035, 2.2), (n_fine, 5.0, 14.0, 1.0, 0.10, 0.8)):
             m = {k: np.zeros((H, W), np.float32) for k in KEYS}
             feet = np.zeros((4000, 4), np.float32)
             Lb.drops(ctypes.byref(P), ctypes.byref(R), C_F(cam), fp(lip), C_F(w['w']), fp(ax), fp(out), C_F(w['v0']), C_F(w['foot']), n, C_F(9.0), C_F(0.010),
-                     C_F(vt0), C_F(vt1), C_F(gu), C_F(NEAR[w['kind']]), C_F(1.7 * i), C_F(sct), C_F(bed), fp(edge), 17, ctypes.c_uint64(1000 + i), fp(full),
+                     C_F(vt0), C_F(vt1), C_F(gu), C_F(NEAR[w['kind']]), C_F(1.7 * i), C_F(sct), C_F(bed), fp(edge), NE, C_F(span), fp(flow) if flow is not None else None,
+                     ctypes.c_uint64(1000 + i), fp(full),
                      fp(m['rho']), fp(m['age']), fp(m['u']), fp(m['dist']), fp(m['hit']), fp(feet), len(feet), fp(seen))
             res.append((m, feet[feet[:, 3] > 0]))
         al = res[0][0]['rho'] + res[1][0]['rho'] > 0
@@ -314,8 +352,8 @@ def one_render(d_, o):
             box = np.array([0, 1, 0, 1])
         cut = (slice(box[0], box[1]), slice(box[2], box[3]))
         res = [({k: v[cut] for k, v in m.items()}, f) for (m, f) in res]
-        np.savez(cf, box=box, seen=seen, **{'%s%d' % (k, j): res[j][0][k] for j in (0, 1) for k in KEYS}, feet0=res[0][1], feet1=res[1][1])
-        return i, box, res, seen
+        np.savez(cf, box=box, seen=seen, rim=rim, **{'%s%d' % (k, j): res[j][0][k] for j in (0, 1) for k in KEYS}, feet0=res[0][1], feet1=res[1][1])
+        return i, box, res, seen, rim
     from concurrent.futures import ThreadPoolExecutor
     with ThreadPoolExecutor(4) as ex:
         streams = list(ex.map(one, [int(k) for k in o['only'].split(',')] if 'only' in o else range(len(js['waters']))))
@@ -367,12 +405,14 @@ def one_render(d_, o):
     TAU, SPR = np.zeros((H, W), np.float32), np.zeros((H, W), np.float32)
     ACR, PHI, AGE, FAR, WHO = (np.zeros((H, W), np.float32) for _ in range(5))
     WM, WL = np.zeros((H, W, 3), np.float32), np.zeros((H, W, 3), np.float32)          # the light white water has there: the moon's or the sun's; the lamps'
-    WET = np.zeros((H, W), np.float32)
+    WET, DARK = np.zeros((H, W), np.float32), np.zeros((H, W), np.float32)
     TOP = np.zeros((H, W), np.float32)
+    RUNS = gaussian_filter(np.random.RandomState(77).standard_normal((H, W)).astype(np.float32), (26.0 * s_, 1.7 * s_))
+    RUNS = np.clip(0.5 + 0.28 * RUNS / RUNS.std(), 0, 1)                # (wet rock is wet in runs)
     feet_all = []
     # how thick each kind is where it is thickest (1: two thirds of the light behind it is hidden)
-    THICK = dict(g=F('tg', 1.5), u=0.8, p=F('tp', 2.3), e=F('te', 1.6), v=F('tv', 1.7), r=F('tr', 2.1))
-    for (i, box, res, seen) in sorted(streams, key=lambda q: -math.hypot(js['waters'][q[0]]['x'], js['waters'][q[0]]['y'])):
+    THICK = dict(g=F('tg', 1.4), u=0.8, p=F('tp', 1.7), e=F('te', 1.4), v=F('tv', 1.4), r=F('tr', 1.7))
+    for (i, box, res, seen, rim) in sorted(streams, key=lambda q: -math.hypot(js['waters'][q[0]]['x'], js['waters'][q[0]]['y'])):
         w = js['waters'][i]
         (m, f1), (sp, f2) = res
         vis = seen[0] / max(seen[1], 1.0)
@@ -381,17 +421,35 @@ def one_render(d_, o):
             continue
         cut = (slice(box[0], box[1]), slice(box[2], box[3]))
         rho = gaussian_filter(m['rho'], 0.50 * s_)
+        bare = m['rho'] + sp['rho']
         rh2 = gaussian_filter(sp['rho'], (1.5 * s_, 1.2 * s_))
         # its thickness: the part of the picture's rows where it is widest and whitest is brought to THICK
         rows = np.percentile(rho, 100.0 * (1.0 - min(0.9, 0.7 * w['w'] / math.hypot(w['x'], w['y']) * 57.3 * px / rho.shape[1])), axis=1)
         k = THICK[w['kind']] * (0.55 + 0.45 * w['q']) / max(float(np.percentile(rows[rows > 0], 75)) if (rows > 0).any() else 1.0, 1e-9)
         rho, rh2 = rho * k, rh2 * k * F('ks', 0.75)
+        if w['kind'] in 'pver':
+            # nothing of it shows above the rock's own rim
+            top = np.interp(az[cut[1]], rim[0], rim[1])[None, :]
+            over = np.clip((top - el[cut[0]][:, None]) * px + 0.5, 0, 1).astype(np.float32)
+            rho, rh2 = rho * over, rh2 * over
+            # (a scrap of its top that shows alone, over a neck where trees or rock hide it, is left out: the fall begins where it shows whole)
+            row = gaussian_filter(rho.sum(1), 1.0 * s_)
+            some_ = np.nonzero(row > 0)[0]
+            if len(some_) > 20:
+                body = float(np.median(row[some_]))
+                a_, b_ = int(some_[0]), int(some_[0] + 0.30 * (some_[-1] - some_[0]))
+                thin = np.nonzero(row[a_:b_] < 0.16 * body)[0]         # the rows, down its first third, where hardly any of it shows
+                if len(thin):
+                    neck = a_ + int(thin[-1])
+                    if neck - a_ > 2.5 * s_ and row[a_:neck].max() > 0.16 * body and row[a_:neck].sum() < 0.12 * row.sum():
+                        rho[:neck], rh2[:neck + int(2 * s_)] = 0.0, 0.0
         on = rho > 1e-4
         g_ = lambda a, b, sg: gaussian_filter(a, sg) / np.maximum(gaussian_filter(b, sg), 1e-12)
         al = m['rho'] + sp['rho']
         some = gaussian_filter(al, 1.5 * s_) > 1e-9
-        age = np.where(on, g_(m['age'], m['rho'], 1.0 * s_), 0.0)
-        u = np.where(on, g_(m['u'], m['rho'], 1.0 * s_), 0.0)
+        # (smoothed: where drops mix on the rock, the lines the water's pattern follows would curl like marble)
+        age = np.where(on, g_(m['age'], m['rho'], (3.0 * s_, 4.0 * s_)), 0.0)
+        u = np.where(on, g_(m['u'], m['rho'], (9.0 * s_, 3.0 * s_)), 0.0)
         dist = np.where(some, g_(m['dist'] + sp['dist'], al, 1.5 * s_), 0.0)
         # (where only spray is, its age and place are the nearest water's)
         if on.any():
@@ -399,6 +457,21 @@ def one_render(d_, o):
             age, u = age[at[0], at[1]], u[at[0], at[1]]
             at = distance_transform_edt(~some, return_distances=False, return_indices=True)
             dist = dist[at[0], at[1]]
+        # it runs over the small tips of its own rock (the relief the drops follow is coarser than the picture)
+        near_by = gaussian_filter(on.astype(np.float32), 4.0 * s_)
+        mean = gaussian_filter(rho, 4.0 * s_) / np.maximum(near_by, 0.1)
+        tip = (rho < 0.45 * mean) & (near_by > 0.80) & (D[cut] < dist) & (D[cut] > dist - 9.0)
+        tip = gaussian_filter(maximum_filter(tip.astype(np.float32), int(2 * s_) + 1), 0.7 * s_)
+        rho = rho * (1 - tip) + np.maximum(rho, 0.9 * mean) * tip
+        # and a scrap of it that shows alone, over a tree or between two, is left out
+        spots, n_ = label(rho + rh2 > 0.012)
+        if n_ > 1:
+            size = np.bincount(spots.ravel())
+            size[0] = 0
+            few = np.isin(spots, np.nonzero(size < min(150.0 * s_ * s_, 0.09 * size.max()))[0]) & (spots > 0)
+            rho, rh2 = np.where(few, 0.0, rho), np.where(few, 0.0, rh2)
+        # (a lamp that hangs in the spray is taken away)
+        DARK[cut] = np.maximum(DARK[cut], (np.clip(gaussian_filter(rho, 3.0 * s_) * 8.0 - 0.4, 0, 1) * (D[cut] > dist - 2.5) * (D[cut] < dist + 7.0)).astype(np.float32))
         # where across the stream each point is, in metres: half by where its drops left the lip, half by where they are now (against the
         # stream's own middle in that row), so that the pattern is not drawn out where the water spreads
         lat = (AZ[cut] - math.radians(w['az'])) * dist
@@ -412,13 +485,33 @@ def one_render(d_, o):
         see = rho + rh2 > 0.01
         lo, hi = (float(c[see].min()), float(c[see].max())) if see.any() else (0.0, 0.0)
         c = np.clip(c + rs.uniform(0.1 - lo, max(ACROSS - 0.1 - hi, 0.1 - lo)), 0.0, ACROSS)
-        white = 1.0 - np.exp(-(age / F('clear', 0.55)) ** 1.5)        # at the lip the water is still clear; it whitens as the air enters it
+        # at the lip the water is still clear, and dark as the rock and the sky it shows; it whitens as the air enters it, one tongue sooner
+        # than the next
+        own_ = gaussian_filter(rs.standard_normal(160), 1.5)
+        sooner = np.exp(0.80 * np.interp(np.clip(u, -1, 1), np.linspace(-1, 1, 160), own_ / own_.std()))
+        # (soon mixed: a little lower all of it is white, and no dark line stands still in the moving water)
+        air_ = age * sooner ** np.exp(-(age / 0.85) ** 2)
+        white = 1.0 - np.exp(-(air_ / F('clear', 0.70)) ** 1.6)
+        glass = 1.0 - np.exp(-(air_ / F('glass', 1.05)) ** 1.6)
+        if w['kind'] in 'pver':
+            k = np.clip((age - 0.45) / 1.6, 0, 1)
+            wide_ = gaussian_filter(rho, (3.0 * s_, 4.5 * s_))
+            rho = rho * (1 - 0.8 * k) + np.minimum(wide_, rho + 0.55 * wide_) * 0.8 * k
+        # (what stands before the water, a bridge, a tree, a tower, stays before it)
+        hid = gaussian_filter(((bare < 1e-9) & (D[cut] < dist - 1.5)).astype(np.float32), 0.35 * s_)
+        rho, rh2 = rho * (1.0 - hid), rh2 * (1.0 - hid)
         hit = gaussian_filter(m['hit'] + 0.5 * sp['hit'], (1.6 * s_, 1.3 * s_))                # where it strikes the rock it bursts
         hit = hit / max(float(np.percentile(hit[on], 99)) if on.any() else 1.0, 1e-12)
+        # (slow water stands thicker before the eye, but clear water hides nothing: what hides is the air in it)
+        if w['kind'] in 'pver':
+            rho = rho * np.clip((1.2 + 9.81 * age) / 12.0, 0.0, 1.0)
         tau = rho * (0.10 + 0.90 * white) * (1.0 + 0.9 * np.clip(hit, 0, 1.5))
+        rh2 = rh2 * white
         lg = face[cut][..., None] * E_white * F('kw', 1.0 if DAY else 1.3) + E_sky
         ll = lamp_light(dist, cut) * F('kl', 0.32)
         ll = ll / (1.0 + ll.max(-1, keepdims=True) / F('cap', 0.30))
+        if w['kind'] in 'pver':
+            lg, ll = lg * (0.16 + 0.84 * glass)[..., None], ll * (0.16 + 0.84 * glass)[..., None]
         if w['kind'] in 'gu':
             # under the floor it comes out of the dark
             top = cam + dist * np.sin(EL[cut])
@@ -426,7 +519,10 @@ def one_render(d_, o):
             lg, ll = lg * dim, ll * dim
         # the rock it runs over is wet: darker
         near = np.abs(D[cut] - dist) < 9.0
-        WET[cut] = np.maximum(WET[cut], np.clip(gaussian_filter(rho + 1.5 * rh2, (3.5 * s_, 5.0 * s_)) * 1.6, 0, 1) * near)
+        damp = np.clip(gaussian_filter(rho + 1.5 * rh2, (3.5 * s_, 6.0 * s_)) * 1.5, 0, 1)
+        if w['kind'] in 'pver':
+            damp = damp * np.clip((top - el[cut[0]][:, None]) * 0.9, 0, 1)
+        WET[cut] = np.maximum(WET[cut], np.clip(damp * 1.5 - 0.95 * RUNS[cut], 0, 1) * near)
         # into the maps: the thicker stream tells where and when
         own = tau + rh2
         take = own >= TOP[cut]
@@ -442,9 +538,16 @@ def one_render(d_, o):
     GL = np.stack([ch['Gr'], ch['Gg'], ch['Gb']], -1)
     EM = np.stack([ch['Er'], ch['Eg'], ch['Eb']], -1)
     M, GL = M * (1.0 - 0.55 * WET[..., None]), GL * (1.0 - 0.35 * WET[..., None])
+    # (where a lamp was taken out of the spray, its place takes the look of what stands round it)
+    gone = maximum_filter(((DARK > 0.05) & (lum(EM) > 0.004)).astype(np.float32), int(2 * s_) + 1)
+    if gone.any():
+        rest = gaussian_filter(1.0 - gone, 2.5 * s_)[..., None] + 1e-6
+        put = lambda q: q * (1 - gone[..., None]) + gaussian_filter(q * (1 - gone[..., None]), (2.5 * s_, 2.5 * s_, 0)) / rest * gone[..., None]
+        M, GL = put(M), put(GL)
+    EM = EM * (1.0 - DARK[..., None])
     dry = dict(ch)
     for k, c in enumerate('rgb'):
-        dry['M' + c], dry['G' + c] = M[..., k], GL[..., k]
+        dry['M' + c], dry['G' + c], dry['E' + c] = M[..., k], GL[..., k], EM[..., k]
     print('  the falls laid out: %.0f s' % (time.time() - t_), flush=True)
     t_ = time.time()
     # the still picture: the water at one moment (the pattern first made as coarse as the picture's own points)
@@ -454,7 +557,7 @@ def one_render(d_, o):
     patf = np.stack([gaussian_filter(q, (0.40 * point / 16.0 / (LOOP / NS), 0.40 * point / (WIDE / NU)), mode='wrap') for q in pat])
     on = TAU + SPR > 0.002
     a, li = np.zeros((H, W), np.float32), np.ones((H, W), np.float32)
-    a[on], li[on] = paint(patf, TAU[on], SPR[on], ACR[on], PHI[on], AGE[on], F('t', 0.0), side)
+    a[on], li[on] = paint(patf, TAU[on], SPR[on], ACR[on], PHI[on], AGE[on], F('t', 0.0), side, seams(fill(WHO, on), W)[on])
     a3, l3 = a[..., None], li[..., None]
     Mw, Gw, Ew = M * (1 - a3) + WM * l3 * a3, GL * (1 - a3) + WL * l3 * a3, EM * (1 - a3)
 
@@ -481,7 +584,7 @@ def one_render(d_, o):
     n_pl = len(pf)
     for b in js['banks']:
         t = math.radians(b[0])
-        puff(b[1] * math.sin(t), b[1] * math.cos(t), b[2] + (level(b[1]) if b[2] < 0.5 and b[1] < 400 else 0.0), b[3], b[4], b[5], b[6] * F('kb', 0.62 if DAY else 1.0), b[7], 1, b[8])
+        puff(b[1] * math.sin(t), b[1] * math.cos(t), b[2] + (level(b[1]) if b[2] < 0.5 and b[1] < 400 else 0.0), b[3], b[4], b[5], b[6] * F('kb', 0.62 if DAY else 1.25), b[7], 1, b[8])
     x_, y_, z_, v_ = (np.ascontiguousarray(sc[k].astype(np.float32)) for k in ('air_x', 'air_y', 'air_z', 'air_lit'))
     v_ = np.ascontiguousarray(gaussian_filter(v_, (0.5, 0.6, 0.6)).astype(np.float32))
     AI = Air(len(x_), len(y_), len(z_), fp(x_), fp(y_), fp(z_), fp(v_))
@@ -508,6 +611,7 @@ def one_render(d_, o):
     smooth = lambda q: zoom(q, (2, 2) + (1,) * (q.ndim - 2), order=1, mode='nearest', grid_mode=True)
     dn, df = up(np.minimum(f2, 5e3)), up(np.minimum(f3, 5e3))
     k = np.where(df - dn < 1.0, 0.5, np.clip((np.minimum(full, 5e3) - dn) / np.maximum(df - dn, 1.0), 0, 1))
+    k = gaussian_filter(k, 0.55 * s_)                                 # (among leaves, one point is a leaf and the next the mist behind: the eye sees both)
     gm, lm, tm = (smooth(near_[q]) * (1 - (k[..., None] if q < 2 else k)) + smooth(far_[q]) * (k[..., None] if q < 2 else k) for q in range(3))
     # how much of it is thrown up by the falls (it rises and boils; the banks only drift)
     tp = smooth(walk(pf[:n_pl], f3)[2])
@@ -519,6 +623,30 @@ def one_render(d_, o):
     wet = dict(ch)
     for k, c in enumerate('rgb'):
         wet['M' + c], wet['G' + c], wet['E' + c] = Mw[..., k], Gw[..., k], Ew[..., k]
+    # the lake's bed, where the scene shows it under the level at which the screen's own lake begins: there it is the lake already, and mirrors
+    # what stands over it, broken a little by its ripples
+    if js.get('bed'):
+        e_ = 21.75 - (np.arange(H) + 0.5) / px
+        z_ = cam + D * np.tan(np.radians(e_))[:, None]
+        bed = ((z_ < js['bed'] - 0.02) | POOL) & (e_[:, None] < -0.42)
+        first = np.where(bed.any(0), bed.argmax(0), H)                # its upper line at each bearing (smoothed: water lies level)
+        first = np.minimum(first, np.round(gaussian_filter(first.astype(float), 3.0 * s_))).astype(int)
+        I, J = np.nonzero(bed & (np.arange(H)[:, None] >= first[None, :]))
+        rs = np.random.RandomState(9)
+        waver = gaussian_filter(rs.standard_normal((H, W)), (0.5 * s_, 9.0 * s_))
+        waver = waver / waver.std()
+        J2 = np.clip(J + np.round(1.6 * s_ * waver[I, J]).astype(int), 0, W - 1)
+        I2 = np.clip(2 * first[J] - I - 1 - np.round(0.8 * s_ * np.abs(waver[I, J])).astype(int), 0, H - 1)
+        for c in ('Mr', 'Mg', 'Mb', 'Gr', 'Gg', 'Gb', 'Er', 'Eg', 'Eb'):
+            v = gaussian_filter(wet[c], (0.8 * s_, 1.6 * s_))[I2, J2] * (0.80 + 0.10 * waver[I, J]).clip(0.55, 1.0)
+            wet[c], dry[c] = wet[c].copy(), dry[c].copy()
+            wet[c][I, J] = v
+            dry[c][I, J] = v
+        for d in (wet, dry):
+            d['A'] = d['A'].copy()
+            d['A'][I, J] = 1.0
+        for m_ in (TAU, SPR, MIST):
+            m_[I, J] = 0.0
     cov = ch['A'] > 0.5
     base = np.percentile(ch['S'][cov], 99.5)
     for (n, d) in (('dry.npz', dry), ('wet.npz', wet)):
@@ -538,6 +666,17 @@ def fill(v, on):
         return v
     at = distance_transform_edt(~on, return_distances=False, return_indices=True)
     return v[at[0], at[1]]
+
+
+def seams(who, W):
+    """0 where one stream's water meets another's, 1 a little away from there: the place and the moment jump from one to the other"""
+    seam = np.zeros(who.shape, bool)
+    seam[:, 1:] |= who[:, 1:] != who[:, :-1]
+    seam[1:] |= who[1:] != who[:-1]
+    if not seam.any():
+        return np.ones(who.shape, np.float32)
+    q = np.clip((distance_transform_edt(~seam) - 1.0) / (2.5 * W / 4096.0 + 1.0), 0, 1)
+    return (q * q * (3 - 2 * q)).astype(np.float32)
 
 
 def half(v, n=2):
@@ -575,12 +714,7 @@ def pack(night, day, pre, o):
     exact(np.stack([b8(np.sqrt(tau / TAU_MAX)), b8(np.sqrt(spr / SPRAY_MAX)), b8(np.where(keep, acr, 0) / ACROSS)], -1), pre + '_flow.webp')
     # (the phase goes round: its cosine and its sine are averaged, not the phase itself. Where two streams meet, the place and the moment jump
     # from one to the other: there both are drawn in towards nothing, and the shader shows the water's average instead of its pattern)
-    who = fill(lv['who'][sl], on)
-    seam = np.zeros(on.shape, bool)
-    seam[:, 1:] |= who[:, 1:] != who[:, :-1]
-    seam[1:] |= who[1:] != who[:-1]
-    sure = np.clip((distance_transform_edt(~seam) - 1.0) / (5.0 * W / 4096.0 + 1.5), 0, 1) if seam.any() else np.ones(on.shape)
-    sure = half((sure * sure * (3 - 2 * sure)).astype(np.float32))
+    sure = half(seams(fill(lv['who'][sl], on), W))
     q = half(np.stack([np.cos(phi * 2 * np.pi), np.sin(phi * 2 * np.pi), np.clip(age / AGE_MAX, 0, 1)], -1))
     n = np.maximum(np.hypot(q[..., 0], q[..., 1]), 1e-6) / np.maximum(sure, 0.02)
     k2 = half(keep.astype(np.float32)) > 0

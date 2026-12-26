@@ -64,25 +64,35 @@ static inline void gust(float x, float z, float t, float sd, float *gx, float *g
 }
 
 /* one stream. lip: x, y, z; w: its width; ax, ay: across it, to the right as the eye sees it; ox, oy: the way it leaves; v0; foot: where it ends (m up)
+   edge: at ne places across the lip (span times its width in all): how high the rock's rim stands there, and how far back; flow: how much water leaves
+   there (NULL: in a few threads of its own)
    n: drops followed; T: the longest time (s); dt; vt0, vt1: the drops' terminal speeds (each drop draws its own between them); gu: the gusts' strength
    out (each w*h, added to): rho (m of water before each point, for a flow of 1 m3/s), age (x rho), u0 (x rho), dist (x rho), hit (blows on the rock)
    feet: up to nf places where drops end: x, y, z, weight (a grid's worth, gathered by the caller) */
 void drops(const Pic *P, const Rel *R, float cam, const float *lip, float w, const float *ax, const float *out_, float v0, float foot, int n, float T, float dt,
-           float vt0, float vt1, float gu, float near_, float sd, float scat, float bed, const float *edge, int ne, uint64_t seed, const float *full, float *rho, float *age, float *u0m, float *dist, float *hit, float *feet, int nf, float *seen) {
+           float vt0, float vt1, float gu, float near_, float sd, float scat, float bed, const float *edge, int ne, float span, const float *flow, uint64_t seed, const float *full, float *rho, float *age, float *u0m, float *dist, float *hit, float *feet, int nf, float *seen) {
     float kx = P->w / (P->az1 - P->az0), ky = P->h / (P->el1 - P->el0);
     uint64_t S = seed * 7919 + 13;
     float th[7], tw[7];                                              /* the lip's threads: where the rock lets more water through */
     int nt = 3 + (int)(uf(&S) * 3.99f);
     for (int k = 0; k < nt; k++) { th[k] = (k + 0.5f + 0.7f * (uf(&S) - 0.5f)) / nt - 0.5f; tw[k] = 0.35f + uf(&S); }
     float ts = 0; for (int k = 0; k < nt; k++) ts += tw[k];
+    float fs = 0; if (flow) for (int k = 0; k < ne; k++) fs += flow[k];
     for (int i = 0; i < n; i++) {
-        float q = uf(&S) * ts, u; int k = 0;
-        while (k < nt - 1 && q > tw[k]) { q -= tw[k]; k++; }
-        u = uf(&S) < 0.86f ? th[k] + gauss(&S) * 0.20f / nt * (0.5f + tw[k]) : uf(&S) - 0.5f;
-        if (u < -0.5f) u = -0.5f + 0.1f * uf(&S);
-        if (u > 0.5f) u = 0.5f - 0.1f * uf(&S);
+        float q = uf(&S) * (flow ? fs : ts), u; int k = 0;
+        if (flow) {                                                  /* over the low places of the rim, as over a weir */
+            while (k < ne - 1 && q > flow[k]) { q -= flow[k]; k++; }
+            u = ((k + uf(&S) - 0.5f) / (ne - 1) - 0.5f) * span;
+            if (u < -0.5f * span) u = -0.5f * span;
+            if (u > 0.5f * span) u = 0.5f * span;
+        } else {
+            while (k < nt - 1 && q > tw[k]) { q -= tw[k]; k++; }
+            u = uf(&S) < 0.86f ? th[k] + gauss(&S) * 0.20f / nt * (0.5f + tw[k]) : uf(&S) - 0.5f;
+            if (u < -0.5f) u = -0.5f + 0.1f * uf(&S);
+            if (u > 0.5f) u = 0.5f - 0.1f * uf(&S);
+        }
         /* the rock's edge at this place of the lip: how high (against its lowest notch), and how far back */
-        float fe = (u + 0.5f) * (ne - 1); int ie = (int)fe; if (ie > ne - 2) ie = ne - 2; fe -= ie;
+        float fe = (u / span + 0.5f) * (ne - 1); int ie = (int)fe; if (ie > ne - 2) ie = ne - 2; fe -= ie;
         float ez = edge[2 * ie] * (1 - fe) + edge[2 * ie + 2] * fe, er = edge[2 * ie + 1] * (1 - fe) + edge[2 * ie + 3] * fe;
         float vt = vt0 * powf(vt1 / vt0, uf(&S));
         float p[3] = {lip[0] + ax[0] * u * w + out_[0] * 0.25f * uf(&S), lip[1] + ax[1] * u * w + out_[1] * 0.25f * uf(&S), lip[2] + ez + 0.10f * (uf(&S) - 0.5f)};

@@ -969,7 +969,9 @@ def save_water():
     """what land_water.py needs of the scene: the relief, the streams, the lamps, the great light"""
     np.savez_compressed(os.path.join(OUT, 'water_scene.npz'), rel=REL, rel_az=REL_AZ, rel_el=REL_EL, face_lit=FACE_LIT, air_lit=AIR_LIT, air_x=AIR_X, air_y=AIR_Y, air_z=AIR_Z,
                         lamps=np.array([(i[0], i[1], i[2], i[3], i[4][0], i[4][1], i[4][2]) for i in LA.items], np.float32), to_light=np.array(TO_LIGHT, np.float32))
-    json.dump(dict(waters=WATERS, banks=BANKS, day=DAY, cam=L.CAM_H), open(os.path.join(OUT, 'waters.json'), 'w'), indent=0)
+    # the gorge's floor under the lake's level as the screen draws it: bearings, how far it reaches, the highest it is seen, the fall behind it
+    pools = [dict(az=(-5.0, 5.0), r=(405.0, 662.0), el=-0.02, far=700.0, z=-3.31)]
+    json.dump(dict(waters=WATERS, banks=BANKS, pools=pools, bed=-3.31, day=DAY, cam=L.CAM_H), open(os.path.join(OUT, 'waters.json'), 'w'), indent=0)
 
 
 # ---------- the trees ----------
