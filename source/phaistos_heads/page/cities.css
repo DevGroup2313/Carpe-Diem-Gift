@@ -1,0 +1,80 @@
+/* ================= 3.85: a real city behind each head (pool.js, city_ui.js): Mentes Babylon, Concordia the Roman Forum, the Guide Alexandria,
+   Settings Athens. The words stand over it in a light haze (by night, in the night's own dark); once the eye comes nearer they step aside, so
+   the city has the whole card, and come back with it. ================= */
+html body .phx-free.phx-city{cursor:grab;touch-action:pan-y}
+html body .phx-free.phx-city.phx-over{cursor:pointer}
+html body .phx-free.phx-exploring,html body .phx-cityview{touch-action:none}
+html body .phx-free.phx-city.phx-turning,html body .phx-free.phx-city.phx-turning *{cursor:grabbing !important;-webkit-user-select:none;user-select:none}
+html body .phx-free .phx-pl-words,html body .phx-free .tr-words,html body .phx-free .bx-words{cursor:auto}
+html body .phx-free .phx-pl-words>*,html body .phx-free .tr-words>*,html body .phx-free .bx-words>*,html body .phx-free>.bx-count,html body .phx-free>.phx-pl-art{transition:opacity .32s ease,visibility 0s}
+html body .phx-free.phx-exploring .phx-pl-words>*,html body .phx-free.phx-exploring .tr-words>*,html body .phx-free.phx-exploring .bx-words>*,html body .phx-free.phx-exploring>.bx-count,html body .phx-free.phx-exploring>.phx-pl-art{opacity:0 !important;visibility:hidden !important;pointer-events:none !important;transition:opacity .32s ease,visibility 0s .32s}
+html body:not([data-theme="night"]) .phx-free.phx-city .phx-eyebrow,html body:not([data-theme="night"]) .phx-free.phx-city>.bx-count,html body:not([data-theme="night"]) .phx-free.phx-city .rm-says,html body:not([data-theme="night"]) .phx-free.phx-city .phx-title,html body:not([data-theme="night"]) .phx-free.phx-city .page-title,html body:not([data-theme="night"]) .phx-free.phx-city .lede,html body:not([data-theme="night"]) .phx-free.phx-city .phx-lede{text-shadow:0 0 14px rgba(255,255,255,.9),0 0 4px rgba(255,255,255,.85)}
+html body:not([data-theme="night"]) .phx-free.phx-city:not(#phx-z) .lede:not(#phx-y),html body:not([data-theme="night"]) .phx-free.phx-city:not(#phx-z) .phx-lede:not(#phx-y),html body:not([data-theme="night"]) .phx-free.phx-city:not(#phx-z) .bx-hint:not(#phx-y),html body:not([data-theme="night"]) .phx-free.phx-city:not(#phx-z) .phx-hint:not(#phx-y),html body:not([data-theme="night"]) .phx-free.phx-city:not(#phx-z) .rm-hint:not(#phx-y){color:var(--ink-1) !important}
+html body .phx-free.phx-city:not(#phx-z)>.bx-count:not(#phx-y),html body .phx-free.phx-city:not(#phx-z) .rm-says:not(#phx-y){color:var(--ink-2) !important}
+html body:not([data-theme="night"]) .phx-free.phx-city:not(#phx-z)>.bx-count:not(#phx-y),html body:not([data-theme="night"]) .phx-free.phx-city:not(#phx-z) .rm-says:not(#phx-y){color:var(--ink-1) !important}
+html body:not([data-theme="night"]) .phx-free.phx-city:not(#phx-z) .phx-eyebrow:not(#phx-y){color:#17436c !important}
+/* the chosen tab of every page: its picture in the tab's own ink (it stayed white from the family's older keys, so by day it could not be seen) */
+html body .rm-tab[aria-selected="true"]:not(#phx-z) svg:not(#phx-y){color:var(--px-acc) !important}
+html body[data-theme="night"] .phx-free.phx-city:not(#phx-z) .phx-eyebrow:not(#phx-y){--phx-own:1;color:#e8c479 !important}
+html body[data-theme="night"] .phx-free.phx-city .phx-eyebrow,html body[data-theme="night"] .phx-free.phx-city>.bx-count,html body[data-theme="night"] .phx-free.phx-city .rm-says,html body[data-theme="night"] .phx-free.phx-city .phx-title,html body[data-theme="night"] .phx-free.phx-city .page-title,html body[data-theme="night"] .phx-free.phx-city .lede,html body[data-theme="night"] .phx-free.phx-city .phx-lede{text-shadow:0 0 14px rgba(2,8,18,.85),0 0 4px rgba(2,8,18,.7)}
+/* a page's own entrance is never held by the app's rest: opened while the app rested, the page stayed empty until the pointer moved */
+html body.ing-rest .section.active{animation-play-state:running !important}
+/* the Guide's medallion stands clear of the What's new key in the card's corner; Settings' stands where the Guide's does */
+@media (min-width:1301px){html body #page-guide .phx-free>.phx-pl-art,html body #page-settings .phx-free>.phx-pl-art{margin-right:44px}}
+/* the capsule of keys at the card's foot */
+.phx-cv-keys{position:absolute;right:20px;bottom:18px;z-index:6;display:flex;align-items:center;gap:7px;padding:6px;border-radius:16px;background:rgba(255,255,255,.62);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),0 1px 2px rgba(40,60,90,.14),0 10px 22px rgba(40,60,90,.16);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}
+html body[data-theme="night"] .phx-cv-keys{background:rgba(12,24,44,.62);box-shadow:inset 0 0 0 1px rgba(156,195,230,.24),0 10px 24px rgba(2,8,18,.5)}
+html body .phx-cv-key:not(#phx-z),html body .phx-cv-name:not(#phx-z),html body .phx-cv-walk:not(#phx-z),html body .phx-cv-place:not(#phx-z){-webkit-appearance:none;appearance:none;box-sizing:border-box;margin:0;cursor:pointer;color:var(--ink-1);
+  background:var(--px-key);border:1px solid var(--px-key-edge);box-shadow:var(--px-key-pop);border-radius:10px;transition:transform .16s var(--px-spring),box-shadow .16s ease,opacity .16s ease}
+html body .phx-cv-key:not(#phx-z){width:34px;height:34px;padding:0;display:grid;place-items:center}
+.phx-cv-key svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+html body .phx-cv-key[hidden],html body .phx-cv-plate[hidden],html body .phx-cv-tip[hidden]{display:none !important}
+html body .phx-cv-key:not(#phx-z):hover,html body .phx-cv-name:not(#phx-z):hover,html body .phx-cv-walk:not(#phx-z):hover,html body .phx-cv-place:not(#phx-z):hover{transform:translateY(-3px);box-shadow:var(--px-key-hi)}
+html body .phx-cv-key:not(#phx-z):active,html body .phx-cv-name:not(#phx-z):active,html body .phx-cv-walk:not(#phx-z):active,html body .phx-cv-place:not(#phx-z):active{transform:translateY(1px);box-shadow:var(--px-key-down)}
+html body .phx-cv-key:not(#phx-z):disabled{opacity:.45;transform:none;box-shadow:none;cursor:default}
+html body .phx-cv-key:focus-visible,html body .phx-cv-name:focus-visible,html body .phx-cv-walk:focus-visible,html body .phx-cv-place:focus-visible{outline:2px solid #c99a33;outline-offset:3px}
+html body .phx-cv-name:not(#phx-z){height:34px;padding:0 13px;display:flex;align-items:baseline;gap:8px;line-height:32px;white-space:nowrap}
+.phx-cv-name b{font:600 17px/32px var(--px-serif);letter-spacing:.01em}
+.phx-cv-name i{font:italic 500 14px/32px var(--px-serif);color:var(--ink-3)}
+html body .phx-cv-walk:not(#phx-z){height:34px;padding:0 13px;font:600 12.5px/32px var(--px-sans);white-space:nowrap;background:var(--px-gold);border-color:var(--px-gold-edge);color:var(--px-gold-ink);box-shadow:var(--px-gold-pop)}
+html body .phx-cv-walk:not(#phx-z):hover{box-shadow:var(--px-gold-hi)}html body .phx-cv-walk:not(#phx-z):active{box-shadow:var(--px-gold-down)}
+html body .phx-cv-keys.phx-cv-flow{position:relative;right:auto;bottom:auto;grid-column:1 / -1;justify-self:end;margin-top:14px;z-index:6}
+html body .phx-cv-keys.phx-cv-flow.phx-cv-strip{margin-top:138px;justify-self:center;align-self:end}
+html body .phx-cv-keys.phx-cv-strip.phx-cv-haswalk .phx-cv-name{display:none !important}
+html body .phx-cv-keys.phx-cv-stack{flex-wrap:wrap;justify-content:center;width:177px}
+html body .phx-cv-keys.phx-cv-stack .phx-cv-name i{display:none}
+html body .phx-cv-keys.phx-cv-stack .phx-cv-name:not(#phx-z){flex:1 0 100%;justify-content:center}
+/* the name of the building the eye has come to; the name under a resting pointer */
+.phx-cv-plate{position:absolute;left:22px;bottom:18px;z-index:6;max-width:min(430px,calc(100% - 330px));padding:13px 18px 14px;border-radius:14px;background:var(--px-paper);color:var(--ink-1);
+  box-shadow:inset 0 0 0 1px var(--px-ring),0 1px 2px rgba(40,60,90,.12),0 14px 30px rgba(40,60,90,.2)}
+html body[data-theme="night"] .phx-cv-plate{box-shadow:inset 0 0 0 1px rgba(156,195,230,.26),0 14px 32px rgba(2,8,18,.6)}
+.phx-cv-plate b{display:block;font:600 22px/1.15 var(--px-serif);letter-spacing:.005em}
+.phx-cv-plate span{display:block;margin-top:5px;font:400 13px/1.5 var(--px-sans);color:var(--ink-2)}
+.phx-cv-plate.phx-cv-in{animation:phxCvIn .34s var(--px-spring) both}
+@keyframes phxCvIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.phx-cv-tip{position:absolute;z-index:5;transform:translate(-50%,-100%);padding:5px 11px 6px;border-radius:9px;pointer-events:none;white-space:nowrap;font:600 14.5px/1.2 var(--px-serif);color:var(--ink-1);background:var(--px-paper);
+  box-shadow:inset 0 0 0 1px var(--px-ring),0 6px 14px rgba(40,60,90,.2)}
+.phx-cv-tip.phx-cv-under{transform:translate(-50%,46px)}
+html body[data-theme="night"] .phx-cv-tip{box-shadow:inset 0 0 0 1px rgba(156,195,230,.26),0 6px 16px rgba(2,8,18,.6)}
+/* the city over the whole window */
+.phx-cityview{position:fixed;inset:0;z-index:2147482000;overflow:hidden;cursor:grab;background:#dbe8f6;outline:0;animation:phxCvOpen .28s ease both}
+html body[data-theme="night"] .phx-cityview{background:#0a1426}
+.phx-cityview.phx-over{cursor:pointer}.phx-cityview.phx-turning,.phx-cityview.phx-turning *{cursor:grabbing !important}
+.phx-cityview.phx-cv-out{opacity:0;transition:opacity .2s ease}
+@keyframes phxCvOpen{from{opacity:0}to{opacity:1}}
+.phx-cityview>.phx-pool-slot{position:absolute;inset:0;background-size:cover;background-position:center}
+.phx-cityview .phx-cv-keys{right:26px;top:24px;bottom:auto}
+.phx-cityview .phx-cv-title{position:absolute;left:34px;top:26px;z-index:6;max-width:46ch;pointer-events:none;color:var(--ink-1);text-shadow:0 0 16px rgba(255,255,255,.9),0 0 4px rgba(255,255,255,.8)}
+html body[data-theme="night"] .phx-cityview .phx-cv-title{text-shadow:0 0 16px rgba(2,8,18,.9),0 0 4px rgba(2,8,18,.8)}
+.phx-cv-title b{display:block;font:600 44px/1.02 var(--px-serif)}
+.phx-cv-title span{display:block;margin-top:6px;font:italic 500 18px/1.35 var(--px-serif)}
+.phx-cv-title p{margin:10px 0 0;font:400 13px/1.5 var(--px-sans);color:var(--ink-2)}
+.phx-cityview .phx-cv-plate{left:34px;bottom:92px}
+.phx-cv-list{position:absolute;left:0;right:0;bottom:0;z-index:6;display:flex;gap:9px;padding:14px 34px 24px;overflow-x:auto;scrollbar-width:none;justify-content:safe center}
+.phx-cv-list::-webkit-scrollbar{display:none}
+html body .phx-cv-place:not(#phx-z){flex:0 0 auto;height:36px;padding:0 15px;font:600 13px/34px var(--px-sans);white-space:nowrap}
+html body .phx-cv-place.on:not(#phx-z){background:var(--px-gold);border-color:var(--px-gold-edge);color:var(--px-gold-ink);box-shadow:var(--px-gold-pop)}
+@media (max-width:760px){.phx-cv-name i{display:none}.phx-cv-keys{right:14px;bottom:14px}.phx-cv-plate{left:14px;right:14px;max-width:none;bottom:70px}.phx-cityview .phx-cv-title{left:20px;top:78px}.phx-cityview .phx-cv-title p{display:none}.phx-cityview .phx-cv-keys{right:16px;top:18px}.phx-cityview .phx-cv-plate{left:16px;right:16px;bottom:84px}.phx-cv-list{padding:12px 16px 20px;justify-content:flex-start}}
+@media (prefers-reduced-motion:reduce){.phx-cv-plate.phx-cv-in,.phx-cityview{animation:none}}
+html body[data-motion="minimal"] .phx-cv-plate.phx-cv-in,html body[data-motion="minimal"] .phx-cityview{animation:none}

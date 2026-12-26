@@ -1,0 +1,129 @@
+{
+"id": "babylon",
+"walk": 1,
+"name": {
+"en": "Babylon"
+},
+"part": {
+"en": "the Ishtar Gate"
+},
+"places": [
+[
+"palace",
+-63.0,
+-43.8,
+-0.8,
+5.1,
+"Palace of Nebuchadnezzar",
+"King Nebuchadnezzar II lived beside the great gate, behind walls of baked brick."
+],
+[
+"gardens",
+-43.6,
+-19.8,
+-1.0,
+10.2,
+"The Hanging Gardens",
+"One of the seven wonders of the ancient world. Nobody has ever found where they stood, so their place here is imagined."
+],
+[
+"way",
+-25.1,
+-7.0,
+-2.0,
+4.2,
+"The Processional Way",
+"About 120 lions of glazed brick strode along this street. Its two walls open here toward the water, so that you see them both."
+],
+[
+"gate",
+-7.4,
+7.6,
+-2.0,
+9.0,
+"The Ishtar Gate",
+"Built for King Nebuchadnezzar II, about 575 BC, of brick glazed blue. The dragon was Marduk's animal, the bull Adad's."
+],
+[
+"lions",
+7.0,
+25.2,
+-2.0,
+4.2,
+"The lions of Ishtar",
+"The lion was the animal of Ishtar, the goddess of love and of war."
+],
+[
+"ziggurat",
+11.5,
+23.4,
+3.6,
+10.5,
+"Etemenanki",
+"The stepped tower of the god Marduk. Many link it with the Tower of Babel. An ancient tablet makes it about 91 metres high."
+],
+[
+"ninmah",
+30.0,
+36.8,
+-0.7,
+4.4,
+"Temple of Ninmah",
+"The temple of a great goddess, beside the gate. King Nebuchadnezzar II rebuilt it."
+],
+[
+"town",
+36.8,
+56.0,
+-1.5,
+3.2,
+"The town",
+"Houses of sun-dried brick with flat roofs, close together."
+],
+[
+"west",
+60.0,
+78.0,
+-0.6,
+1.1,
+"The western bank",
+"The Euphrates ran through the middle of the city."
+],
+[
+"barge",
+-28.3,
+-13.2,
+-4.4,
+-1.4,
+"A gilded barge",
+"Imagined: a king's barge, waiting by the steps."
+],
+[
+"quffa",
+17.7,
+23.3,
+-4.3,
+-3.0,
+"Round boats",
+"Baskets made tight with bitumen. Boats of this shape were used on the river into modern times."
+],
+[
+"trader",
+36.3,
+45.0,
+-3.8,
+-0.8,
+"A trading ship",
+"Imagined. Goods of every kind came to Babylon by water."
+],
+[
+"landing",
+-11.3,
+11.9,
+-4.2,
+-2.7,
+"The landing steps",
+"The water before the gate is imagined, and the places are drawn closer together than they stood."
+]
+]
+}

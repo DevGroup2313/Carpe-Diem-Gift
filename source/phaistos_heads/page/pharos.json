@@ -1,0 +1,137 @@
+{
+"id": "pharos",
+"name": {
+"en": "Alexandria"
+},
+"part": {
+"en": "the great harbour"
+},
+"places": [
+[
+"palaces",
+-71.0,
+-59.5,
+0.0,
+3.5,
+"The royal palaces",
+"The Ptolemies built their palaces beside the great harbour. Parts of that shore now lie under the sea."
+],
+[
+"library",
+-59.5,
+-48.5,
+0.0,
+4.6,
+"The Library and the Museum",
+"Scholars lived here, fed and paid by the kings. The Library was part of the Museum, the shrine of the Muses."
+],
+[
+"soma",
+-43.5,
+-39.5,
+1.8,
+6.4,
+"Tomb of Alexander",
+"Alexander the Great was laid to rest in his city. Nobody knows today where his tomb stood."
+],
+[
+"paneion",
+-39.4,
+-32.2,
+1.7,
+5.5,
+"The Hill of Pan",
+"A mound made by hand, in the shape of a pine cone, with a spiral path. From its top the whole city could be seen."
+],
+[
+"caesareum",
+-32.7,
+-23.8,
+-0.8,
+6.9,
+"Temple of the Caesars",
+"Begun by Cleopatra and finished under Augustus. Its two obelisks stand today in London and in New York."
+],
+[
+"serapeum",
+-19.0,
+-13.0,
+2.0,
+5.4,
+"The Serapeum",
+"The temple of Serapis. It housed a daughter of the great Library."
+],
+[
+"column",
+-12.4,
+-11.4,
+2.5,
+4.75,
+"The great column",
+"Raised in honour of the emperor Diocletian, and later called Pompey's Pillar by mistake. It still stands."
+],
+[
+"timonium",
+-18.5,
+-11.0,
+-2.1,
+2.1,
+"The Timonium",
+"Mark Antony built a retreat at the end of a mole in the harbour, to live there alone. Its shape here is imagined."
+],
+[
+"grainship",
+-3.7,
+8.0,
+-2.0,
+4.3,
+"A grain ship for Rome",
+"Such ships carried Egypt's wheat to Rome."
+],
+[
+"heptastadion",
+-3.0,
+9.0,
+-0.5,
+0.1,
+"The Heptastadion",
+"The mole of seven stades. It joined the city to the island and parted the two harbours."
+],
+[
+"pharos",
+9.2,
+20.0,
+-0.3,
+11.2,
+"The Lighthouse",
+"One of the seven wonders, finished under Ptolemy II. It stood at least about 100 metres high."
+],
+[
+"isis",
+29.4,
+31.4,
+0.0,
+2.0,
+"Temple of Isis",
+"Isis of the Lighthouse, who protected sailors, had her temple on the island."
+],
+[
+"island",
+20.0,
+55.0,
+0.0,
+1.3,
+"The island of Pharos",
+"The island gave its name to the Lighthouse, and the Lighthouse gave its name to all others: phare in French, faro in Spanish and in Italian."
+],
+[
+"galley",
+36.2,
+43.0,
+-1.3,
+1.0,
+"A gilded galley",
+"Imagined: a ship of state crossing the harbour."
+]
+]
+}

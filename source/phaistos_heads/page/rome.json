@@ -1,0 +1,164 @@
+{
+"id": "rome",
+"name": {
+"en": "Rome"
+},
+"part": {
+"en": "the Forum"
+},
+"places": [
+[
+"palatine",
+-55.7,
+-40.0,
+-0.9,
+6.4,
+"The Palatine",
+"The hill of the emperors' palaces."
+],
+[
+"vestals",
+-56.9,
+-49.2,
+-0.8,
+2.3,
+"House of the Vestals",
+"Home of the priestesses who kept the sacred fire."
+],
+[
+"vesta",
+-49.2,
+-44.4,
+-1.7,
+4.0,
+"Temple of Vesta",
+"The sacred fire of Rome burned in this round temple."
+],
+[
+"castor",
+-41.5,
+-21.6,
+-1.8,
+11.2,
+"Temple of Castor and Pollux",
+"Dedicated in 484 BC and rebuilt since. Three of its columns still stand."
+],
+[
+"jupiter",
+-20.9,
+-13.2,
+5.4,
+11.1,
+"Temple of Jupiter Best and Greatest",
+"The chief temple of Rome, on the Capitoline Hill."
+],
+[
+"julia",
+-22.5,
+-10.8,
+-1.4,
+5.4,
+"Basilica Julia",
+"Begun by Julius Caesar and finished under Augustus. Courts of law met here."
+],
+[
+"saturn",
+-16.4,
+-9.5,
+-0.2,
+6.2,
+"Temple of Saturn",
+"The state treasury was kept here."
+],
+[
+"vespasian",
+-9.5,
+-4.7,
+0.1,
+6.3,
+"Temple of Vespasian and Titus",
+"Begun by Titus for his father and finished under Domitian."
+],
+[
+"concord",
+-4.6,
+6.1,
+0.4,
+7.7,
+"Temple of Concord",
+"Rebuilt and dedicated again in AD 10. Harmony among the citizens had its home here."
+],
+[
+"rostra",
+-4.4,
+5.4,
+-1.0,
+0.8,
+"The Rostra",
+"The speakers' platform, named after the beaks of captured ships."
+],
+[
+"severus",
+6.3,
+12.3,
+-0.5,
+6.2,
+"Arch of Septimius Severus",
+"Dedicated in AD 203. It still stands."
+],
+[
+"juno",
+12.0,
+15.9,
+5.4,
+8.8,
+"Temple of Juno Moneta",
+"The mint of Rome stood beside it."
+],
+[
+"curia",
+12.3,
+17.0,
+-0.5,
+5.3,
+"The Senate House",
+"The Curia Julia, begun by Julius Caesar. The Senate of Rome met here."
+],
+[
+"aemilia",
+17.0,
+36.0,
+-1.5,
+8.7,
+"Basilica Aemilia",
+"First built in 179 BC, with shops along its front."
+],
+[
+"antoninus",
+36.0,
+45.8,
+-1.7,
+9.8,
+"Temple of Antoninus and Faustina",
+"Dedicated to the empress Faustina in AD 141, and later to Antoninus Pius too."
+],
+[
+"maxentius",
+45.8,
+57.0,
+-0.3,
+7.2,
+"Basilica of Maxentius",
+"Begun by Maxentius and finished under Constantine."
+],
+[
+"landing",
+-6.5,
+7.5,
+-3.6,
+-1.5,
+"The landing steps",
+"The water is imagined here. The Forum lay between its hills, a little way from the river."
+]
+]
+}

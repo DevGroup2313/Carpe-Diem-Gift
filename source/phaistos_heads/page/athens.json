@@ -1,0 +1,173 @@
+{
+"id": "athens",
+"name": {
+"en": "Athens"
+},
+"part": {
+"en": "the Acropolis"
+},
+"places": [
+[
+"hephaistos",
+-38.1,
+-32.2,
+2.4,
+5.1,
+"Temple of Hephaistos",
+"The god of the smiths had his temple above the market place. It still stands almost whole."
+],
+[
+"aphrodite",
+-35.4,
+-28.8,
+-2.0,
+3.7,
+"Temple of Aphrodite",
+"Aphrodite of the fair voyage, to whom sailors prayed. Imagined here, beside the water."
+],
+[
+"areopagus",
+-27.5,
+-18.8,
+2.4,
+5.2,
+"The Areopagus",
+"The rocky hill where a council of the city judged cases of murder."
+],
+[
+"propylaia",
+-15.4,
+-10.5,
+8.3,
+10.1,
+"The Propylaia",
+"The gateway to the Acropolis, built between 437 and 432 BC."
+],
+[
+"nike",
+-17.2,
+-13.8,
+5.2,
+9.6,
+"Temple of Athena Nike",
+"Athena of Victory. The smallest temple on the Acropolis, built around 420 BC."
+],
+[
+"promachos",
+-6.7,
+-5.2,
+8.9,
+11.0,
+"The bronze Athena",
+"A colossal statue by Pheidias. She stood between the gateway and the Parthenon."
+],
+[
+"erechtheion",
+-4.5,
+0.2,
+8.7,
+10.4,
+"The Erechtheion",
+"A temple of Athena. Six maidens of marble carry its porch."
+],
+[
+"parthenon",
+2.8,
+13.1,
+7.4,
+11.0,
+"The Parthenon",
+"The temple of Athena, built in the 5th century BC in thanks for the victory over the Persians."
+],
+[
+"acropolis",
+-13.8,
+17.0,
+4.0,
+8.2,
+"The Acropolis",
+"The high city: a citadel on its rock, above the town."
+],
+[
+"lykabettos",
+15.7,
+23.6,
+4.8,
+8.0,
+"Mount Lykabettos",
+"The highest hill in the middle of Athens, 277 metres above the sea."
+],
+[
+"odeon",
+-18.7,
+-2.3,
+1.1,
+6.2,
+"Odeon of Herodes Atticus",
+"A stone theatre for music, completed in AD 161."
+],
+[
+"eumenes",
+3.4,
+17.9,
+2.0,
+3.8,
+"Stoa of Eumenes",
+"A covered walk given by King Eumenes II of Pergamon. The audience of the theatre sheltered here from the rain."
+],
+[
+"asklepios",
+8.4,
+13.7,
+3.5,
+4.9,
+"Shrine of Asklepios",
+"Here the sick came to be healed."
+],
+[
+"dionysos",
+15.4,
+18.3,
+2.9,
+4.5,
+"Theatre of Dionysos",
+"The plays of the city's great festival were given on this slope."
+],
+[
+"stoa",
+17.8,
+41.9,
+-1.3,
+4.7,
+"The painted stoa by the water",
+"A covered walk with shops behind its columns, after the Stoa of Attalos in the market place."
+],
+[
+"zeus",
+44.7,
+54.1,
+1.5,
+6.0,
+"Temple of Olympian Zeus",
+"Begun in the 6th century BC and finished under the emperor Hadrian, in the 2nd century AD."
+],
+[
+"hymettos",
+54.5,
+72.0,
+1.8,
+6.1,
+"Mount Hymettos",
+"The long mountain east of the city."
+],
+[
+"landing",
+-9.8,
+9.8,
+-3.9,
+-2.4,
+"The landing steps",
+"The water is imagined here. The real harbour of Athens is the Piraeus, eight kilometres away."
+]
+]
+}
