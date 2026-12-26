@@ -271,7 +271,7 @@ def one_render(d_, o):
     t_ = time.time()
     n_core, n_fine = int(F('n', 26000) * (W / 2048.0)), int(F('nf', 14000) * (W / 2048.0))
     # (a stream may stand before rock nearer than its lip, if that rock is part of its own way down; nearer rock hides it)
-    NEAR = dict(g=0.0, u=200.0, p=150.0, e=100.0, v=300.0, r=560.0)
+    NEAR = dict(dict(g=0.0, u=200.0, p=150.0, e=100.0, v=300.0, r=560.0), **js.get('near', {}))
     KEYS = ('rho', 'age', 'u', 'dist', 'hit')
     s_ = px / 22.75                                                   # how much larger the picture is than the half-size one
     key = hashlib.md5(open(os.path.join(HERE, 'water_sim.c'), 'rb').read() + json.dumps(js['waters']).encode() + full.tobytes() + rel.tobytes()
@@ -373,7 +373,7 @@ def one_render(d_, o):
         E_sky = np.array([0.012, 0.017, 0.034], np.float32) * F('sky', 1.6)
         E_white = E_great
     lamps = np.ascontiguousarray(sc['lamps'].astype(np.float32))
-    G = Lit(120, 84, 34, -178.0, 236.0, -1.0, 3.0, None)
+    G = Lit(*js.get('net', (120, 84, 34, -178.0, 236.0, -1.0, 3.0)), None)                    # (a scene may say where its lamps are: points, corner, step)
     lit = np.zeros((G.nz, G.ny, G.nx, 3), np.float32)
     if not DAY:
         Lb.lamps_net(fp(lamps), len(lamps), ctypes.byref(G), fp(lit), C_F(F('soft', 1.6)), C_F(46.0))
@@ -425,7 +425,14 @@ def one_render(d_, o):
         rh2 = gaussian_filter(sp['rho'], (1.5 * s_, 1.2 * s_))
         # its thickness: the part of the picture's rows where it is widest and whitest is brought to THICK
         rows = np.percentile(rho, 100.0 * (1.0 - min(0.9, 0.7 * w['w'] / math.hypot(w['x'], w['y']) * 57.3 * px / rho.shape[1])), axis=1)
-        k = THICK[w['kind']] * (0.55 + 0.45 * w['q']) / max(float(np.percentile(rows[rows > 0], 75)) if (rows > 0).any() else 1.0, 1e-9)
+        usual = float(np.percentile(rows[rows > 0], 75)) if (rows > 0).any() else 0.0
+        # (a stream half hidden by a tower or a tree has rows with hardly any water in them: its thickest points then say how thick it is)
+        nc = max(2, int(round(0.7 * w['w'] / math.hypot(w['x'], w['y']) * 57.3 * px)))
+        best = np.sort(rho, axis=1)[:, -nc:].mean(1)
+        best = float(np.percentile(best[best > 0], 75)) if (best > 0).any() else 1.0
+        if o.get('say'):
+            print('  stream %d (%s, bearing %.1f): usual / best %.3f' % (i, w['kind'], w['az'], usual / best))
+        k = THICK[w['kind']] * (0.55 + 0.45 * w['q']) / max(usual, F('thin', js.get('thin', 0.20)) * best, 1e-9)
         rho, rh2 = rho * k, rh2 * k * F('ks', 0.75)
         if w['kind'] in 'pver':
             # nothing of it shows above the rock's own rim

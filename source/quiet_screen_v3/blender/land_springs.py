@@ -7,9 +7,37 @@ and calls save() just before it renders. Nothing of the water stands in the scen
 """
 import json
 import math
+import mmap
 import os
 import bpy
 import numpy as np
+
+HANDS = min(4, os.cpu_count() or 1)
+
+
+def shared_out(n, work, dtype=np.float32):
+    """n numbers, each asked of work(i), by several processes at once (each a copy of this one, that only reads the scene); what one of them
+    leaves undone is done here"""
+    m = mmap.mmap(-1, max(n, 1) * 4)
+    out, done = np.frombuffer(m, dtype, n), mmap.mmap(-1, HANDS)
+    kids = []
+    for h in range(HANDS):
+        pid = os.fork()
+        if pid == 0:
+            try:
+                for i in range(h, n, HANDS):
+                    out[i] = work(i)
+                done[h:h + 1] = b'1'
+            finally:
+                os._exit(0)
+        kids.append(pid)
+    for h, pid in enumerate(kids):
+        os.waitpid(pid, 0)
+        if done[h:h + 1] != b'1':
+            print('  (one part of the measuring is done again)', flush=True)
+            for i in range(h, n, HANDS):
+                out[i] = work(i)
+    return np.array(out)
 
 
 class Springs:
@@ -22,15 +50,16 @@ class Springs:
         self.az, self.el = np.arange(-41.0, 41.001, step), np.arange(el_low, el_top, step)
         self.rel = np.full((len(self.el), len(self.az)), np.nan, np.float32)
         o = (0.0, 0.0, cam)
-        for j, e in enumerate(self.el):
-            ce, se = math.cos(math.radians(e)), math.sin(math.radians(e))
-            for i, a in enumerate(self.az):
-                t = math.radians(a)
-                ok, p, *_ = sc.ray_cast(self.dg, o, (math.sin(t) * ce, math.cos(t) * ce, se))
-                if ok:
-                    r = math.hypot(p[0], p[1])
-                    if r < far:
-                        self.rel[j, i] = r
+        na = len(self.az)
+
+        def one(k):
+            e, t = math.radians(float(self.el[k // na])), math.radians(float(self.az[k % na]))
+            ok, p, *_ = sc.ray_cast(self.dg, o, (math.sin(t) * math.cos(e), math.cos(t) * math.cos(e), math.sin(e)))
+            r = math.hypot(p[0], p[1]) if ok else far
+            return r if r < far else np.nan
+        for k in range(0, self.rel.size, 997):                 # (every rock is made ready once, before the work is shared out)
+            one(k)
+        self.rel = shared_out(self.rel.size, one).reshape(self.rel.shape)
         self.waters = []
         print('  the relief measured', self.rel.shape, flush=True)
 
@@ -99,25 +128,32 @@ class Springs:
         a, e = math.radians(az), math.radians(el)
         self.to = to = (math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), math.sin(e))
         r_ = self.rel[::every, ::every]
-        self.face = np.ones(r_.shape, np.float32)
-        for j, e_ in enumerate(self.el[::every]):
-            for i, a_ in enumerate(self.az[::every]):
-                r = r_[j, i]
-                if np.isfinite(r) and r < far:
-                    r = float(r) - off
-                    self.face[j, i] = self.reaches(r * math.sin(math.radians(a_)), r * math.cos(math.radians(a_)), self.cam + r * math.tan(math.radians(e_)), to, dist)
+        E_, A_ = np.radians(self.el[::every]), np.radians(self.az[::every])
+
+        def face(k):
+            j, i = divmod(k, r_.shape[1])
+            r = float(r_[j, i])
+            if not (np.isfinite(r) and r < far):
+                return 1.0
+            r -= off
+            return self.reaches(r * math.sin(A_[i]), r * math.cos(A_[i]), self.cam + r * math.tan(E_[j]), to, dist)
+
+        def air(k):
+            k, i = divmod(k, len(air_x))
+            k, j = divmod(k, len(air_y))
+            return self.reaches(float(air_x[i]), float(air_y[j]), float(air_z[k]), to, dist)
+        for k in range(0, r_.size, 499):
+            face(k)
+        self.face = shared_out(r_.size, face).reshape(r_.shape)
         self.air_x, self.air_y, self.air_z = air_x, air_y, air_z
-        self.air = np.zeros((len(air_z), len(air_y), len(air_x)), np.float32)
-        for k, z in enumerate(air_z):
-            for j, y in enumerate(air_y):
-                for i, x in enumerate(air_x):
-                    self.air[k, j, i] = self.reaches(float(x), float(y), float(z), to, dist)
+        self.air = shared_out(len(air_x) * len(air_y) * len(air_z), air).reshape(len(air_z), len(air_y), len(air_x))
         print('  the light through the air measured', self.air.shape, round(float(self.air.mean()), 2), flush=True)
 
     # ---------- what the scene hands on ----------
     def save(self, out, lamps, banks, day, **more):
         """lamps: (x, y, z, watts, colour, ...) each; banks: bearing, how far, the height of their foot, half width, half depth, how high, how
-        thick (1/m), their billows' size (m), how worn; more: see land_water.py (net, far, step, pools, near)"""
+        thick (1/m), their billows' size (m), how worn; more: bed (the lake's level), net (nx, ny, nz, x, y, z, step: where the lamps' light
+        is measured), near (a kind's nearest rock), pools: see land_water.py"""
         np.savez_compressed(os.path.join(out, 'water_scene.npz'), rel=self.rel, rel_az=self.az, rel_el=self.el, face_lit=self.face, air_lit=self.air, air_x=self.air_x,
                             air_y=self.air_y, air_z=self.air_z, lamps=np.array([(i[0], i[1], i[2], i[3], i[4][0], i[4][1], i[4][2]) for i in lamps], np.float32), to_light=np.array(self.to, np.float32))
         json.dump(dict(waters=self.waters, banks=banks, day=day, cam=self.cam, **more), open(os.path.join(out, 'waters.json'), 'w'), indent=0)
