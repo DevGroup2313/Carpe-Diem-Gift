@@ -7,11 +7,21 @@ distributed copy carries a build marker.
 
 # Carpe Diem for Mac
 
-**Build 1114, 25 December 2026.** The About panel in the app ends with
-"Build 1114 · 528171114". Finder's Get Info on the app shows
-version 1114.
+**Build 1116, 26 December 2026.** The About panel in the app ends with
+"Build 1116 · 528171116". Finder's Get Info on the app shows
+version 1116.
 
-## New in build 1114
+## New in build 1116
+
+On the Quiet Screen, the waterfalls of the elven valley and of Velaris are now real water, filmed at real falls in Yosemite
+and in the Grand Canyon, and each stands where such a fall would: the great falls at the head of their valleys, down a high
+cliff, and the elven valley's two small falls over the edge of a cliff, out of a wood and down into trees. The dark stains the
+drawn water had left on the rock are gone. Four quiet scenes join the cities: the Moonlit lake, the Moon in mist, Dusk and the
+Lantern, each by Day and by Night, on one calm lake, in the list of places under Quiet scenes. Over Velaris by Night a river of
+stars crosses the sky with a crescent moon, and in every place the water's mirror is truer. The side bar now folds away: a
+small arrow key beside its head puts it away and gives its room to the page, and the same key, at the left edge, brings it back.
+
+## Earlier, in build 1114
 
 Carpe Diem opens on its new introduction door, which fills the whole window: a brass hourglass on two navy books (press it and
 it turns over), in a cream study by Day and in deep navy by Night. The app now fits the screen it is on. Past 1,440 pixels

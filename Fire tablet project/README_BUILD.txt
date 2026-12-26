@@ -8,9 +8,9 @@ distributed copy carries a build marker.
 CARPE DIEM FOR THE FIRE TABLET
 ==============================
 
-Build 1114, 25 December 2026. The About panel inside the app ends with
-"Build 1114 · 528171114".
-The app's own version is 1114 too; Android usually shows it on the
+Build 1116, 26 December 2026. The About panel inside the app ends with
+"Build 1116 · 528171116".
+The app's own version is 1116 too; Android usually shows it on the
 app's information page (on a Fire tablet: Settings, then Apps &
 Notifications).
 
@@ -22,7 +22,17 @@ whenever something in it can make use of a connection. It needs no app
 store, no account and no browser.
 
 
-NEW IN BUILD 1114
+NEW IN BUILD 1116
+  On the Quiet Screen, the waterfalls of the elven valley and of Velaris are now real water, filmed at real falls in Yosemite
+  and in the Grand Canyon, and each stands where such a fall would: the great falls at the head of their valleys, down a high
+  cliff, and the elven valley's two small falls over the edge of a cliff, out of a wood and down into trees. The dark stains the
+  drawn water had left on the rock are gone. Four quiet scenes join the cities: the Moonlit lake, the Moon in mist, Dusk and the
+  Lantern, each by Day and by Night, on one calm lake, in the list of places under Quiet scenes. Over Velaris by Night a river of
+  stars crosses the sky with a crescent moon, and in every place the water's mirror is truer. The side bar now folds away: a
+  small arrow key beside its head puts it away and gives its room to the page, and the same key, at the left edge, brings it back.
+
+
+EARLIER, IN BUILD 1114
   Carpe Diem opens on its new introduction door, which fills the whole window: a brass hourglass on two navy books (press it and
   it turns over), in a cream study by Day and in deep navy by Night. The app now fits the screen it is on. Past 1,440 pixels
   every page stands in the middle of the window (it stood 80 pixels to the left) and is wider, with the side bar, the side keys
