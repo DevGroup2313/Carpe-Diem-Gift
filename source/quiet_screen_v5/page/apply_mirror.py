@@ -72,8 +72,8 @@ rep('''/* the sky in a direction w (refl: seen in the water) */
 /* the sky in a direction w (refl: seen in the water) */
 "vec3 sky(vec3 w,float refl){''')
 rep('vec4 g4=texture2D(tG,vec2(lu,(uLe.x-el)/(uLe.x-uLd.w)));', 'bool mi=uLe.y>1.5;float gv=(uLe.x-el)/(uLe.x-uLd.w);vec4 g4=mi?mirg(lu,gv,refl):texture2D(tG,vec2(lu,gv));')
-rep('vec3 ld=grade(dlift(texture2D(tL,vec2(lu,vl)).rgb,uDy.x));vec2 mk=texture2D(tM,vec2(lu,vl)).rg;A=mk.r*k;",',
-    'vec3 ld=grade(dlift((mi?mirt(tL,lu,vl):texture2D(tL,vec2(lu,vl))).rgb,uDy.x));vec2 mk=(mi?mirt(tM,lu,vl):texture2D(tM,vec2(lu,vl))).rg;A=mk.r*k;",')
+rep('vec3 ld=grade(dlift(texture2D(tL,vec2(lu,vl)).rgb,uDy.x));vec2 mk=texture2D(tM,vec2(lu,vl)).rg;',
+    'vec3 ld=grade(dlift((mi?mirt(tL,lu,vl):texture2D(tL,vec2(lu,vl))).rgb,uDy.x));vec2 mk=(mi?mirt(tM,lu,vl):texture2D(tM,vec2(lu,vl))).rg;')
 # (the far water's ripples, too small to be drawn one by one, still lie in level lines and patches, thinner toward the shore: they tilt what it mirrors a
 # little, and where they rest it is clearer)
 rep('"    vec3 n=normalize(vec3(-g.x,1.0,-g.y));",', '"    float fw=1.0-lod;vec4 fn=texture2D(tN,vec2(atan(rd.x,-rd.z)*2.6+uOf.x*0.10,log(dist)*2.3+uOf.y*0.16));float fr=fn.b*0.60+fn.r*0.40-0.5;g.y+=fw*0.034*fr;",\n"    vec3 n=normalize(vec3(-g.x,1.0,-g.y));",')
