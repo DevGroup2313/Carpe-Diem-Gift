@@ -17,6 +17,9 @@ The rendered landscapes:
 - Rocks, trees, plants and building materials: photo scans by the makers of Poly Haven (https://polyhaven.com), CC0.
 - The snowy mountains of Velaris: measured ground (U.S. Geological Survey, 3D Elevation Program, read from the open Terrain Tiles; see
   `../quiet_screen_v3/blender/get_heights.py`), turned, mirrored and scaled, so that they are no known place.
+- Rome, Athens, Alexandria and Babylon (`../quiet_screen_v3/blender/`): modelled for this work; their stone, brick, wood, plants, and the statues of a
+  horse and of a bust are photo scans by the makers of Poly Haven, CC0; the letters of the inscriptions are set in Cinzel (Copyright 2020 The
+  Cinzel Project Authors, https://github.com/NDISCOVER/Cinzel; SIL Open Font Licence 1.1).
 - The full moon of the simple scenes: NASA's Scientific Visualization Studio, CGI Moon Kit (https://svs.gsfc.nasa.gov/4720).
 
 These makers do not endorse this work.

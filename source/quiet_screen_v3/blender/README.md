@@ -123,3 +123,16 @@ python head_planes.py out/rome_day out/rome_night out/planes/rome centre=0.5
 
 The letters on the arch and on the temples are set in Cinzel (SIL Open Font Licence), given by its path in `LAND_FONT`; without
 it the inscriptions stay blank.
+
+### Babylon (`land_ishtar.py`)
+
+The Ishtar Gate in its two heights, the walls of lions along the Processional Way, the palace of Nebuchadnezzar, terraced gardens,
+the stepped tower Etemenanki, the temple of Ninmah, the town and its river boats:
+
+- `babylon_beasts.py`: the lion, the bull and the dragon as raised reliefs, modelled for this folder after the known glazed bricks;
+- `babylon_kit.py`: glazed and baked brick, bands of rosettes, stepped battlements, gate towers, buttressed walls, the stepped tower
+  with its flights, planted terraces, houses, standards, guardian bulls, round reed boats.
+
+The gate and the lions follow the excavated remains and their rebuilding in Berlin in broad lines. The arrangement is drawn closer together,
+the basin before the gate is imagined, and nobody has found where the Hanging Gardens stood, or whether they stood in Babylon at all. The
+height of the stepped tower is not certain: an ancient tablet makes it about 91 metres, and some scholars think of far less; here it is about 72.
