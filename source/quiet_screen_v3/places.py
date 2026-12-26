@@ -17,6 +17,8 @@ For an app's build:
 """
 import base64, json, os
 
+import words_more as _WM   # 8.90: the screen's words in Spanish, Portuguese, Italian, Dutch and German (beside this file)
+
 # id, night, names and the line said about the city (before the breathing words), in English and in French; where the
 # night's line would be wrong in the sun, its own line by day (dlen, dlfr)
 PLACES = [
@@ -88,6 +90,29 @@ PLACES = [
          dlfr="De l’autre côté de l’eau, Velaris repose au soleil.",
          ht="Velaris", lht="Lòt bò dlo a, Velaris, vil limyè zetwal yo, kenbe lanp li yo limen.",
          dlht="Lòt bò dlo a, Velaris ap repoze nan solèy la."),
+    # 5.0 (25 December 2026): the four simple scenes the owner chose among the first drawings of the Quiet Screen (a moonlit lake, the moon in
+    # mist, dusk, a lantern), on one quiet lake (land: which pictures they stand on, embedded once for all four). scene: what the screen
+    # draws for it; glyph: the sign on the place key; bren, brfr, brht: its breathing words (db...: by day, where they differ; None: the
+    # screen's own words for still water)
+    dict(id="moonlake", world="elven", land="lake", scene="moon", glyph="\U0001f319", en="Moonlit lake", fr="Lac au clair de lune", ht="Lak anba lalin",
+         len="A full moon stands over the quiet lake.", lfr="Une pleine lune veille sur le lac tranquille.", lht="Yon plenn lin kanpe sou lak trankil la.",
+         dlen="A pale moon lingers over the quiet lake.", dlfr="Une lune pâle s’attarde sur le lac tranquille.", dlht="Yon lalin pal rete sou lak trankil la.",
+         bren="Breathe in as its light grows, and out as it dims.", brfr="Inspirez quand sa lumière grandit, expirez quand elle pâlit.",
+         brht="Rale souf ou lè limyè li ap grandi, epi lage l lè l ap bese.", dbr=False),
+    dict(id="mistlake", world="elven", land="lake", scene="mist", glyph="\U0001f32b\ufe0f", en="Moon in mist", fr="Lune dans la brume", ht="Lalin nan bwouya",
+         len="Mist drifts over the hills and across the moon.", lfr="La brume glisse sur les collines et devant la lune.", lht="Bwouya ap glise sou mòn yo epi devan lalin nan.",
+         dlen="The morning mist drifts over the hills.", dlfr="La brume du matin glisse sur les collines.", dlht="Bwouya maten an ap glise sou mòn yo.",
+         bren="Breathe in as the light grows, and out as it softens.", brfr="Inspirez quand la lumière grandit, expirez quand elle s’adoucit.",
+         brht="Rale souf ou lè limyè a ap grandi, epi lage l lè l ap vin pi dou.", dbr=False),
+    dict(id="dusklake", world="elven", land="lake", scene="dusk", glyph="\U0001f305", en="Dusk", fr="Crépuscule", ht="Labrin",
+         len="The light has set behind the hills.", lfr="La lumière s’est couchée derrière les collines.", lht="Limyè a kouche dèyè mòn yo.",
+         bren="Breathe in as its glow rises, and out as it fades.", brfr="Inspirez quand sa lueur monte, expirez quand elle s’efface.",
+         brht="Rale souf ou lè limyè li ap monte, epi lage l lè l ap disparèt."),
+    dict(id="lanternlake", world="elven", land="lake", scene="lantern", glyph="\U0001f3ee", en="Lantern", fr="Lanterne", ht="Lantèn",
+         len="A paper lantern floats near you on the still lake.", lfr="Une lanterne de papier flotte près de vous sur le lac immobile.",
+         lht="Yon lantèn an papye ap flote toupre w sou lak trankil la.",
+         bren="Breathe in as it grows, and out as it shrinks.", brfr="Inspirez quand elle grandit, expirez quand elle rapetisse.",
+         brht="Rale souf ou lè l ap vin pi gwo, epi lage l lè l ap vin pi piti."),
 ]
 IDS = [p["id"] for p in PLACES]
 DEFAULT = dict(carpe="alexandria", forge="babylon", phaistos="minoan", ingenium="city", clavis="city")
@@ -107,11 +132,14 @@ _LAST_HT = dict(carpe="Jounen an ap tann ou.", forge="Dife a kouvri anba sann, e
                 phaistos="Rete otan ou vle.", ingenium="Rete otan ou vle.", clavis="Rete otan ou vle.")
 # the place key and its list
 _KEY = dict(en=dict(place="The city on the far shore", places="Choose the city on the far shore",
-                    imagined="Each city is an imagined view, not an exact likeness."),
+                    imagined="Each city is an imagined view, not an exact likeness.", scenes="Quiet scenes",
+                    placeS="The quiet scene", placesS="Choose a city or a quiet scene"),
             fr=dict(place="La cité sur l’autre rive", places="Choisir la cité sur l’autre rive",
-                    imagined="Chaque cité est une vue imaginée, non une reproduction exacte."),
+                    imagined="Chaque cité est une vue imaginée, non une reproduction exacte.", scenes="Scènes calmes",
+                    placeS="La scène calme", placesS="Choisir une cité ou une scène calme"),
             ht=dict(place="Vil ki lòt bò dlo a", places="Chwazi vil ki lòt bò dlo a",
-                    imagined="Chak vil se yon vizyon nou imajine, li pa yon kopi egzak."))
+                    imagined="Chak vil se yon vizyon nou imajine, li pa yon kopi egzak.", scenes="Sèn kalm",
+                    placeS="Sèn kalm lan", placesS="Chwazi yon vil oswa yon sèn kalm"))
 # 4.0: the corner key and its panel (the view, its light, the sky and the screen), in every app
 _CTL = dict(
     en=dict(ctl="The view and its light", whole="Back to the whole view", explore="Explore", close="Close",
@@ -306,10 +334,17 @@ _OWN = dict(en=dict(name="Quiet screen", big="Nothing needs doing right now.", b
 
 
 def screen_words(app):
-    """every word the screen says, in English, French and Haitian Creole, for an app that speaks with Ingenium's words"""
+    """every word the screen says, in the eight languages (8.90; until then in English, French and Haitian Creole), for an app that
+    speaks with Ingenium's words. A word one of them lacks stops the build: it would be read in English there"""
     out = words(app)
     for lang in ("en", "fr", "ht"):
         out[lang].update(_OWN[lang])
+    for lang, w in _WM.words(app).items():
+        out[lang] = w
+    for lang, w in out.items():
+        lost = [k for k in out["en"] if not str(w.get(k) or "").strip()]
+        if lost:
+            raise SystemExit("places: the Quiet Screen's words in %s lack %s" % (lang, ", ".join(lost)))
     return out
 
 def land(pre):
@@ -331,22 +366,31 @@ def land(pre):
     if os.path.exists(pre + "_sway.png"):
         # Quiet Screen 4.4: how much each point bends in the wind (grey, half size), for the trees that move
         out.update(sway=data("_sway.png", "image/png"))
+    if "cuts" in meta:
+        # the land's filmed waterfalls, and the land with its water at one moment (blender/land_falls.py set)
+        for (k, f, kind) in (("cut", "_falls.webp", "image/webp"), ("still", "_still.jpg", "image/jpeg"), ("dstill", "_day_still.jpg", "image/jpeg")):
+            if os.path.exists(pre + f):
+                out[k] = data(f, kind)
     return out
 
 
 def ready(land_dir):
     """the cities whose four night pictures and measures are in land_dir (Ingenium 8.35: a city still being rendered waits)"""
-    return [p for p in PLACES if all(os.path.exists(os.path.join(land_dir, p["id"] + s)) for s in ("_land.jpg", "_lights.jpg", "_mask.png", "_glow.jpg", ".json"))]
+    return [p for p in PLACES if all(os.path.exists(os.path.join(land_dir, p.get("land", p["id"]) + s)) for s in ("_land.jpg", "_lights.jpg", "_mask.png", "_glow.jpg", ".json"))]
 
 
 def blocks(prefix, land_dir):
     """every ready city's pictures as blocks of the page, one a city (read only when it is chosen)"""
-    out = []
+    out, done = [], set()
     for p in ready(land_dir):
-        js = json.dumps(land(os.path.join(land_dir, p["id"])), separators=(",", ":"))
+        pid = p.get("land", p["id"])                 # (5.0: the four simple scenes stand on one lake, carried once)
+        if pid in done:
+            continue
+        done.add(pid)
+        js = json.dumps(land(os.path.join(land_dir, pid)), separators=(",", ":"))
         if "</" in js:
-            raise SystemExit("places: the block of %s would close itself" % p["id"])
-        out.append('<script type="application/json" id="%s-place-%s">%s</script>' % (prefix, p["id"], js))
+            raise SystemExit("places: the block of %s would close itself" % pid)
+        out.append('<script type="application/json" id="%s-place-%s">%s</script>' % (prefix, pid, js))
     return "\n".join(out)
 
 
@@ -393,36 +437,55 @@ def visit_blocks(vprefix, visit_dir, pics=None):
 
 def js(prefix, fr_test="fr()", land_dir=None, lang=None, vprefix=None):
     """the wiring's part (ES5): PLACES, the blocks read once each, and places() in the app's language. fr_test: the app's own
-    way of asking whether it is in French; lang (3.3): instead, the app's own way of asking for its language's code ("en", "fr"
-    or "ht"), each city then named and spoken of in that language (in English where a line is missing).
+    way of asking whether it is in French; lang (3.3): instead, the app's own way of asking for its language's code ("en", "fr",
+    "ht" and, since 8.90, "es", "pt", "it", "nl" and "de"), each city then named and spoken of in that language.
     vprefix (4.6): the start of the id of a visit's block (VPREFIX-ID; PREFIX-visit if not given); a place brings its visit only where
     that block is in the page."""
     def row(p):
         v = dict(id=p["id"], world=p["world"], en=p["en"], fr=p["fr"], ht=p.get("ht", p["en"]),
                  len=p["len"], lfr=p["lfr"], lht=p.get("lht", p["len"]),
                  dlen=p.get("dlen", p["len"]), dlfr=p.get("dlfr", p["lfr"]), dlht=p.get("dlht", p.get("lht", p.get("dlen", p["len"]))))
-        return "{" + ",".join("%s:%s" % (k, json.dumps(v[k], ensure_ascii=False)) for k in
-                              ("id", "world", "en", "fr", "ht", "len", "lfr", "lht", "dlen", "dlfr", "dlht")) + "}"
+        ks = ["id", "world", "en", "fr", "ht", "len", "lfr", "lht", "dlen", "dlfr", "dlht"]
+        for c in (_WM.MORE if lang else ()):
+            w = _WM.PLACES[p["id"]][c]
+            v[c], v["l" + c], v["dl" + c] = w[0], w[1], w[-1]
+            ks += [c, "l" + c, "dl" + c]
+        if p.get("scene"):
+            # 5.0: a quiet scene: the land it stands on, what the screen draws for it, its sign and its breathing words
+            v.update(of=p["land"], scene=p["scene"], glyph=p["glyph"], bren=p["bren"], brfr=p["brfr"], brht=p["brht"], dbr=p.get("dbr", True))
+            ks += ["of", "scene", "glyph", "bren", "brfr", "brht", "dbr"]
+            for c in (_WM.MORE if lang else ()):
+                v["br" + c] = _WM.SCENES[p["id"]][c]
+                ks.append("br" + c)
+        return "{" + ",".join("%s:%s" % (k, json.dumps(v[k], ensure_ascii=False)) for k in ks) + "}"
     rows = ",\n    ".join(row(p) for p in (ready(land_dir) if land_dir else PLACES))
     if lang:
-        pick = ("  function places() { var c = String(" + lang + " || 'en'); if (c !== 'fr' && c !== 'ht') c = 'en'; "
+        pick = ("  function places() { var c = String(" + lang + " || 'en'); if (" + json.dumps(["en", "fr", "ht"] + list(_WM.MORE)) + ".indexOf(c) < 0) c = 'en'; "
                 "return PLACES.map(function (p) { return { id: p.id, world: p.world, name: p[c] || p.en, "
-                "line: p['l' + c] || p.len, dayLine: p['dl' + c] || p.dlen, land: function () { return placeLand(p.id); }, "
+                "line: p['l' + c] || p.len, dayLine: p['dl' + c] || p.dlen, land: function () { return placeLand(p.of || p.id); }, "
+                "scene: p.scene, glyph: p.glyph, breathe: p['br' + c] || p.bren, dayBreathe: p.dbr === false ? '' : null, "
                 "visit: placeVisit(p.id, c) }; }); }\n")
     else:
         pick = ("  function places() { var f = " + fr_test + "; return PLACES.map(function (p) { return { id: p.id, world: p.world, name: f ? p.fr : p.en, "
-                "line: f ? p.lfr : p.len, dayLine: f ? p.dlfr : p.dlen, land: function () { return placeLand(p.id); }, "
+                "line: f ? p.lfr : p.len, dayLine: f ? p.dlfr : p.dlen, land: function () { return placeLand(p.of || p.id); }, "
+                "scene: p.scene, glyph: p.glyph, breathe: f ? p.brfr : p.bren, dayBreathe: p.dbr === false ? '' : null, "
                 "visit: placeVisit(p.id, f ? 'fr' : 'en') }; }); }\n")
     return ("  /* the cities for the far shore (Quiet Screen 3.1; by day in the sun, 3.2; in Haitian Creole too, 3.3), each read from its own block\n"
             "     only when it is chosen */\n"
             "  var PLACES = [\n    " + rows + "];\n"
-            "  var PLACE_LANDS = {};\n"
+            "  var PLACE_LANDS = {}, PLACE_WAIT = {};\n"
             "  function placeLand(id) { if (!PLACE_LANDS.hasOwnProperty(id)) { PLACE_LANDS[id] = null; try { var n = document.getElementById('" + prefix +
-            "-place-' + id); if (n) PLACE_LANDS[id] = JSON.parse(n.textContent); } catch (e) { PLACE_LANDS[id] = null; } } return PLACE_LANDS[id]; }\n"
-            + visit_js(vprefix or (prefix + "-visit")) + pick)
+            "-place-' + id); "
+            # 5.0: a land kept beside the page (Phaistos keeps its largest so: carried.py) is fetched the first time it is wanted, by the
+            # page's own ingFill, which checks it; the screen is told when it is in (the event qsc-land) and reads it again
+            "if (n && n.getAttribute('data-defer') && !(n.textContent || '').replace(/\\s+/g, '') && typeof window.ingFill === 'function') { "
+            "delete PLACE_LANDS[id]; if (!PLACE_WAIT[id]) { PLACE_WAIT[id] = 1; window.ingFill(n.id).then(function () { delete PLACE_LANDS[id]; "
+            "try { window.dispatchEvent(new CustomEvent('qsc-land', { detail: id })); } catch (e) {} }, function () { PLACE_LANDS[id] = null; }); } return null; } "
+            "if (n) PLACE_LANDS[id] = JSON.parse(n.textContent); } catch (e) { PLACE_LANDS[id] = null; } } return PLACE_LANDS[id]; }\n"
+            + visit_js(vprefix or (prefix + "-visit"), bool(lang)) + pick)
 
 
-def visit_js(vprefix):
+def visit_js(vprefix, more=False):
     """4.6: the visits' words, and each visit's pictures read from its block (a block the page carries beside it is fetched
     first, by the page's own ingFill, which checks it) only when the visit is opened"""
     words = {}
@@ -430,6 +493,11 @@ def visit_js(vprefix):
         words[pid] = dict(w=v["w"], h=v["h"])
         for lang in ("en", "fr", "ht"):
             words[pid][lang] = v[lang]
+        for lang in (_WM.MORE if more else ()):
+            w = _WM.VISITS[pid][lang]
+            if len(w["paras"]) != len(v["en"]["paras"]) or len(w["note"]) != len(v["en"]["note"]) or set(w) != set(v["en"]):
+                raise SystemExit("places: the card of %s in %s does not say what it says in English" % (pid, lang))
+            words[pid][lang] = w
     return ("  /* 4.6: the places that can be visited, and their pictures, read from their own block only when the visit is opened */\n"
             "  var VISITS = " + json.dumps(words, ensure_ascii=False, separators=(",", ":")) + ";\n"
             "  var VISIT_PICS = {};\n"

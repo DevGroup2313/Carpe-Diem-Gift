@@ -1,0 +1,57 @@
+/* Carpe Diem's side bar folds away, as the Forge's does (the owner's list: the foldable side bar in Carpe Diem). A small key stands beside
+   the bar's head; one press puts the bar away and gives its place to the page, another brings it back. The key's shape, colours and
+   shadows are those measured on the Forge's own key, by Day, by Night and in Folio. Only where the bar stands at the side: with
+   Navigation: Top, and in a window 980 pixels wide or less, where the bar lies down, there is no key and nothing changes. */
+html body #cd-navfold{ display:none !important; }   /* the app dresses every arrow key (data-cd-caret) with a display of its own */
+@media screen and (min-width:981px){
+  html body.nav-side #cd-navfold{
+    display:flex !important; align-items:center; justify-content:center; box-sizing:border-box;
+    position:fixed; z-index:41; left:calc(172px + var(--cdf-in, 0px)); top:94px; width:26px; height:21px; margin:0; padding:0 0 2px;
+    font:700 15px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;
+    color:#17577a; background:#f7f8fa; border:1px solid rgba(23,87,122,.26); border-radius:6px; cursor:pointer;
+    box-shadow:inset 0 -1px 0 rgba(10,30,46,.14), 0 1.5px 0 rgba(10,30,46,.28), 0 3px 4px rgba(10,30,46,.16);
+    transition:transform .1s cubic-bezier(.34,1.35,.64,1), box-shadow .12s ease, left .22s ease;
+    -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none;
+  }
+  html body.nav-side #cd-navfold::after{ content:""; position:absolute; inset:-11px -9px; }   /* a finger's room round a small key */
+  html body.nav-side #cd-navfold:hover{ transform:translateY(-1.5px); box-shadow:inset 0 -1px 0 rgba(10,30,46,.14), 0 2.5px 0 rgba(10,30,46,.28), 0 5px 7px rgba(10,30,46,.18); }
+  html body.nav-side #cd-navfold:active{ transform:translateY(1px); box-shadow:inset 0 2px 5px rgba(10,30,46,.24), 0 1px 1px rgba(10,30,46,.25); }
+  html body.nav-side #cd-navfold:focus-visible{ outline:2px solid var(--accent,#1b6b93); outline-offset:3px; }
+
+  html body.nav-side.mode-folio #cd-navfold{ background:#fcfbf8; border-color:rgba(150,128,88,.26); box-shadow:inset 0 -1px 0 rgba(120,96,60,.12), 0 1px 0 rgba(110,90,60,.22), 0 2px 4px rgba(60,48,30,.10); }
+  html body.nav-side.mode-folio #cd-navfold:hover{ box-shadow:inset 0 -1px 0 rgba(120,96,60,.12), 0 2.5px 0 rgba(110,90,60,.24), 0 5px 7px rgba(60,48,30,.14); }
+
+  html.cd-dark body.nav-side #cd-navfold, html body.nav-side[data-theme="night"] #cd-navfold{
+    color:#7fc4e8; background:#151a20; border-color:rgba(255,255,255,.12);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.06), inset 0 -1px 0 rgba(0,0,0,.45), 0 1.5px 0 rgba(0,0,0,.75), 0 3px 4px rgba(0,0,0,.5);
+  }
+  html.cd-dark body.nav-side #cd-navfold:hover, html body.nav-side[data-theme="night"] #cd-navfold:hover{
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08), inset 0 -1px 0 rgba(0,0,0,.45), 0 2.5px 0 rgba(0,0,0,.75), 0 5px 8px rgba(0,0,0,.55); }
+  html.cd-dark body.nav-side #cd-navfold:active, html body.nav-side[data-theme="night"] #cd-navfold:active{ box-shadow:inset 0 2px 5px rgba(0,0,0,.6), 0 1px 1px rgba(0,0,0,.5); }
+  html.cd-dark body.nav-side.mode-folio #cd-navfold, html body.nav-side.mode-folio[data-theme="night"] #cd-navfold{ color:#7fc4e8; background:#2e281e; border-color:rgba(227,205,160,.4); }
+
+  /* Display, Depth: Flat takes the relief off this key too */
+  html body.nav-side[data-cd-lift-off] #cd-navfold, html body.nav-side[data-cd-lift-off] #cd-navfold:hover, html body.nav-side[data-cd-lift-off] #cd-navfold:active{ box-shadow:none !important; transform:none !important; }
+
+  /* folded: the bar is put away and the page takes its place, in the middle of the window */
+  html body.nav-side[data-rail="folded"] .nav-bar{ display:none !important; }
+  html body.nav-side[data-rail="folded"] #cd-navfold{ left:calc(20px + var(--cdf-in, 0px)); }
+  html body.nav-side[data-rail="folded"] .app{ max-width:1240px; margin-left:max(64px, calc((100% - 1240px) / 2)); }
+
+  /* a room in a window of its own has no bar, and no key */
+  html body.nav-side.cd-in-window #cd-navfold, html body.nav-side[class*="-window"] #cd-navfold{ display:none !important; }
+
+  html body.nav-side[data-rail="open"][data-railmove] .nav-bar{ animation:cd-railin .2s ease both; }
+  @keyframes cd-railin{ from{ opacity:0; transform:translateX(-8px); } to{ opacity:1; transform:none; } }
+  html body.nav-side[data-motion="minimal"] #cd-navfold, html body.nav-side[data-cd-anim-off] #cd-navfold{ transition:none; }
+  html body.nav-side[data-motion="minimal"][data-railmove] .nav-bar{ animation:none; }
+}
+/* 1114's fit, past 1440 pixels: with the bar put away the page may come to 100 pixels from each edge of the window (200 with the bar) */
+@media screen and (min-width:1441px){
+  html body.nav-side[data-rail="folded"]{ --cdf-page:min(1400px, calc(100vw - 200px)); }
+  html body.nav-side[data-rail="folded"] .app{ max-width:none; margin-left:var(--cdf-side); margin-right:var(--cdf-side); }
+}
+@media (prefers-reduced-motion:reduce){
+  html body.nav-side #cd-navfold{ transition:none; }
+  html body.nav-side[data-railmove] .nav-bar{ animation:none !important; }
+}
