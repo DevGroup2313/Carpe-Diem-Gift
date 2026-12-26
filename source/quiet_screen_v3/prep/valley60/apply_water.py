@@ -88,6 +88,12 @@ rep('  /* a picture made small for the scene\'s own drawing', '''  /* a land's w
 rep('''        w:LD.img.sway?texImg(g,LD.img.sway,false):null};''', '''        w:LD.img.pat?texWater(g,LD.meta,LD.img,dayOn()):null,f:LD.img.pat?texImg(g,LD.img.pat,false):null};''')
 rep('"uFc","uFd","uFe","uFf","uSw"', '"uFc","uFd","uFe","uFf","uWa","uWb","uWc","uWd","uSw"')
 
+# the lamps' own flicker: it was each point's own, a grain that shimmered on every broad lit wall, and grew finer the longer the page stood open; now
+# it is smooth, a building's width across, and steady (its two beats fit the clock's ten minutes, so that it never jumps)
+rep('"  float n=texture2D(tN,t*uLs.xy/300.0).b,m=texture2D(tN,t*uLs.xy/211.0+0.37).r,T=uF.y;",',
+    '"  float n=texture2D(tN,t*uLs.xy/1100.0).g,m=texture2D(tN,t*uLs.xy/770.0+0.37).g,T=uF.y;",')
+rep('"  float fl=1.0+0.07*sin(T*(2.1+1.8*n)+n*61.0)+0.05*sin(T*(5.3+2.9*m)+m*47.0);",', '"  float fl=1.0+0.07*sin(T*2.900737+n*19.0)+0.05*sin(T*6.702064+m*23.0);",')
+
 # ---------- the frames ----------
 rep('    var FA=fallsOf(M),dt=Math.min(0.25,Math.max(0,(t-o.at)/1000));', '    var FA=fallsOf(M),WT=LD.img.pat&&o.T.w?M.water:null,dt=Math.min(0.25,Math.max(0,(t-o.at)/1000));')
 rep('var fm=o.T.f?FILM.m:null;', '''var fm=o.T.f&&!WT?FILM.m:null;
