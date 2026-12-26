@@ -55,11 +55,15 @@ def polar(X, Y):
 def piece(T, R, tab, wob, seed):
     """how far inland of a piece of land's water's edge a point is (metres; below 0: in the lake), and its height there"""
     w = wob * (nz.fbm(T * 0.55 + seed, T * 0.0 + 3.1, 5) - 0.5) * 2.0
+    # past the bearings of its table there is only the lake (the last row, taken on, drew a bar of ground right across the water)
+    out = np.maximum(tab[0, 0] - T, T - tab[-1, 0])
     if tab.shape[1] == 4:
         n, f, h = (np.interp(T, tab[:, 0], tab[:, k]) for k in (1, 2, 3))
-        return np.minimum(R - n - w, f + w - R), h
-    n, h = np.interp(T, tab[:, 0], tab[:, 1]), np.interp(T, tab[:, 0], tab[:, 2])
-    return R - n - w, h
+        s = np.minimum(R - n - w, f + w - R)
+    else:
+        n, h = np.interp(T, tab[:, 0], tab[:, 1]), np.interp(T, tab[:, 0], tab[:, 2])
+        s = R - n - w
+    return np.where(out > 0.0, -99.0, s), h
 
 
 def land_h(X, Y):
@@ -143,6 +147,19 @@ fan('near', np.linspace(-W0, W0, 1500), np.concatenate([np.arange(112.0, 420.0, 
 fan('hills', np.linspace(-W0, W0, 1300), np.concatenate([np.arange(1006.6, 3000.0, 8.0), np.geomspace(3008.0, 4700.0, 110)]), M_HILL)
 L.polar_terrain('ranges', 0, 0, 0, 0, 0, 0, lambda X, Y: range_h(X, Y) - np.hypot(X, Y) ** 2 / (2 * 6371000.0), M_RANGE, ths=np.linspace(-W0, W0, 1700),
                 rs=np.geomspace(4300.0, 17000.0, 420))
+
+
+def water():
+    """the lake's own surface, as a cut: what lies under it (the bed, the feet of the rocks and the reeds) is left out of the picture, and the
+    screen's living water shows there. Without it the bed stood dry and pale along every bank"""
+    m = L.new_mat('water')
+    N = L.Nodes(m)
+    N.link(N.n('ShaderNodeHoldout').outputs[0], N.out.inputs['Surface'])
+    q = 26000.0
+    L.mesh_object('water', np.array([(-q, -q, -0.02), (q, -q, -0.02), (q, q, -0.02), (-q, q, -0.02)]), np.array([(0, 1, 2, 3)]), m)
+
+
+water()
 
 
 def ISLE_h(X, Y):

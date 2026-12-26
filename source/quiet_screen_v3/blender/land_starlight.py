@@ -4,6 +4,7 @@ The owner's words (21 December 2026): "I want you to use these pictures as inspi
 (land_velaris.py) was, in the owner's words, "a lot of purple hues and lights over a very basic city". From the pictures only qualities are
 taken: a river between steep terraces of tall houses with gold windows, stone bridges one behind the other, falls, one great snowy peak over
 blue hills, a deep blue night. The shapes are this scene's own; no picture and no model is copied.
+The great peak itself is not in this scene: land_peak.py renders it alone, with its own light, and land_over.py lays it behind the town.
 
 What stands here, from the eye outward: the lake; quays on both sides of a river's mouth, with arcades, lamps, trees and boats; a stone bridge
 of three arches; terraces of town houses up both sides, each house its own; a palace of spires on its crag to the right, a domed house for
@@ -210,84 +211,6 @@ def far_h(X, Y):
     return h
 
 
-# the snowy peak: the ground of a real massif, measured (get_heights.py: U.S. Geological Survey, public domain), seen from an unusual side, mirrored
-# and scaled, so that it is no known place but has a real mountain's ridges, faces and gullies
-class Horn:
-    def __init__(self, side=62.0, mirrored=True, k=0.50, up=1.0, az=1.0, dist=4100.0, el=8.2):
-        """side: from which side it is seen; k: metres here to a metre there; up: how much steeper; az, dist, el: where its summit stands"""
-        self.BRG, self.UP, self.hand = math.radians(side), up, 1.0 if mirrored else -1.0
-        q = np.load(os.path.join(LR.ASSETS, 'dem', 'horn.npz'))
-        a, self.m = q['h'].astype(np.float32), float(q['m'])
-        cx, cy, R = int(q['cx']), int(q['cy']), int(700.0 / self.m)
-        j, i = np.unravel_index(a[cy - R:cy + R, cx - R:cx + R].argmax(), (2 * R, 2 * R))
-        self.cy, self.cx = cy - R + j, cx - R + i
-        self.top = float(a[self.cy, self.cx])
-        self.a, self.k = a, k
-        self.hollow = gaussian_filter(a, 5.0) - a              # (positive in the gullies)
-        self.x, self.y = dist * math.sin(math.radians(az)), dist * math.cos(math.radians(az))
-        self.z = L.CAM_H + dist * math.tan(math.radians(el))
-
-    def read(self, a, X, Y):
-        dx, dy = (X - self.x) / self.k, (Y - self.y) / self.k
-        fx, fy = -math.sin(self.BRG), -math.cos(self.BRG)
-        rx, ry = -fy * self.hand, fx * self.hand               # (mirrored: its right hand is our left)
-        ex, ey = dx * rx + dy * fx, dx * ry + dy * fy
-        return map_coordinates(a, [self.cy - ey / self.m, self.cx + ex / self.m], order=1, mode='nearest')
-
-    def lay(self, x0, x1, y0, y1, step, seed):
-        """on a net over the side the eye sees (metres from the summit): ribs and gullies that follow the fall of the ground, in three widths, and
-        ledges that follow its height; from these how the steep faces stand out and in, and how readily snow lies there"""
-        X, Y = np.meshgrid(self.x + np.arange(x0, x1 + step, step), self.y + np.arange(y0, y1 + step, step))
-        h = self.read(self.a, X, Y)
-        z = gaussian_filter(h, 6.0 * self.k / step) * self.k * self.UP
-        gy, gx = np.gradient(z, step)
-        up = 1.0 / np.sqrt(1.0 + gx * gx + gy * gy)
-        ux, uy = gaussian_filter(gx, 14.0 * self.k / step), gaussian_filter(gy, 14.0 * self.k / step)
-        q = np.hypot(ux, uy) + 1e-6
-        ux, uy = ux / q, uy / q
-        r = np.random.default_rng(seed)
-        out = []
-        for wide, long_ in ((0.75, 12), (2.0, 26), (5.0, 48)):                     # (in cells of the net: half their width, and how far they run each way)
-            hop = max(1.0, long_ / 26.0)
-            w = gaussian_filter(r.standard_normal(X.shape).astype(np.float32), wide)
-            acc, tot = w.copy(), 1.0
-            for hand in (hop, -hop):
-                pi, pj = np.mgrid[0:X.shape[0], 0:X.shape[1]].astype(np.float32)
-                for t in range(int(long_ / hop)):
-                    ii, jj = np.rint(pi).astype(int).clip(0, X.shape[0] - 1), np.rint(pj).astype(int).clip(0, X.shape[1] - 1)
-                    pi, pj = pi + hand * uy[ii, jj], pj + hand * ux[ii, jj]
-                    e = 0.5 + 0.5 * math.cos(math.pi * (t + 1) * hop / (long_ + 1))
-                    acc += e * map_coordinates(w, [pi, pj], order=1, mode='nearest')
-                    tot += e
-            out.append(np.clip((acc - acc.mean()) / acc.std(), -2.4, 2.4))
-        wob = nz.fbm(X / 95.0 + seed, Y / 95.0, 5) - 0.5
-        k = self.k
-        led = [2.6 * (n_.fbm((X + s_ * Y) / (wd * k) + seed, (z + 60.0 * k * wob) / (hg * k), 3) - 0.5) for n_, s_, wd, hg in ((nz2, 1.0, 170.0, 26.0), (nz, -1.0, 90.0, 9.0))]
-        hollow = np.clip(self.read(self.hollow, X, Y) / 26.0, -0.8, 1.2)
-        steep = 1.0 - S(0.62, 0.92, up)
-        relief = steep * k * (1.1 * out[0] + 3.4 * out[1] + 8.0 * out[2] * (0.6 + wob) + 9.0 * led[0] + 3.0 * led[1])
-        lie = up + (0.30 + 0.70 * steep) * (-0.045 * out[0] - 0.080 * out[1] - 0.075 * out[2]) + steep * (0.20 * led[0] + 0.16 * led[1]) + 0.12 * hollow + 0.14 * wob + 0.05 * S(self.top - 1700.0, self.top - 300.0, h)
-        lie -= 1.2 * (1.0 - S(self.top - 1900.0, self.top - 1250.0, h + 420.0 * wob))
-        self.net = dict(x=self.x + x0, y=self.y + y0, step=step, lie=lie.astype(np.float32), relief=relief.astype(np.float32))
-        return self
-
-    def at(self, what, X, Y):
-        N = self.net
-        return map_coordinates(N[what], [(Y - N['y']) / N['step'], (X - N['x']) / N['step']], order=1, mode='nearest')
-
-    def height(self, X, Y):
-        h = self.read(self.a, X, Y)
-        low = S(self.top - 1900.0, self.top - 900.0, h) * S(0.0, 60.0, self.top - h)
-        return self.z - (self.top - h) * self.k * self.UP + self.at('relief', X, Y) * low
-
-    def snow(self, X, Y):
-        return self.at('lie', X, Y)
-
-
-HORN = Horn().lay(-930.0, 960.0, -960.0, 520.0, 1.3, 5)                                  # the great peak
-RANGE = Horn(170.0, False, 0.85, 1.0, 2.0, 8200.0, 7.35).lay(-3400.0, 3100.0, -1900.0, 1500.0, 3.6, 6)      # its range, twice as far, paler, running off to the left
-
-
 say('the land laid out')
 sc = L.reset()
 cam = L.setup_camera(sc)
@@ -298,7 +221,6 @@ M_LAND = LR.ground('slopes', (0.13, 0.115, 0.080), soil=('forest_ground_04',), r
                    grass_share=0.75, slope=(0.55, 0.80), rock_scale=9.0, macro=0.30, relief=(5.0, 0.5), rock_var=(30.0, 0.30, 0.45))
 M_HILL = LR.ground('hills', (0.050, 0.064, 0.034), soil=('forest_ground_04',), rock=('rock_face',), rock_col=(0.20, 0.19, 0.18), grass=('aerial_grass_rock',), grass_col=(0.045, 0.070, 0.030),
                    grass_share=0.8, slope=(0.45, 0.70), rock_scale=16.0, macro=0.30, relief=(12.0, 0.6))
-M_PEAK = C.peak_mat(snow='snow', rock_=((0.058, 0.061, 0.070), (0.190, 0.188, 0.192)))
 
 # ---------------------------------------------------------------------------------------------------------------------
 # lamps, and the hands that build
@@ -571,10 +493,6 @@ hth = np.linspace(-math.radians(50.0), math.radians(50.0), 900)
 L.polar_terrain('hills', 0, 0, 0, 0, 0, 0, lambda X, Y: np.where((np.abs(X) < 342.0) & (Y < 636.0), -30.0, np.where(np.hypot(X, Y) < 1010.0, land_h(np.clip(X, -429, 429), np.clip(Y, 41, 1500)), 0.0)) - 0.4, M_HILL,
                 ths=hth, rs=np.linspace(500.0, 1010.0, 170))
 L.polar_terrain('ridges', 0, 0, 0, 0, 0, 0, far_h, M_HILL, ths=hth, rs=np.concatenate([np.linspace(985.0, 1700.0, 200), np.linspace(1706.0, 3300.0, 200)]))
-L.polar_terrain('peaks', 0, 0, 0, 0, 0, 0, lambda X, Y: HORN.height(X, Y) - np.hypot(X, Y) ** 2 / (2 * 6371000.0) - 420.0 * S(3760.0, 3150.0, np.hypot(X, Y)), M_PEAK, attrs=dict(snow=HORN.snow),
-                ths=np.linspace(-math.radians(12.5), math.radians(13.0), 1500), rs=np.concatenate([np.linspace(3150.0, 4330.0, 900), np.linspace(4336.0, 4700.0, 60)]))
-L.polar_terrain('range', 0, 0, 0, 0, 0, 0, lambda X, Y: RANGE.height(X, Y) - np.hypot(X, Y) ** 2 / (2 * 6371000.0) - 700.0 * S(7300.0, 6300.0, np.hypot(X, Y)), M_PEAK, attrs=dict(snow=RANGE.snow),
-                ths=np.linspace(-math.radians(24.0), math.radians(24.0), 1100), rs=np.concatenate([np.linspace(6300.0, 8600.0, 360), np.linspace(8608.0, 10400.0, 120)]))
 say('the land')
 
 # ---------- the rocks ----------
@@ -758,7 +676,7 @@ BANKS = (
 
 def save_water():
     """what land_water.py needs of the scene (net: where the lamps' light is measured, in steps of 4 m)"""
-    SP.save(OUT, LA.items, BANKS, DAY, bed=LAKE, net=(150, 112, 28, -300.0, 200.0, -4.0, 4.0), near=dict(r=430.0), thin=0.45)
+    SP.save(OUT, LA.items, BANKS, DAY, bed=LAKE, net=(150, 112, 28, -300.0, 200.0, -4.0, 4.0), near=dict(r=430.0), thin=0.45, brim=1)
 
 
 def veils(x, y, z, h, wide=0.30):

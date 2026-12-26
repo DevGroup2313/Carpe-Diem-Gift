@@ -1206,13 +1206,17 @@ def render_all(sc, out, moon_light, world_bg, world_strength, lamps, spp=None):
     c.transparent_max_bounces = CLEAR
     c.sample_clamp_indirect = 4.0
     vl = sc.view_layers[0]
+    keep = [q for q in os.environ.get('LAND_KEEP', '').split(',') if q and os.path.exists(os.path.join(out, q + '.exr'))]      # passes already rendered that stay as they are
+    if keep:
+        print('  kept:', ', '.join(keep), flush=True)
+    render = lambda q, n, clean: None if q in keep else L.render_to(sc, os.path.join(out, q + '.exr'), n, clean)
     # 1: the moon and the sky alone
     L.set_switches(0.0, 0.0)
     set_spill(False)
     lamps.set(False)
     moon_light.energy = moon_light['on']
     world_bg.inputs['Strength'].default_value = world_strength
-    L.render_to(sc, os.path.join(out, 'moon.exr'), spp['moon'], True)
+    render('moon', spp['moon'], True)
     mb = c.max_bounces
     town = bool(lamps.items) or bool(SPILL)              # (a land without a lamp or a window has nothing to show in the next two)
     if town:
@@ -1221,13 +1225,13 @@ def render_all(sc, out, moon_light, world_bg, world_strength, lamps, spp=None):
         world_bg.inputs['Strength'].default_value = 0.0
         lamps.set(True)
         set_spill(True)
-        L.render_to(sc, os.path.join(out, 'glow.exr'), spp['glow'], True)
+        render('glow', spp['glow'], True)
         # 3: the lamps and the lit openings themselves, as the eye sees them
         lamps.set(False)
         set_spill(False)
         L.set_switches(1.0, 1.0)
         c.max_bounces = 0
-        L.render_to(sc, os.path.join(out, 'emit.exr'), spp['emit'], False)
+        render('emit', spp['emit'], False)
         c.max_bounces = mb
     # 4: how far
     L.set_switches(0.0, 0.0)

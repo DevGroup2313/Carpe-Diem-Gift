@@ -15,6 +15,8 @@ python land_export.py OUT_DIR/channels.npz DEST_PREFIX [az=40] [el_top=14] [km=0
                           near the water (each: azimuth, elevation, brightness, colour) and how it was made; and the
                           waterfalls, where the render wrote falls.json beside its channels (the elven valley)
 
+png=1: the land and the lights are also written without loss (.png), for land_falls.py to lay real waterfalls into.
+
 draft=1: a half-size render may be exported too (for a quick look in the Quiet Screen; never for the apps).
 
 day=1: the same city rendered by day (land_real, LAND_DAY=1): writes only DEST_PREFIX_day_land.jpg (the land in the
@@ -97,6 +99,8 @@ if DAY:
     out = np.where(w[..., None] > 0.002, out, 0.0)
     quality = int(opts.get('q', 90))
     Image.fromarray(to8(out)).save(dest + '_day_land.jpg', quality=quality, optimize=True, subsampling=0)
+    if opts.get('png', '0') not in ('', '0'):
+        Image.fromarray(to8(out)).save(dest + '_day_land.png')
     P_land[sl] = out
     dj = os.path.join(here, 'day.json')
     sun = json.load(open(dj)) if os.path.exists(dj) else {}
@@ -117,6 +121,10 @@ if DAY:
     sys.exit(0)
 Image.fromarray(to8(P_land[sl])).save(dest + '_land.jpg', quality=quality, optimize=True, subsampling=0)
 Image.fromarray(to8(P_lights[sl] * (A[sl][..., None] > 0.004))).save(dest + '_lights.jpg', quality=quality, optimize=True, subsampling=0)
+if opts.get('png', '0') not in ('', '0'):
+    # (for land_falls.py: the same two pictures without loss)
+    Image.fromarray(to8(P_land[sl])).save(dest + '_land.png')
+    Image.fromarray(to8(P_lights[sl] * (A[sl][..., None] > 0.004))).save(dest + '_lights.png')
 W_ = d['W'] if 'W' in d else np.zeros(A.shape, np.float32)
 mask = np.stack([to8(A[sl]), to8(f[sl]), to8(W_[sl])], -1)
 Image.fromarray(mask).save(dest + '_mask.png', optimize=True)

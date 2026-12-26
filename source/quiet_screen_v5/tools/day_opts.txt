@@ -1,0 +1,1 @@
+sat=1.22 km=1.95 clarity=0.24 far=0.82 moon=0.80,0.83,0.95 haze_km=16 foot=0.62,4.4,9.5

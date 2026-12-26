@@ -1232,6 +1232,23 @@ for (x, y, z, h_t) in HUNG:
         lamp(x + d_ * (ux * math.cos(a_) - uy * math.sin(a_)), y + d_ * (uy * math.cos(a_) + ux * math.sin(a_)), z + h_t * tr.uniform(0.30, 0.70), 'tree', tr.choice((E.GOLD, E.CANDLE, E.CANDLE, E.HONEY)))
         k_l += 1
 print('  lanterns in the trees', k_l, flush=True)
+# 26 December 2026 (the owner's words: "The waterfalls are all still weirdly placed and also look really fake."): the falls are real filmed water
+# now, laid into the finished picture (land_falls.py). Where the two at the sides come down, between the cliff and the halls, stands a small wood,
+# so that the water goes down behind trees, as it would, and never onto a roof. (bearing, how far, its foot and its top in the view, kind, how
+# slender); its own chances, so that nothing else of the land changes
+WOOD = ((-27.42, 309.5, 5.9, 9.75, 'fir', 0.60), (-27.02, 310.5, 5.9, 10.45, 'fir', 0.56), (-26.60, 310.0, 5.9, 9.95, 'fir', 0.60), (-26.22, 310.8, 5.9, 10.15, 'fir', 0.58),
+        (-25.86, 310.0, 5.9, 9.75, 'fir', 0.60), (-25.48, 311.5, 5.9, 10.30, 'fir', 0.58), (-25.08, 312.5, 5.9, 10.95, 'fir', 0.56), (-24.66, 312.0, 5.9, 10.25, 'fir', 0.60),
+        (-24.34, 313.0, 5.9, 10.60, 'fir', 0.58),
+        (27.34, 309.0, 4.7, 8.55, 'fir', 0.62), (27.66, 306.5, 4.7, 7.10, 'fir', 0.70), (28.98, 306.5, 3.7, 7.55, 'fir', 0.62), (29.46, 307.5, 3.6, 8.45, 'fir', 0.60), (29.90, 306.0, 3.4, 7.20, 'fir', 0.66),
+        (28.42, 305.5, 2.2, 6.30, 'gold', 1.05))
+wr = random.Random(2612)
+for (az, r, foot, top_, kind, sq) in WOOD:
+    x, y = r * math.sin(math.radians(az)), r * math.cos(math.radians(az))
+    z, z1 = (r * math.tan(math.radians(q)) + L.CAM_H for q in (foot, top_))
+    if kind == 'fir':
+        TP.place('fir', x, y, z - 0.4, z1 - z, wr.uniform(0, 6.28), wr.uniform(0.0, 0.03), squash=sq, tint=(wr.uniform(0.47, 0.50), 1.05, wr.uniform(1.5, 2.1)))
+    else:
+        TP.place(wr.choice(('tree1', 'tree2', 'tree3')), x, y, z - 0.3, z1 - z, wr.uniform(0, 6.28), wr.uniform(0.0, 0.05), squash=sq, tint=(wr.uniform(0.36, 0.42), 1.25, 1.5))
 print('  trees', n, 'placed', TP.n, flush=True)
 
 B.obj('halls', MATS)
@@ -1290,5 +1307,17 @@ if MODE == 'look':
     sys.exit(0)
 save_water()
 if MODE == 'measure':
+    sys.exit(0)
+if os.environ.get('LAND_WINDOWS'):
+    # only these windows of the band (name:az0,az1,el0,el1;...), each into a folder of its own: land_clean.py lays them into the finished render
+    for q in os.environ['LAND_WINDOWS'].split(';'):
+        nm, v = q.split(':')
+        a0, a1, e0, e1 = (float(t) for t in v.split(','))
+        px = L.W / 90.0
+        c0, c1, r0, r1 = int((a0 + 45.0) * px), int((a1 + 45.0) * px), int((21.75 - e1) * px), int((21.75 - e0) * px)
+        L.CROP = [c0 / L.W, c1 / L.W, r0 / L.H, r1 / L.H]
+        os.makedirs(os.path.join(OUT, nm), exist_ok=True)
+        LR.render_all(sc, os.path.join(OUT, nm), moon, bg, 0.9, LA, dict(moon=96, glow=192, emit=48, depth=8))
+        json.dump(dict(cols=[c0, c1], rows=[r0, r1]), open(os.path.join(OUT, nm, 'at.json'), 'w'))
     sys.exit(0)
 LR.render_all(sc, OUT, moon, bg, 0.9, LA, SPP)

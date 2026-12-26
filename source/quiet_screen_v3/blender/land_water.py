@@ -275,7 +275,7 @@ def one_render(d_, o):
     KEYS = ('rho', 'age', 'u', 'dist', 'hit')
     s_ = px / 22.75                                                   # how much larger the picture is than the half-size one
     key = hashlib.md5(open(os.path.join(HERE, 'water_sim.c'), 'rb').read() + json.dumps(js['waters']).encode() + full.tobytes() + rel.tobytes()
-                      + repr((n_core, n_fine)).encode()).hexdigest()[:12]
+                      + repr((n_core, n_fine)).encode() + (b'brim' if js.get('brim') else b'')).hexdigest()[:12]
     cache = os.path.join(d_, 'drops_%s' % key)
     os.makedirs(cache, exist_ok=True)
 
@@ -313,6 +313,8 @@ def one_render(d_, o):
                 near = lambda g: 0 <= g < len(c) and np.isfinite(c[g]) and abs(c[g] - r) < 9.0
                 while near(j + 1) and j - j0 < high:
                     j += 1
+                if js.get('brim') and j - j0 >= high and near(j0):
+                    j = j0                                     # (no rim to be found: the rock goes on rising behind it, and it leaves by the edge that was measured)
                 while not near(j) and j0 - j < high:
                     j -= 1
                 rim[:, k] = a_, float(re_[0]) + j * stp_e + 0.5 * stp_e
