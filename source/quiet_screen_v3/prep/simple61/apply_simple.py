@@ -106,9 +106,9 @@ rep('T={l:texImg(g,dayOn()&&LD.img.day?LD.img.day:LD.img.land,false)', 'T={l:tex
 rep('force:true,n:0,dy:dayOn()};', 'force:true,n:0,dy:dayOn(),pk:picK()};')
 rep('if(OV&&OV.dy!==dy)ovDrop();', 'if(OV&&(OV.dy!==dy||OV.pk!==picK()))ovDrop();')
 rep('(TX.lf!==LD||TX.ldy!==dy)', '(TX.lf!==LD||TX.ldy!==picK())')
-rep('small(dy&&LD.img.day?LD.img.day:LD.img.land)', 'small(dy&&dayPic()?dayPic():LD.img.land)')
+rep('small(dy&&LD.img.day?LD.img.dstill||LD.img.day:LD.img.still||LD.img.land)', 'small(dy&&dayPic()?LD.img.dstill||dayPic():LD.img.still||LD.img.land)')
 rep('TX.lf=LD;TX.ldy=dy;}', 'TX.lf=LD;TX.ldy=picK();}')
-rep('var im=dy&&LD.img.day?LD.img.day:LD.img.land,mk=LD.img.mask', 'var im=dy&&dayPic()?dayPic():LD.img.land,mk=LD.img.mask')
+rep('var im=dy&&LD.img.day?LD.img.dstill||LD.img.day:LD.img.still||LD.img.land,mk=LD.img.mask', 'var im=dy&&dayPic()?LD.img.dstill||dayPic():LD.img.still||LD.img.land,mk=LD.img.mask')
 # the uniforms
 rep('"uAu","uAv","uVe","uW","uDy"', '"uAu","uAv","uVe","uSc","uSm","tD","uW","uDy"')
 rep('gl.uniform1i(UM.tC,6);TX.c=null;', 'gl.uniform1i(UM.tC,6);gl.uniform1i(UM.tD,7);TX.c=null;TX.d=null;')

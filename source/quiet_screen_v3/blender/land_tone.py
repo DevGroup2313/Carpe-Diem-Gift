@@ -59,6 +59,12 @@ def parts(d, opts, haze_km, s=None, render_moon=RENDER_MOON):
         M = np.maximum(L + (M - L) * sat, 0.0)
     cover = A > 0.5
     p99 = float(np.percentile(lum(M)[cover], 99.5)) if cover.any() else 1.0
+    if 'p99k' in d:
+        # water and mist were laid over the render (land_water.py): the land keeps the light it had before them
+        p99 /= float(d['p99k'])
+    if 'p99a' in d:
+        # the very measure another picture of the same land was made with
+        p99 = float(d['p99a'])
     M = M / p99 * km
     # the lights, dimmed a little with distance; the air over the land
     att = np.where(A > 0.02, np.exp(-np.minimum(D, 60.0) / 28.0), 1.0)[..., None]

@@ -357,6 +357,12 @@ def land(pre):
     if os.path.exists(pre + "_sway.png"):
         # Quiet Screen 4.4: how much each point bends in the wind (grey, half size), for the trees that move
         out.update(sway=data("_sway.png", "image/png"))
+    if "water" in meta:
+        # the falling water and the mist, set moving by the screen (blender/land_water.py pack)
+        for (k, f, kind) in (("flow", "_flow.webp", "image/webp"), ("path", "_path.webp", "image/webp"), ("air", "_air.webp", "image/webp"), ("wl", "_wl.jpg", "image/jpeg"),
+                             ("dwl", "_day_wl.jpg", "image/jpeg"), ("still", "_still.jpg", "image/jpeg"), ("dstill", "_day_still.jpg", "image/jpeg")):
+            if os.path.exists(pre + f):
+                out[k] = data(f, kind)
     return out
 
 

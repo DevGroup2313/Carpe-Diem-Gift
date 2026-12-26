@@ -18,11 +18,11 @@ ledges, with long veils of water; far off, one snowy peak.
 The rocks are photo scans (Poly Haven, CC0): sea cliffs of grey limestone and a mountainside, set as the gorge's walls. The trees are
 photo scans too (firs, a jacaranda whose leaves are turned to autumn, small island trees). The halls are elven_kit's shapes.
 
-usage: python land_hidden.py OUT_DIR [look|draft|test|final|check|water]      (Blender 5.3 as a Python module: pip install bpy)
+usage: python land_hidden.py OUT_DIR [look|draft|test|final|check|measure]      (Blender 5.3 as a Python module: pip install bpy)
   look: one picture for the eye (OUT_DIR/look_day.png or look_night.png), quickly
-  water: only where the falling water is, put into channels already there
+  measure: only what land_water.py needs of the scene (the rock's relief, the streams, the lamps, where the light reaches)
 LAND_ASSETS: the scans (tools/fetch_assets.sh, and tools/fetch_hidden.py for the ones only this scene uses); LAND_DAY=1: by day
-writes OUT_DIR/channels.npz, falls.json and info.json, for land_export.py
+writes OUT_DIR/channels.npz, water_scene.npz, waters.json and info.json, for land_water.py and land_export.py
 """
 import sys, os, math, random, json
 import numpy as np
@@ -760,97 +760,11 @@ for rd in range(3):
     print('  bare faces', len(spots), 'rocks set', len(new), flush=True)
 print('  rocks', nr_, flush=True)
 
-# ---------- the water that falls ----------
-print('falls', flush=True)
-
-
-def fall_mat():
-    """falling water, as the eye keeps it: white threads, thick and thin, running together and parting, the rock showing between them.
-    'fu': across in metres; 'fv': how far it has fallen in metres; 'fe': 0 in the middle to 1 at its edges; 'fk': its own number"""
-    m = L.new_mat('falls')
-    N = L.Nodes(m)
-    u, v, e, k, d = (LR.attr(N, q) for q in ('fu', 'fv', 'fe', 'fk', 'fd'))
-    ks = N.math('MULTIPLY', k, 17.3)
-
-    def threads(w, l, o, det=3.0):
-        vec = N.n('ShaderNodeCombineXYZ', N.math('DIVIDE', u, w), N.math('DIVIDE', v, l), N.math('ADD', ks, o)).outputs[0]
-        return N.n('ShaderNodeTexNoise', vec, None, 1.0, det, 0.55).outputs['Factor']
-    t1, t2, t3 = threads(0.34, 9.0, 0.0), threads(0.11, 4.0, 5.0), threads(1.3, 16.0, 9.0, 2.0)
-    s = N.math('ADD', N.math('ADD', N.math('MULTIPLY', t1, 0.50), N.math('MULTIPLY', t2, 0.28)), N.math('MULTIPLY', t3, 0.42))
-    thin = N.math('MULTIPLY', N.math('POWER', e, 2.0), 0.30)
-    a = LR.smoothstep(N, N.math('SUBTRACT', s, thin), 0.47, 0.78)
-    a = N.math('MULTIPLY', a, N.math('SUBTRACT', 1.0, N.math('POWER', e, 5.0)))
-    a = N.math('MULTIPLY', a, d)
-    dif = N.n('ShaderNodeBsdfDiffuse')
-    dif.inputs['Color'].default_value = (0.86, 0.90, 0.94, 1.0)
-    tr = N.n('ShaderNodeBsdfTranslucent')
-    tr.inputs['Color'].default_value = (0.86, 0.91, 0.96, 1.0)
-    # threads turned a little each way, so the light catches some and not others
-    bn = N.n('ShaderNodeBump')
-    bn.inputs['Strength'].default_value = 0.8
-    bn.inputs['Distance'].default_value = 0.35
-    N.link(s, bn.inputs['Height'])
-    N.link(bn.outputs['Normal'], dif.inputs['Normal'])
-    w = N.n('ShaderNodeMixShader', 0.45, dif.outputs[0], tr.outputs[0])
-    em = N.n('ShaderNodeEmission')                                       # (only for the pass that marks where the water is)
-    on = N.value(0.0, 'WATER')
-    N.link(on.outputs[0], em.inputs['Strength'])
-    LR.WATER.append(on)
-    try:
-        m.cycles.emission_sampling = 'NONE'
-    except Exception:
-        pass
-    w = N.n('ShaderNodeAddShader', w.outputs[0], em.outputs[0])
-    mx = N.n('ShaderNodeMixShader')
-    N.link(a, mx.inputs[0])
-    N.link(N.n('ShaderNodeBsdfTransparent').outputs[0], mx.inputs[1])
-    N.link(w.outputs[0], mx.inputs[2])
-    N.link(mx.outputs[0], N.out.inputs['Surface'])
-    return m
-
-
-M_FALL = fall_mat()
-FW = dict(v=[], f=[], fu=[], fv=[], fe=[], fk=[], fd=[])
-FALLS = []
-MIST = []
-fr = random.Random(9)
-
-
-def sheet(path, w0, w1, layers=4, dens=1.0):
-    """one drop of a fall along path [(x, y, z), ...], from w0 wide to w1, several sheets one before the other"""
-    P = np.asarray(path, float)
-    n = len(P)
-    seg = np.concatenate([[0.0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))])
-    r = np.hypot(P[:, 0], P[:, 1])
-    ax = np.stack([P[:, 1] / r, -P[:, 0] / r, np.zeros(n)], -1)          # to the right, seen from the eye
-    to = np.stack([-P[:, 0] / r, -P[:, 1] / r, np.zeros(n)], -1)         # toward the eye
-    for ly in range(layers):
-        k = fr.random()
-        ph = fr.uniform(0, 6.28)
-        nu = 9
-        o = len(FW['v'])
-        for i in range(n):
-            t = seg[i] / max(seg[-1], 1e-6)
-            lip_ = min(1.0, seg[i] / (0.9 * w0 + 1.2))
-            w = (w0 + (w1 - w0) * t ** 0.75) * (1.0 + 0.10 * math.sin(seg[i] * 0.31 + ph)) * (0.72 + 0.16 * ly) * (0.58 + 0.42 * lip_ ** 0.6)
-            sway = 0.10 * w * math.sin(seg[i] * 0.17 + ph * 1.7) * t
-            for j in range(nu):
-                q = 2.0 * j / (nu - 1) - 1.0
-                bulge = (1.0 - q * q) * 0.35 + 0.28 * ly
-                p = P[i] + ax[i] * (q * w / 2.0 + sway) + to[i] * bulge
-                FW['v'].append(tuple(p))
-                FW['fu'].append(q * w / 2.0)
-                FW['fv'].append(seg[i])
-                FW['fe'].append(abs(q))
-                FW['fk'].append(k)
-                late = 0.5 * w0 * (0.5 + 0.5 * math.sin(j * 1.9 + ph * 3.0 + ly)) * 0.45          # (some threads leave the lip lower than others)
-                FW['fd'].append(dens * (0.95 - 0.12 * ly) * min(1.0, max(0.0, (seg[i] - late) / (0.6 + 0.25 * w0))) * (1.0 - 0.35 * t))
-        for i in range(n - 1):
-            for j in range(nu - 1):
-                a = o + i * nu + j
-                FW['f'].append((a, a + 1, a + nu + 1, a + nu))
-
-
+# ---------- the water that falls, and the mist ----------
+# (25 December 2026. The owner's words: "The waterfalls and fogs and mist still look really bad and fake please fix it." They were sheets with a
+# pattern, and cards with soft edges. Now nothing of them stands in the scene: land_water.py lets real water fall down the rock measured here,
+# drop by drop, and fills the air with real mist, in the light measured here, over the finished render)
+print('water', flush=True)
 bpy.context.view_layer.update()
 DG = bpy.context.evaluated_depsgraph_get()
 
@@ -862,12 +776,128 @@ def seen(az, el):
     return (math.hypot(p[0], p[1]), p[2], nr[2]) if ok else None
 
 
+if os.environ.get('PROBE'):
+    # what the eye meets at PROBE="az,el;az,el;...": how far, how high, which object
+    for q in os.environ['PROBE'].split(';'):
+        a_, e_ = (math.radians(float(v)) for v in q.split(','))
+        ok, p, nr, _, ob, _ = sc.ray_cast(DG, (0.0, 0.0, L.CAM_H), (math.sin(a_) * math.cos(e_), math.cos(a_) * math.cos(e_), math.sin(e_)))
+        print('PROBE', q, ob.name if ok else None, [round(v, 1) for v in p], 'r %.0f' % math.hypot(p[0], p[1]), 'up %.2f' % nr[2], flush=True)
+    sys.exit(0)
+
+# the rock's relief as the eye sees it, before the first house or tree stands: how far each point of it is, over the ground (m)
+REL_AZ, REL_EL = np.arange(-41.0, 41.001, 0.045), np.arange(-0.25, 15.9, 0.045)
+REL = np.full((len(REL_EL), len(REL_AZ)), np.nan, np.float32)
+_o = (0.0, 0.0, L.CAM_H)
+for j_, el in enumerate(REL_EL):
+    ce, se = math.cos(math.radians(el)), math.sin(math.radians(el))
+    for i_, az in enumerate(REL_AZ):
+        a_ = math.radians(az)
+        ok, p, *_ = sc.ray_cast(DG, _o, (math.sin(a_) * ce, math.cos(a_) * ce, se))
+        if ok:
+            REL[j_, i_] = math.hypot(p[0], p[1])
+print('  the relief measured', REL.shape, flush=True)
+
+
+def col(az):
+    return REL[:, int(np.clip(round((az - REL_AZ[0]) / 0.045), 0, len(REL_AZ) - 1))]
+
+
+def rim(az, near, far, el_max=15.8, el_min=0.4):
+    """the top of the rock at this bearing that stands between near and far: (degrees up, how far), or None"""
+    c = col(az)
+    ok = np.isfinite(c) & (c > near) & (c < far) & (REL_EL < el_max) & (REL_EL > el_min)
+    if not ok.any():
+        return None
+    j = int(np.nonzero(ok)[0][-1])
+    return float(REL_EL[j]), float(c[j])
+
+
+def shelf(az, el0=0.6, step=7.0):
+    """the front edge of the lowest ledge at this bearing: up its face from the water, to where the rock draws back by more than step"""
+    c = col(az)
+    j = int(np.searchsorted(REL_EL, el0))
+    while j + 1 < len(c) and np.isfinite(c[j + 1]) and c[j + 1] - c[j] < step:
+        j += 1
+    return float(REL_EL[j]), float(c[j])
+
+
+def notch(find, az, half):
+    """the lowest place of an edge within half degrees of a bearing: there the water leaves"""
+    best = None
+    for a_ in np.arange(az - half, az + half + 1e-6, 0.09):
+        q = find(a_)
+        if q and np.isfinite(q[1]):
+            c_ = q[0] + 0.25 * abs(a_ - az) / max(half, 0.1)
+            if best is None or c_ < best[0]:
+                best = (c_, float(a_), q[0], q[1])
+    return best[1:] if best else None
+
+
+WATERS = []
+
+
+def spring(kind, az, el, r, w, q, v0=1.6, seed=0, foot=0.0):
+    """a stream that leaves the rock at (az, el), r metres off, w metres wide; q: how much water (1: a full stream), v0: how fast it leaves"""
+    a_ = math.radians(az)
+    WATERS.append(dict(kind=kind, x=r * math.sin(a_), y=r * math.cos(a_), z=L.CAM_H + r * math.tan(math.radians(el)), w=w, q=q, v0=v0, seed=seed, foot=foot, az=az, el=el, r=r))
+
+
+# from the dark under the galleries' floors, down the rock behind the arches, and between the columns' feet into the lake
+for G, zt, ks in ((G1, ZG - 1.3, ((1, 2.0, 0.8), (3, 3.0, 1.2), (4, 1.6, 0.6), (6, 3.0, 1.2), (8, 2.0, 0.9), (9, 1.5, 0.6))), (G2, ZR - 1.3, ((1, 1.8, 0.8), (2, 2.6, 1.1), (4, 2.6, 1.1), (6, 1.8, 0.8)))):
+    for (i, w, q_) in ks:
+        p, q = G[i], G[i + 1]
+        x, y = (p[0] + q[0]) / 2.0, (p[1] + q[1]) / 2.0
+        r = math.hypot(x, y) + 3.2
+        az, el = math.degrees(math.atan2(x, y)), math.degrees(math.atan2(zt - L.CAM_H, r))
+        c = REL[int(round((el - REL_EL[0]) / 0.045)), int(round((az - REL_AZ[0]) / 0.045))]
+        r = min(r + 6.0, float(c) - 0.3) if np.isfinite(c) else r + 3.0
+        spring('g', az, math.degrees(math.atan2(zt - L.CAM_H, r)), r, w, q_, 1.2, 10 + i)
+# down the portals' cliffs, from the sky to the lake: each leaves by the lowest notch of the cliff's edge
+for k, (az, hf, w, q) in enumerate(((-29.4, 0.9, 5.0, 1.5), (29.8, 0.9, 5.4, 1.5), (-31.6, 0.5, 1.5, 0.6), (31.7, 0.5, 1.6, 0.6), (-36.4, 0.8, 3.0, 1.0), (36.8, 0.8, 3.2, 1.0))):
+    e_ = notch(lambda a: rim(a, 180.0, 420.0), az, hf)
+    if e_:
+        spring('p', e_[0], e_[1], e_[2], w, q, 2.2, 50 + k)
+# over the ledges' front edges, between the halls
+for k, (az, hf, w, q) in enumerate(((-13.2, 0.6, 2.2, 0.9), (19.3, 0.7, 3.0, 1.1), (-10.6, 0.4, 1.2, 0.5))):
+    e_ = notch(shelf, az, hf)
+    if e_:
+        spring('e', e_[0], e_[1], e_[2], w, q, 1.8, 70 + k)
+# down the gorge's walls behind the city, where the eye finds them between the halls
+for k, (az, hf, w, q) in enumerate(((-20.7, 0.25, 2.6, 1.0), (12.95, 0.25, 2.0, 0.7), (18.4, 0.15, 2.0, 0.7), (20.0, 0.15, 3.0, 1.0))):
+    e_ = notch(lambda a: rim(a, 385.0, 560.0), az, hf)
+    if e_:
+        spring('v', e_[0], e_[1], e_[2], w, q, 2.0, 90 + k)
+# up the gorge, the river's own fall: broad, in several parts
+for k, (az, hf, w, q) in enumerate(((-0.8, 0.6, 12.0, 2.4), (-2.3, 0.4, 5.0, 1.2), (0.6, 0.4, 6.0, 1.4), (1.7, 0.3, 3.0, 0.8))):
+    e_ = notch(lambda a: rim(a, 640.0, 900.0, 7.5), az, hf)
+    if e_:
+        spring('r', e_[0], e_[1], e_[2], w, q, 2.6, 110 + k, foot=2.0)
+print('  streams', len(WATERS), flush=True)
+for w in WATERS:
+    print('   %s az %6.2f el %5.2f r %4.0f z %5.1f w %.1f' % (w['kind'], w['az'], w['el'], w['r'], w['z'], w['w']), flush=True)
+
+
+def under_water():
+    """points down every stream, on the face of the rock"""
+    out = []
+    for w in WATERS:
+        c = col(w['az'])
+        for el in np.arange(w['el'], 0.0, -0.18):
+            r = c[int(round((el - REL_EL[0]) / 0.045))]
+            r = float(r) if np.isfinite(r) and r > w['r'] - 26.0 else w['r']
+            r = min(r, w['r'])
+            out.append((r * math.sin(math.radians(w['az'])), r * math.cos(math.radians(w['az'])), L.CAM_H + r * math.tan(math.radians(el))))
+    return np.array(out)
+
+
+FLOW = under_water()
+
+
 def open_spot(x, y, z):
     """near (x, y, z), the place farthest from any rock and from the falling water (up to three metres and a half): a lamp set against either
     burns a white spot on it"""
     best = (-1.0, x, y, z)
-    fw = np.array(FW['v'], dtype=float).reshape(-1, 3)
-    fw = fw[(abs(fw[:, 0] - x) < 9.0) & (abs(fw[:, 1] - y) < 9.0)]
+    fw = FLOW[(abs(FLOW[:, 0] - x) < 9.0) & (abs(FLOW[:, 1] - y) < 9.0)]
     dirs = [(math.cos(a) * math.cos(b), math.sin(a) * math.cos(b), math.sin(b)) for b in (-1.2, -0.5, 0.0, 0.5, 1.2) for a in np.arange(0.0, 6.28, 0.785)]
     for dy in (0.0, -0.8, -1.6, -2.4, 0.8, 1.8, 2.8, 3.8):
         for dx in (0.0, 0.9, -0.9, 1.7, -1.7):
@@ -888,180 +918,59 @@ def open_spot(x, y, z):
     return best
 
 
-if os.environ.get('PROBE'):
-    # what the eye meets at PROBE="az,el;az,el;...": how far, how high, which object
-    for q in os.environ['PROBE'].split(';'):
-        a_, e_ = (math.radians(float(v)) for v in q.split(','))
-        ok, p, nr, _, ob, _ = sc.ray_cast(DG, (0.0, 0.0, L.CAM_H), (math.sin(a_) * math.cos(e_), math.cos(a_) * math.cos(e_), math.sin(e_)))
-        print('PROBE', q, ob.name if ok else None, [round(v, 1) for v in p], 'r %.0f' % math.hypot(p[0], p[1]), 'up %.2f' % nr[2], flush=True)
-    sys.exit(0)
-
-
-def lip(az, near=0.0, top_el=16.0, far=1e9):
-    """the skyline of the rock at this bearing, for rock farther than near and nearer than far: its height (degrees)"""
-    el = top_el
-    while el > 0.5:
-        h_ = seen(az, el)
-        if h_ is not None and near < h_[0] < far:
-            return el
-        el -= 0.06
-    return None
-
-
-def water(az, el0, el1, w, name=None, dens=1.0, start=None, wander=0.10, grow=0.9, mist=0.9, layers=4, near=120.0, seed=0.0):
-    """water going down the rock from el0 to el1 (degrees up) at bearing az: it keeps to the face the eye sees, falls free where the rock draws
-    back, never goes back in under it, and strays a little from ledge to ledge. start: how far off it leaves, if not from the face itself"""
-    pts = []
-    rp = start
-    step = 0.055
-    k = int((el0 - el1) / step)
-    free = 0.0
-    for i in range(k + 1):
-        el = el0 - i * step
-        az_ = az + wander * (math.sin(el * 1.9 + seed) + 0.6 * math.sin(el * 4.7 + 2.0 * seed)) * min(1.0, i / 12.0)
-        h_ = seen(az_, el)
-        if h_ is not None and h_[0] > near:
-            rf = h_[0] - 0.55
-            if rp is None:
-                rp = rf
-            elif rf > rp - 26.0:               # (nearer than that: something stands before it, and the water goes on behind)
-                rp = min(rp + 0.02, rf)
-        if rp is None:
-            continue
-        z = L.CAM_H + rp * math.tan(math.radians(el))
-        if z < 0.1:
-            break
-        pts.append((rp * math.sin(math.radians(az_)), rp * math.cos(math.radians(az_)), z))
-    if len(pts) < 6:
-        return
-    ln = pts[0][2] - pts[-1][2]
-    w1 = w * (1.0 + grow * min(1.0, ln / 60.0) + 0.25)
-    sheet(pts, w, w1, layers, dens)
-    x, y, z = pts[-1]
-    if mist > 0:
-        MIST.append((x, y, z, w1, ln, mist))
-    if name:
-        r0, r1 = math.hypot(*pts[0][:2]), math.hypot(x, y)
-        FALLS.append(dict(az=round(az, 3), top=round(math.degrees(math.atan2(pts[0][2] - L.CAM_H, r0)), 3), foot=round(math.degrees(math.atan2(z - L.CAM_H, r1)), 3),
-                          w=[round(math.degrees(w / r0), 3), round(math.degrees(w1 / r1), 3)]))
-
-
-# from under the galleries' arches, into the lake
-for G, zt, ks in ((G1, 17.5, ((1, 2.4), (3, 3.2), (4, 2.2), (6, 3.4), (8, 2.6), (9, 1.6))), (G2, 13.5, ((1, 2.2), (2, 2.8), (4, 3.0), (6, 2.2)))):
-    for (i, w) in ks:
-        p, q = G[i], G[i + 1]
-        x, y = (p[0] + q[0]) / 2.0, (p[1] + q[1]) / 2.0
-        r = math.hypot(x, y) + 0.5
-        z = zt + 1.6 * math.sin(i * 2.1)
-        water(math.degrees(math.atan2(x, y)), math.degrees(math.atan2(z, r)), -0.05, w, 'g', 1.05, start=r, wander=0.05, grow=1.6, mist=1.25, layers=5, seed=i)
-# from under the upper gallery
-for (i, w) in ((1, 1.8), (3, 2.4), (4, 1.6)):
-    p, q = G3[i], G3[i + 1]
-    x, y = (p[0] + q[0]) / 2.0, (p[1] + q[1]) / 2.0
-    r = math.hypot(x, y) + 0.5
-    water(math.degrees(math.atan2(x, y)), math.degrees(math.atan2(37.5, r)), math.degrees(math.atan2(28.0, r)), w, None, 0.95, start=r, wander=0.04, grow=1.0, mist=0.6, layers=4, seed=i)
-# down the portals' inner sides, from the sky to the lake; and over the ledges' edges, between the halls
-for (az, d, w) in ((-29.6, 0.35, 5.2), (29.6, 0.35, 5.6), (-30.9, 0.9, 1.8), (31.0, 0.8, 2.0), (-36.5, 0.6, 3.4), (36.8, 0.6, 3.6)):
-    el = lip(az, 200.0)
-    if el:
-        water(az, el - d, -0.05, w, 'p', 1.05, near=150.0, wander=0.06, grow=1.2, mist=1.5, layers=6, seed=az)
-for (az, w, e0) in ((-13.2, 2.4, 5.6), (19.3, 3.4, 4.6), (12.0, 1.8, 4.4), (-10.6, 1.4, 4.8)):
-    el = lip(az, 120.0, e0)
-    if el:
-        water(az, el - 0.05, -0.05, w, 'e', 1.0, wander=0.10, grow=1.2, mist=1.2, layers=5, seed=az)
-# the veils on the gorge's walls, down into the ravines
-for (az, d, el1, w, dn) in ((-12.9, 0.25, 5.4, 2.4, 0.95), (-17.0, 0.6, 6.6, 1.8, 0.85), (-20.5, 0.35, 6.0, 4.6, 1.0), (-21.6, 0.9, 6.6, 1.6, 0.85), (-25.6, 0.35, 6.4, 3.4, 1.0), (-27.6, 0.8, 7.2, 1.7, 0.85),
-                            (13.6, 0.25, 5.2, 2.4, 0.95), (16.6, 0.7, 6.4, 1.6, 0.85), (19.4, 0.35, 5.8, 4.2, 1.0), (22.7, 0.6, 7.0, 2.2, 0.9), (25.2, 0.35, 6.2, 4.0, 1.0), (26.5, 0.9, 7.0, 1.6, 0.85)):
-    el = lip(az, 400.0)
-    if el:
-        water(az, el - d, el1, w, 'v', dn, near=300.0, wander=0.045, seed=az * 1.7)
-# up the gorge, the river's own fall: broad, in three parts
-for (az, w, dn) in ((-0.9, 13.0, 1.15), (-2.2, 5.0, 1.0), (0.5, 6.0, 1.0), (1.5, 3.0, 0.95)):
-    el = lip(az, 640.0, 8.0, 900.0)
-    if el:
-        water(az, el - 0.12, 0.30, w, 'r', dn, near=560.0, wander=0.05, grow=0.5, mist=1.3, layers=6, seed=az)
-print('  falls', len(FALLS), flush=True)
 for (x, y, z) in UNDER:
     n_, x, y, z = open_spot(x, y, z)
     LA.add(x, y, z, LAMP['under'][0], (1.0, 0.76, 0.48), bulb_r=0.0, bulb_e=0.0, soft=1.1)
     print('  a lamp under the arches at (%.1f, %.1f, %.1f), %.1f m from any rock and any water' % (x, y, z, n_), flush=True)
-fv = np.array(FW['v'])
-L.mesh_object('falls', fv, np.array(FW['f']), M_FALL, point_attrs={k: ('FLOAT', np.array(FW[k])) for k in ('fu', 'fv', 'fe', 'fk', 'fd')}, smooth_shade=True)
-json.dump(dict(falls=FALLS), open(os.path.join(OUT, 'falls.json'), 'w'))
+
+# where the great light (the sun by day, the moon by night) reaches: on the rock's face, and through the air (for the water and the mist)
+_a, _e = (LR.SUN_AZ, LR.SUN_EL) if DAY else (148.0, 33.0)
+TO_LIGHT = (math.sin(math.radians(_a)) * math.cos(math.radians(_e)), math.cos(math.radians(_a)) * math.cos(math.radians(_e)), math.sin(math.radians(_e)))
 
 
-# ---------- mist ----------
-def puff_mat():
-    """a breath of mist on a sheet that faces the eye: soft at its edges, uneven, thin. 'pu', 'pv': -1..1 across and up; 'pk': its own number;
-    'pd': how thick"""
-    m = L.new_mat('puff')
-    N = L.Nodes(m)
-    u, v, k, d = (LR.attr(N, q) for q in ('pu', 'pv', 'pk', 'pd'))
-    r2 = N.math('ADD', N.math('MULTIPLY', u, u), N.math('MULTIPLY', v, v))
-    vec = N.n('ShaderNodeCombineXYZ', N.math('MULTIPLY', u, 1.7), N.math('MULTIPLY', v, 1.3), N.math('MULTIPLY', k, 23.0)).outputs[0]
-    n1 = N.n('ShaderNodeTexNoise', vec, None, 1.3, 6.0, 0.58).outputs['Factor']
-    soft = LR.smoothstep(N, N.math('ADD', r2, N.math('MULTIPLY', N.math('SUBTRACT', n1, 0.5), 0.9)), 0.95, 0.0)
-    a = N.math('MULTIPLY', N.math('MULTIPLY', N.math('POWER', soft, 1.5), LR.smoothstep(N, n1, 0.22, 0.72)), d)
-    # white in any light that reaches it: half of it from before, half from behind
-    di = N.n('ShaderNodeBsdfDiffuse')
-    di.inputs['Color'].default_value = (0.90, 0.92, 0.95, 1.0)
-    tr = N.n('ShaderNodeBsdfTranslucent')
-    tr.inputs['Color'].default_value = (0.90, 0.92, 0.95, 1.0)
-    mx = N.n('ShaderNodeMixShader')
-    N.link(a, mx.inputs[0])
-    N.link(N.n('ShaderNodeBsdfTransparent').outputs[0], mx.inputs[1])
-    N.link(N.n('ShaderNodeMixShader', 0.5, di.outputs[0], tr.outputs[0]).outputs[0], mx.inputs[2])
-    N.link(mx.outputs[0], N.out.inputs['Surface'])
-    return m
+def reaches(x, y, z):
+    ok, *_ = sc.ray_cast(DG, (x, y, z), TO_LIGHT, distance=900.0)
+    return 0.0 if ok else 1.0
 
 
-PF = dict(v=[], f=[], pu=[], pv=[], pk=[], pd=[])
-mr = random.Random(4)
+FACE_LIT = np.ones((len(REL_EL[::4]), len(REL_AZ[::4])), np.float32)
+for j_, el in enumerate(REL_EL[::4]):
+    for i_, az in enumerate(REL_AZ[::4]):
+        r = REL[j_ * 4, i_ * 4]
+        if np.isfinite(r) and r < 900.0:
+            r = float(r) - 1.6
+            FACE_LIT[j_, i_] = reaches(r * math.sin(math.radians(az)), r * math.cos(math.radians(az)), L.CAM_H + r * math.tan(math.radians(el)))
+AIR_X, AIR_Y, AIR_Z = np.arange(-300.0, 300.1, 8.0), np.arange(150.0, 830.0, 10.0), np.array([0.6, 2.0, 5.0, 9.0, 14.0, 20.0, 28.0, 38.0, 50.0, 64.0, 80.0, 100.0])
+AIR_LIT = np.zeros((len(AIR_Z), len(AIR_Y), len(AIR_X)), np.float32)
+for k_, z in enumerate(AIR_Z):
+    for j_, y in enumerate(AIR_Y):
+        for i_, x in enumerate(AIR_X):
+            AIR_LIT[k_, j_, i_] = reaches(float(x), float(y), float(z))
+print('  the light through the air measured', AIR_LIT.shape, round(float(AIR_LIT.mean()), 2), flush=True)
 
 
-def puff(x, y, z, rx, rz, dens):
-    r = math.hypot(x, y)
-    ax = (y / r, -x / r)
-    o = len(PF['v'])
-    k = mr.random()
-    for (u, v) in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
-        PF['v'].append((x + ax[0] * u * rx, y + ax[1] * u * rx, z + v * rz))
-        PF['pu'].append(u)
-        PF['pv'].append(v)
-        PF['pk'].append(k)
-        PF['pd'].append(dens)
-    PF['f'].append((o, o + 1, o + 2, o + 3))
+# banks of mist that lie in the valley: bearing, how far, the height of their foot, half width, half depth, how high, how thick (1/m), their
+# billows' size (m), how worn
+BANKS = (
+    # in the gorge, one behind the other
+    (-0.6, 420.0, 0.0, 34.0, 50.0, 13.0, 0.012, 26.0, 0.85), (0.8, 560.0, 1.0, 46.0, 60.0, 20.0, 0.012, 34.0, 0.80), (-1.0, 690.0, 3.0, 60.0, 60.0, 30.0, 0.013, 42.0, 0.72),
+    (0.0, 1050.0, 18.0, 150.0, 160.0, 44.0, 0.005, 90.0, 0.75),
+    # behind the halls, before the walls: what sets the city off from its cliffs
+    (-20.5, 424.0, 58.0, 44.0, 20.0, 26.0, 0.020, 24.0, 0.95), (-15.0, 420.0, 54.0, 34.0, 18.0, 22.0, 0.020, 20.0, 0.95), (-24.5, 428.0, 66.0, 34.0, 18.0, 22.0, 0.018, 20.0, 0.95),
+    (-10.0, 410.0, 40.0, 26.0, 18.0, 18.0, 0.016, 18.0, 0.95),
+    (19.5, 402.0, 48.0, 54.0, 22.0, 28.0, 0.014, 26.0, 0.95), (13.5, 408.0, 40.0, 36.0, 22.0, 22.0, 0.014, 22.0, 0.95), (26.0, 398.0, 56.0, 38.0, 20.0, 24.0, 0.013, 24.0, 0.95),
+    # over the lake, at the cliffs' feet: thin, low, torn
+    (-22.5, 258.0, -0.5, 30.0, 12.0, 4.2, 0.010, 7.0, 1.30), (-14.5, 266.0, -0.5, 20.0, 10.0, 3.4, 0.010, 6.0, 1.30), (-32.5, 240.0, -0.5, 26.0, 12.0, 5.0, 0.010, 8.0, 1.28),
+    (15.0, 282.0, -0.5, 22.0, 10.0, 3.6, 0.010, 6.0, 1.30), (32.5, 240.0, -0.5, 26.0, 12.0, 5.0, 0.010, 8.0, 1.28), (0.0, 345.0, 0.0, 26.0, 18.0, 5.0, 0.010, 10.0, 1.20),
+)
 
 
-for (x, y, z, w, h, much) in MIST:
-    r = math.hypot(x, y)
-    for k in range(int(3 + 3 * much)):
-        q = mr.uniform(0.6, 1.5)
-        f = mr.uniform(0.5, 4.5)
-        s = mr.uniform(-0.8, 0.8) * w
-        puff(x + y / r * s - x / r * f, y - x / r * s - y / r * f, z + mr.uniform(0.2, 0.24) * h * mr.random() + 0.4 * w * q * 0.5, w * q, (0.45 * w + 0.05 * h) * q, 0.27 * min(much, 1.0) * mr.uniform(0.6, 1.0))
-# banks lying in the gorge and along the walls' feet
-for (az, r, z, rx, rz, d, n) in ((0.0, 640.0, 14.0, 60.0, 13.0, 0.30, 9), (0.0, 780.0, 30.0, 90.0, 20.0, 0.28, 8), (-3.0, 1150.0, 40.0, 150.0, 26.0, 0.30, 8), (3.5, 1500.0, 60.0, 200.0, 30.0, 0.30, 8),
-                                 (-20.5, 424.0, 62.0, 44.0, 8.0, 0.13, 4), (-15.0, 420.0, 50.0, 30.0, 6.0, 0.13, 4), (-26.0, 416.0, 74.0, 36.0, 6.5, 0.12, 3),
-                                 (20.5, 424.0, 60.0, 44.0, 8.0, 0.13, 4), (15.0, 420.0, 48.0, 30.0, 6.0, 0.13, 4), (26.0, 416.0, 72.0, 36.0, 6.5, 0.12, 3),
-                                 (-34.0, 246.0, 44.0, 30.0, 5.0, 0.12, 3), (34.0, 246.0, 42.0, 30.0, 5.0, 0.12, 3), (-10.5, 440.0, 30.0, 22.0, 6.0, 0.16, 4), (10.5, 440.0, 28.0, 22.0, 6.0, 0.16, 4),
-                                 (0.5, 380.0, 6.0, 26.0, 4.0, 0.20, 5)):
-    for k in range(n):
-        t = math.radians(az + mr.uniform(-1.0, 1.0) * math.degrees(rx / r) * 0.9)
-        q = mr.uniform(0.55, 1.1)
-        rr = r + mr.uniform(-18.0, 18.0)
-        zz, dn_ = z + mr.uniform(-0.5, 0.6) * rz, d * mr.uniform(0.6, 1.0)
-        if abs(az) > 8.0:                                   # (against the rock only: a bank on the sky reads as a smear)
-            e_top, half = math.degrees(math.atan2(zz + 0.8 * rz * q, rr)), math.degrees(0.8 * rx * q / rr)
-            if any(e_top > float(np.interp(math.degrees(t) + o_, TOP[:, 0], TOP[:, 1])) - 0.9 for o_ in (-half, 0.0, half)):
-                continue
-        puff(rr * math.sin(t), rr * math.cos(t), zz, rx * q, rz * q, dn_)
-M_PUFF = puff_mat()
-po = L.mesh_object('mist', np.array(PF['v']), np.array(PF['f']), M_PUFF, point_attrs={k: ('FLOAT', np.array(PF[k])) for k in ('pu', 'pv', 'pk', 'pd')})
-try:
-    po.visible_shadow = False
-except Exception:
-    pass
+def save_water():
+    """what land_water.py needs of the scene: the relief, the streams, the lamps, the great light"""
+    np.savez_compressed(os.path.join(OUT, 'water_scene.npz'), rel=REL, rel_az=REL_AZ, rel_el=REL_EL, face_lit=FACE_LIT, air_lit=AIR_LIT, air_x=AIR_X, air_y=AIR_Y, air_z=AIR_Z,
+                        lamps=np.array([(i[0], i[1], i[2], i[3], i[4][0], i[4][1], i[4][2]) for i in LA.items], np.float32), to_light=np.array(TO_LIGHT, np.float32))
+    json.dump(dict(waters=WATERS, banks=BANKS, day=DAY, cam=L.CAM_H), open(os.path.join(OUT, 'waters.json'), 'w'), indent=0)
+
 
 # ---------- the trees ----------
 print('trees', flush=True)
@@ -1175,7 +1084,7 @@ def broad(gold=0.62):
     return k, (tr.uniform(0.49, 0.55), 1.05, 1.25)
 
 
-FALL_AT = [(m[0], m[1]) for m in MIST]
+FALL_AT = [(p_[0], p_[1]) for p_ in FLOW[::3]]
 n = dict(fir=0, broad=0, bush=0, far=0)
 
 
@@ -1377,21 +1286,7 @@ if MODE == 'look':
         sys.exit(0)
     L.render_to(sc, os.path.join(OUT, 'look_%s.png' % ('day' if DAY else 'night')), int(os.environ.get('LOOK_SPP', '14')), True)
     sys.exit(0)
-if MODE == 'water':
-    # only where the falling water is, put into the channels already there (after a change to nothing but the marking of it)
-    L.render_settings(sc)
-    moon.energy = 0.0
-    bg.inputs['Strength'].default_value = 0.0
-    LA.set(False)
-    LR.set_spill(False)
-    L.set_switches(0.0, 0.0)
-    for q in LR.WATER:
-        q.outputs[0].default_value = 1.0
-    sc.cycles.max_bounces = 0
-    sc.cycles.transparent_max_bounces = LR.CLEAR
-    L.render_to(sc, os.path.join(OUT, 'water.exr'), 16, False)
-    d = dict(np.load(os.path.join(OUT, 'channels.npz')))
-    d['W'] = np.clip(L.read_exr(os.path.join(OUT, 'water.exr'))[..., 0], 0.0, 1.0).astype(np.float16)
-    np.savez_compressed(os.path.join(OUT, 'channels.npz'), **d)
+save_water()
+if MODE == 'measure':
     sys.exit(0)
 LR.render_all(sc, OUT, moon, bg, 0.9, LA, SPP)
