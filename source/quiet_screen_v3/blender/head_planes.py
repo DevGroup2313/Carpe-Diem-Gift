@@ -107,7 +107,7 @@ def main():
         A = a2
     planes = {}
     for tag, rgb in (('day', day), ('night', night)):
-        rgb, moved = hue_clamp(rgb.astype(np.float64))
+        rgb, moved = hue_clamp(rgb.astype(np.float64)) if op.get('hue', 'clamp') != 'keep' else (rgb.astype(np.float64), 0)   # hue=keep: Ingenium's (its violets are its own)
         pm = rgb * A[..., None]
         R, G, B = pm[..., 0], pm[..., 1], pm[..., 2]
         Y = 0.299 * R + 0.587 * G + 0.114 * B
