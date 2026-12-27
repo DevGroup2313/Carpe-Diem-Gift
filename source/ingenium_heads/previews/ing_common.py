@@ -14,7 +14,7 @@ import math, os, sys
 import bpy, bmesh
 from mathutils import Vector, Matrix
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "..", "phaistos_heads", "instruments", "previews"))
+sys.path.insert(0, os.path.join(HERE, "..", "vendor") if os.path.isdir(os.path.join(HERE, "..", "vendor")) else os.path.join(HERE, "..", "..", "phaistos_heads", "instruments", "previews"))   # (Ingenium's own copy first)
 import ipv_common as C   # noqa: E402  (reset, shapes, camera, fit; its materials and lights are Phaistos's and are not used here)
 FINISH = os.environ.get("FINISH", "both")
 # ING_LOOK: "v1" is the look the owner approved on 27 December 2026; "v2" (the default) is that look refined at her word the same day:

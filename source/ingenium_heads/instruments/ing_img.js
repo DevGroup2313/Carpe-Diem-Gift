@@ -59,11 +59,17 @@
     G = mul3(T3(H.cst[0], H.cst[1]), mul3(S3(s), mul3(T3(-H.cst[0], -H.cst[1]), G)));
     el.style.transform = (d ? "translateZ(" + d.toFixed(2) + "px) " : "") + css(G); }
   function sprite(cls) { var e = mk("div", "iil-glow " + (cls || "")); e.style.opacity = "0"; return e; }
-  function partInfo(H, part) { for (var i = H.L.length - 1; i >= 0; i--) { var Ly = H.L[i]; if (!Ly.idm) continue; var q = Ly.idm.info[H.A.parts.indexOf(part) + 1]; if (q) return { Ly: Ly, q: q }; } return null; }
+  function partInfo(H, part) {
+    var mm = /^cup(\d)$/.exec(part || "");   /* (the bookwheel: a book carried round the wheel, lit where it is now) */
+    if (mm) for (var j = 0; j < H.L.length; j++) { var L2 = H.L[j]; if (!L2.upright || !L2.orbits) continue; var o = L2.orbits[+mm[1]]; if (!o) continue;
+      var p = pr(H.A.P, orbPt(o)), p0 = pr(H.A.P, o.centre), b = o.box;
+      return { Ly: { depth: L2.depth, M: null }, q: { cx: (b[0] + b[2]) / 2 + p[0] - p0[0], cy: (b[1] + b[3]) / 2 + p[1] - p0[1], r: Math.max(b[2] - b[0], b[3] - b[1]) / 2 } }; }
+    for (var i = H.L.length - 1; i >= 0; i--) { var Ly = H.L[i]; if (!Ly.idm) continue; var q = Ly.idm.info[H.A.parts.indexOf(part) + 1]; if (q) return { Ly: Ly, q: q }; } return null; }
   function sayRoom2(ctx, i) { var n = roomNames(ctx.pg); ctx.say(t("room") + " " + (i + 1) + " \u00b7 " + (n[i] || "")); }
   function build(H) {
     var id = chosen(H.pg), nt = night(); if (H.inst && H.id === id && H.nt === nt) return;
     H.id = id; H.nt = nt; var A = lookOf(id, nt); H.A = A; H.ready = false; H.inst = null; var gen = (H.gen = (H.gen || 0) + 1);
+    H.lampIm = H.lampEl = H.fxEl = null; H.lampOn = H.lampFlick = null;   /* (nothing of the instrument shown before: its lamps, its paint) */
     H.stage.textContent = ""; H.box.setAttribute("data-instrument", id); paintPicker(H);
     var ctx = { pg: H.pg, night: nt, say: function (s) { H.say.textContent = s || ""; H.box.classList.add("is-saying"); clearTimeout(H.sayT); H.sayT = setTimeout(function () { H.box.classList.remove("is-saying"); }, 4200); } };
     H.ctx = ctx; H.say.textContent = H.base(); if (PAGES[H.pg] && PAGES[H.pg].kind === "holder") holdTell(H, A); if (!A) return;

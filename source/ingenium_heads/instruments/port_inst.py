@@ -3,7 +3,7 @@ its words, its pages, its materials in Ingenium's violet, lilac, silver and pear
 ihx- classes); Phaistos's twelve instruments taken out and Ingenium's own put in (ing_builders.js)."""
 import os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
-PH = os.path.join(HERE, "..", "..", "phaistos_heads", "instruments")
+PH = os.path.join(HERE, "..", "vendor") if os.path.isdir(os.path.join(HERE, "..", "vendor")) else os.path.join(HERE, "..", "..", "phaistos_heads", "instruments")   # (27 December 2026: each app stands on its own; Ingenium keeps its own copy in vendor/)
 out = sys.argv[1]; os.makedirs(out, exist_ok=True)
 s = open(os.path.join(PH, "phx_inst3d.js"), encoding="utf-8").read()
 def once(a, b):
