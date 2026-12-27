@@ -7,8 +7,27 @@ import base64, io, json, os, sys
 from PIL import Image
 src, out = sys.argv[1], sys.argv[2]; names = sys.argv[3:] or sorted(d for d in os.listdir(src) if os.path.exists(os.path.join(src, d, "layers.json")))
 Q = int(os.environ.get("ING_WEBP_Q", "86"))   # (the whole picture, shown only while the layers are made ready and as the sheen's outline, at half size)
-def webp(path, box=None, scale=1.0):
+# (27 December 2026) a turning layer whose part casts its shadow on the parts beneath it that do not turn (the bookwheel's wheel on its
+# stand): the shadow would turn with it, in streaks; such a layer is kept to its part's own outline (its press map, a little widened)
+CLEAN = {("bookwheel", "wheel")}
+def outline(img, ids_path, grow=7):
+    from PIL import ImageFilter
+    import numpy as np
+    ids = np.array(Image.open(ids_path).convert("RGB").resize(img.size, Image.NEAREST))
+    m = Image.fromarray(((ids.max(axis=2) > 0) * 255).astype("uint8")).filter(ImageFilter.MaxFilter(2 * grow + 1)).filter(ImageFilter.GaussianBlur(1.2))
+    r, g, b, a = img.split(); return Image.merge("RGBA", (r, g, b, Image.fromarray(np.minimum(np.array(a), np.array(m)))))
+def solid(img, grow=1):
+    """a sprite carried round (the bookwheel's books) without the shadows it cast on the parts it passes (they would travel with it): a
+    cast shadow is drawn pure black, the book itself in its colours (of a book's pixels, under 3 in 100 are dark and coloured)"""
+    from PIL import ImageFilter
+    import numpy as np
+    A = np.array(img); a = A[..., 3]; keep = (a > 8) & (A[..., :3].max(axis=2) >= 25)
+    m = Image.fromarray((keep * 255).astype("uint8")).filter(ImageFilter.MaxFilter(2 * grow + 1)).filter(ImageFilter.GaussianBlur(0.6))
+    r, g, b, _ = img.split(); return Image.merge("RGBA", (r, g, b, Image.fromarray(np.minimum(a, np.array(m)))))
+def webp(path, box=None, scale=1.0, mask=None):
     im = Image.open(path).convert("RGBA")
+    if mask == "solid": im = solid(im)
+    elif mask: im = outline(im, mask)
     if box: im = im.crop(tuple(box))
     if scale != 1.0: im = im.resize((max(1, round(im.size[0] * scale)), max(1, round(im.size[1] * scale))), Image.LANCZOS)
     b = io.BytesIO(); im.save(b, "WEBP", quality=Q, method=6, alpha_quality=100); return "data:image/webp;base64," + base64.b64encode(b.getvalue()).decode()
@@ -29,13 +48,14 @@ for n in names:
             if Ly.get("file"):
                 bx = Ly.get("box") or alpha_box(os.path.join(d, Ly["file"]))
                 if bx[2] <= bx[0]: continue
-                e["src"] = webp(os.path.join(d, Ly["file"]), bx); e["box"] = bx
+                mk_ = os.path.join(d, Ly["ids"]) if ((n, Ly["name"]) in CLEAN and Ly.get("ids")) else None
+                e["src"] = webp(os.path.join(d, Ly["file"]), bx, 1.0, mk_); e["box"] = bx
             if Ly.get("ids"): e["ids"] = png(os.path.join(d, Ly["ids"]))
             if Ly.get("files") and Ly["kind"] == "swap": e["srcs"] = [webp(os.path.join(d, f), b) for f, b in zip(Ly["files"], Ly["boxes"])]; e["boxes"] = Ly["boxes"]
             if Ly.get("orbits"):
                 e["orbits"] = []
                 for ob in Ly["orbits"]:
-                    q = dict(ob); q["src"] = webp(os.path.join(d, ob["file"]), ob["box"]); q.pop("file", None); e["orbits"].append(q)
+                    q = dict(ob); q["src"] = webp(os.path.join(d, ob["file"]), ob["box"], 1.0, "solid" if Ly.get("upright") else None); q.pop("file", None); e["orbits"].append(q)
             o["layers"].append(e)
         if lm.get("lamps"):
             lp = lm["lamps"]; bx = alpha_box(os.path.join(d, lp["file"])); o["lamps"] = {"src": webp(os.path.join(d, lp["file"]), bx), "box": bx}
