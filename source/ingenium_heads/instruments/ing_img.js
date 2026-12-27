@@ -7,9 +7,14 @@
      would. Around them: a lean toward the pointer with the layers a little apart (popped-out depth), a slow sway, a sink and a sound on a
      press, a lilac light on what the pointer rests on, a sheen that follows the lean, and the open room lit. */
   var IMG = null;
-  function imgs() {   /* the pictures: in the page's own block (Ingenium's build), or given whole (a trial) */
-    if (!IMG) { if (W.ING_INST_IMG) IMG = W.ING_INST_IMG; else { var el = D.getElementById("ing-inst-img"); if (el && el.textContent.length > 16) { try { IMG = JSON.parse(el.textContent); } catch (e) { IMG = null; } } } }
-    return IMG; }
+  var IMGWAIT = null;
+  function imgs() {   /* the pictures: given whole (a trial), or in the page's own block, kept beside the page and fetched once (ingFill) */
+    if (IMG) return IMG; if (W.ING_INST_IMG) { IMG = W.ING_INST_IMG; return IMG; }
+    var el = D.getElementById("ing-scene-instruments"); if (!el) return null;
+    var txt = (el.textContent || "").trim(); if (txt.length > 16 && txt.charAt(0) === "{") { try { IMG = JSON.parse(txt); } catch (e) { IMG = null; } return IMG; }
+    if (!IMGWAIT && typeof W.ingFill === "function" && el.getAttribute("data-defer")) {
+      IMGWAIT = W.ingFill("ing-scene-instruments").then(function () { var s2 = (el.textContent || "").trim(); if (s2.charAt(0) === "{") { try { IMG = JSON.parse(s2); } catch (e) {} } if (IMG) makeAll(); }, function () {}); }
+    return null; }
   function lookOf(id, nt) { var a = imgs() && imgs()[id]; return a ? (a[nt ? "night" : "day"] || a.day || null) : null; }
   function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
   function norm(a) { var l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
@@ -43,7 +48,9 @@
   function prep(im, k) { var dpr = Math.min(2.5, W.devicePixelRatio || 1), c = D.createElement("canvas"); c.width = Math.max(1, Math.ceil(im.naturalWidth * k * dpr)); c.height = Math.max(1, Math.ceil(im.naturalHeight * k * dpr));
     var g = c.getContext("2d"); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(im, 0, 0, c.width, c.height); c.style.width = (im.naturalWidth * k) + "px"; c.style.height = (im.naturalHeight * k) + "px"; return c; }
   var PERSP = 1400;
-  function fit(H) { var A = H.A, bw = H.box.clientWidth || 300, bh = H.box.clientHeight || 300, b = A.box, w = b[2] - b[0], h = b[3] - b[1], k = Math.min(bw * 0.985 / w, bh * 0.985 / h);
+  function fit(H) { var A = H.A, bw = H.box.clientWidth || 300, bh = H.box.clientHeight || 300;
+    if (A.exact) { var k0 = bh / A.size; H.k = k0; H.F = mul3(T3(bw / 2 - k0 * A.size / 2, 0), S3(k0)); H.Fi = inv3(H.F); H.cst = [bw / 2, bh / 2]; H.fitW = bw; H.fitH = bh; return; }   /* (Adamas's holders: the scene's own frame) */
+    var b = A.box, w = b[2] - b[0], h = b[3] - b[1], k = Math.min(bw * 0.985 / w, bh * 0.985 / h);
     H.k = k; H.F = mul3(T3((bw - k * w) / 2 - k * b[0], (bh - k * h) / 2 - k * b[1]), S3(k)); H.Fi = inv3(H.F); H.cst = [bw / 2, bh / 2]; H.fitW = bw; H.fitH = bh; }
   function place(H, el, M, at, depth, extra) {
     /* element (its CSS size the crop's size times k) -> picture -> moved -> stage, with its depth apart and its size made good for the depth */
@@ -59,7 +66,7 @@
     H.id = id; H.nt = nt; var A = lookOf(id, nt); H.A = A; H.ready = false; H.inst = null; var gen = (H.gen = (H.gen || 0) + 1);
     H.stage.textContent = ""; H.box.setAttribute("data-instrument", id); paintPicker(H);
     var ctx = { pg: H.pg, night: nt, say: function (s) { H.say.textContent = s || ""; H.box.classList.add("is-saying"); clearTimeout(H.sayT); H.sayT = setTimeout(function () { H.box.classList.remove("is-saying"); }, 4200); } };
-    H.ctx = ctx; H.say.textContent = H.base(); if (!A) return;
+    H.ctx = ctx; H.say.textContent = H.base(); if (PAGES[H.pg] && PAGES[H.pg].kind === "holder") holdTell(H, A); if (!A) return;
     var tilt = mk("div", "iil-tilt"); H.stage.appendChild(tilt); H.tiltEl = tilt; H.stage.style.perspective = PERSP + "px";
     var full = mk("img", "iil-full"); full.alt = ""; full.draggable = false; full.src = A.full; tilt.appendChild(full); H.fullEl = full;
     fit(H); full.style.width = (A.size * H.k) + "px"; full.style.height = (A.size * H.k) + "px"; full.style.transform = css(H.F) + " scale(" + (1 / H.k) + ")";
@@ -86,6 +93,7 @@
         if (sp && sp.src) { Ly.fx.style.webkitMaskImage = Ly.fx.style.maskImage = "url(" + sp.src + ")"; Ly.fx.style.webkitMaskSize = Ly.fx.style.maskSize = "100% 100%"; } }
     });
     if (H.lampIm) { H.lampEl = prep(H.lampIm, k); H.lampEl.className = "iil-l iil-lamp"; tilt.appendChild(H.lampEl); }
+    if (A.fx || A.card || H.id === "forks") { H.fxEl = mk("canvas", "iil-fx iil-paint"); tilt.appendChild(H.fxEl); }
     H.glowEl = sprite("iil-hover"); tilt.appendChild(H.glowEl); H.markEl = sprite("iil-mark"); tilt.appendChild(H.markEl);
     var sh = mk("div", "iil-sheen"); sh.style.webkitMaskImage = sh.style.maskImage = "url(" + A.full + ")"; sh.style.webkitMaskRepeat = sh.style.maskRepeat = "no-repeat";
     sh.style.webkitMaskSize = sh.style.maskSize = (A.size * k) + "px " + (A.size * k) + "px"; sh.style.webkitMaskPosition = sh.style.maskPosition = H.F[0][2] + "px " + H.F[1][2] + "px"; tilt.appendChild(sh); H.sheenEl = sh;
@@ -115,13 +123,19 @@
       spring(Ly.pop, 0, dt, 120, 10); if (Math.abs(Ly.pop.v) > 0.01) fidget = true;
       var ex = null; if (Math.abs(Ly.pop.x) > 0.0005 && Ly.popAt) { var c = ap3(H.F, Ly.popAt[0], Ly.popAt[1]); ex = mul3(T3(c[0], c[1]), mul3(S3(1 + 0.05 * Ly.pop.x), T3(-c[0], -c[1]))); }
       if (Ly.kind === "spin") { Ly.M = spinM(Ly, A.P, Ly.ang); Ly.Mi = inv3(Ly.M); if (Ly.el) place(H, Ly.el, Ly.M, Ly.box, Ly.depth, ex); }
-      else if (Ly.el) { Ly.M = null; place(H, Ly.el, I3, Ly.box, Ly.depth, ex); }
+      else if (Ly.el) { if (Ly.lift) { Ly.M = T3(0, -Ly.lift); Ly.Mi = T3(0, Ly.lift); } else Ly.M = null; place(H, Ly.el, Ly.M || I3, Ly.box, Ly.depth, ex); }
       if (Ly.els) { spring(Ly.fade, Ly.state, dt, 160, 22); Ly.els.forEach(function (e, j) { place(H, e, I3, Ly.boxes[j], Ly.depth, ex); e.style.opacity = String(Math.max(0, Math.min(1, j ? Ly.fade.x : 1 - Ly.fade.x))); }); if (Math.abs(Ly.fade.v) > 0.01) fidget = true; }
       if (Ly.orbits) orbitDraw(H, Ly);
       if (Ly.kind === "marks") marksDraw(H, Ly);
     });
-    if (H.lampEl) { place(H, H.lampEl, I3, A.lamps.box, 0.02, null); var li = H.lampOn == null ? roomOpen(H.pg) : H.lampOn, lp = A.lamps.at[li] || A.lamps.at[0], lr = A.lamps.r * 1.6;
-      H.lampEl.style.clipPath = "circle(" + (lr * H.k).toFixed(1) + "px at " + ((lp[0] - A.lamps.box[0]) * H.k).toFixed(1) + "px " + ((lp[1] - A.lamps.box[1]) * H.k).toFixed(1) + "px)"; }
+    if (H.lampEl) { place(H, H.lampEl, I3, A.lamps.box, 0.02, null); var li = H.lampOn == null ? roomOpen(H.pg) : H.lampOn;
+      if (A.lamps.boxes) { var bq = A.lamps.boxes[li] || A.lamps.boxes[0], lb = A.lamps.box, k2 = H.k;   /* (a valve: its own box) */
+        H.lampEl.style.clipPath = "inset(" + [(bq[1] - lb[1]) * k2, (lb[2] - bq[2]) * k2, (lb[3] - bq[3]) * k2, (bq[0] - lb[0]) * k2].map(function (v) { return Math.max(0, v).toFixed(1) + "px"; }).join(" ") + ")";
+        H.lampEl.style.opacity = String(H.lampFlick == null ? 1 : H.lampFlick); }
+      else { var lp = A.lamps.at[li] || A.lamps.at[0], lr = A.lamps.r * 1.6;
+        H.lampEl.style.clipPath = "circle(" + (lr * H.k).toFixed(1) + "px at " + ((lp[0] - A.lamps.box[0]) * H.k).toFixed(1) + "px " + ((lp[1] - A.lamps.box[1]) * H.k).toFixed(1) + "px)"; } }
+    if (H.fxEl && H.inst.paint) { var dpr2 = Math.min(2.5, W.devicePixelRatio || 1), fc = H.fxEl; if (fc.width !== Math.round(H.fitW * dpr2)) { fc.width = Math.round(H.fitW * dpr2); fc.height = Math.round(H.fitH * dpr2); fc.style.width = H.fitW + "px"; fc.style.height = H.fitH + "px"; }
+      var gx = fc.getContext("2d"); gx.setTransform(dpr2, 0, 0, dpr2, 0, 0); gx.clearRect(0, 0, H.fitW, H.fitH); if (H.inst.paint(H, gx, t0, calm)) fidget = true; }
     /* the lilac light on what the pointer rests on */
     var hv = H.hov && H.inst.glows && H.inst.glows.test(H.hov) ? partInfo(H, H.hov) : null; H.glowS = H.glowS || { x: 0, v: 0 }; spring(H.glowS, hv ? 1 : 0, dt, 60, 12);
     if (hv) H.glowAt = hv; if (H.glowAt) { var q = H.glowAt.q, P0 = H.glowAt.Ly.M ? ap3(H.glowAt.Ly.M, q.cx, q.cy) : [q.cx, q.cy]; glowAt(H, H.glowEl, P0[0], P0[1], Math.max(14, q.r * 0.75), 0.75 * Math.max(0, H.glowS.x), H.glowAt.Ly.depth + 0.05); }
@@ -131,11 +145,14 @@
     var tilting = Math.abs(T0.vx) + Math.abs(T0.vy) > 0.001 || Math.abs(T0.gx - T0.x) + Math.abs(T0.gy - T0.y) > 0.001;
     return moving || tilting || fidget || !calm;
   }
+  function orbPt(o) { var a = o.a0 + o.ang, e1 = o.e1 || [1, 0, 0], e2 = o.e2 || [0, 1, 0], ap = o.axis_point, ca = Math.cos(a) * o.r, sa = Math.sin(a) * o.r;
+    return [ap[0] + ca * e1[0] + sa * e2[0], ap[1] + ca * e1[1] + sa * e2[1], ap[2] + ca * e1[2] + sa * e2[2]]; }
   function orbitDraw(H, Ly) {
     var A = H.A, P = A.P, fx = Ly.fx, bw = H.fitW, bh = H.fitH, dpr = Math.min(2.5, W.devicePixelRatio || 1);
     if (fx.width !== Math.round(bw * dpr)) { fx.width = Math.round(bw * dpr); fx.height = Math.round(bh * dpr); fx.style.width = bw + "px"; fx.style.height = bh + "px"; }
     var g = fx.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, bw, bh); var sunW = pr(P, [0, 0, 1.3])[2];
-    Ly.orbits.forEach(function (o) { var a = o.a0 + o.ang, c = [o.axis_point[0] + o.r * Math.cos(a), o.axis_point[1] + o.r * Math.sin(a), o.axis_point[2]], p = pr(P, c), p0 = pr(P, o.centre), q0 = pr(P, o.axis_point);
+    Ly.orbits.forEach(function (o) { var c = orbPt(o), p = pr(P, c), p0 = pr(P, o.centre), q0 = pr(P, o.axis_point);
+      if (Ly.upright) { place(H, o.el, T3(p[0] - p0[0], p[1] - p0[1]), o.box, 0.4, null); return; }
       var s0 = ap3(H.F, q0[0], q0[1]), s1 = ap3(H.F, p[0], p[1]), gr = g.createLinearGradient(s0[0], s0[1], s1[0], s1[1]);
       gr.addColorStop(0, H.nt ? "rgba(150,146,170,.9)" : "rgba(236,234,244,.95)"); gr.addColorStop(1, H.nt ? "rgba(96,92,114,.9)" : "rgba(176,172,190,.95)");
       g.strokeStyle = gr; g.lineWidth = Math.max(1, 0.014 * 380 * H.k * 1.0); g.lineCap = "round"; g.beginPath(); g.moveTo(s0[0], s0[1]); g.lineTo(s1[0], s1[1]); g.stroke();
@@ -161,11 +178,13 @@
   }
   function hitAt(H, e) {
     if (!H.A || !H.ready) return null; var r = H.stage.getBoundingClientRect(), p = ap3(H.Fi, e.clientX - r.left, e.clientY - r.top);
-    for (var i = H.L.length - 1; i >= 0; i--) { var Ly = H.L[i]; if (Ly.orbits) { for (var j = 0; j < Ly.orbits.length; j++) { var o = Ly.orbits[j], a = o.a0 + o.ang, c = pr(H.A.P, [o.axis_point[0] + o.r * Math.cos(a), o.axis_point[1] + o.r * Math.sin(a), o.axis_point[2]]);
+    for (var i = H.L.length - 1; i >= 0; i--) { var Ly = H.L[i]; if (Ly.orbits) { for (var j = 0; j < Ly.orbits.length; j++) { var o = Ly.orbits[j], c = pr(H.A.P, orbPt(o)), c0 = pr(H.A.P, o.centre), dx = c[0] - c0[0], dy = c[1] - c0[1];
+          if (Ly.upright) { var bx = o.box; if (p[0] >= bx[0] + dx && p[0] <= bx[2] + dx && p[1] >= bx[1] + dy && p[1] <= bx[3] + dy) return { part: "cup" + o.i, layer: Ly.name, x: p[0], y: p[1] }; continue; }
           if (Math.hypot(p[0] - c[0], p[1] - c[1]) < Math.max(18, (o.box[2] - o.box[0]) * 0.6)) return { part: "pl" + o.i, layer: Ly.name, x: p[0], y: p[1] }; } continue; }
       if (!Ly.idm) continue; var q = Ly.M ? ap3(Ly.Mi, p[0], p[1]) : p, v = Ly.idm.at(q[0], q[1]); if (v) return { part: H.A.parts[v - 1], layer: Ly.name, x: p[0], y: p[1], rx: q[0], ry: q[1] }; }
     return null;
   }
+  function px2st(H, p) { return ap3(H.F, p[0], p[1]); }
   function pop(H, h) { var Ly = h && H.lay[h.layer]; if (Ly) { Ly.popAt = [h.x, h.y]; Ly.pop.v += 9; } H.sink.v += 6; }
 
   /* ---------- what each instrument does ---------- */
@@ -255,6 +274,109 @@
         if (o === "right") { var to = Math.min(n - 1, cur + 1); openRoom(ctx.pg, to); sayRoom2(ctx, to); if (words) { words.popAt = [h.x, h.y]; words.pop.v += 6; } return; }
         if (o === "left") { var bk = Math.max(0, cur - 1); openRoom(ctx.pg, bk); sayRoom2(ctx, bk); return; } H.wob.v += 3; },
       drag: function (dx) { var n = roomNames(ctx.pg).length || 6, cur = roomOpen(ctx.pg); if (Math.abs(dx) > 0.05) { var to = Math.max(0, Math.min(n - 1, cur + (dx < 0 ? 1 : -1))); if (to !== cur) { openRoom(ctx.pg, to); sayRoom2(ctx, to); } } } };
+  };
+  /* ---------- Mentes's new options (27 December 2026): five places, one for each model kept ---------- */
+  function sayModel(ctx, i) { var ms = models(); ctx.say(ms[i] ? t("model") + ": " + ms[i] : t("none")); }
+  BEH.cloches = function (H, ctx) {   /* crystal minds under glass: a press lifts a bell, and the mind beneath it is named */
+    var bells = [0, 1, 2, 3, 4].map(function (i) { return H.lay["bell" + i]; }), lift = bells.map(function () { return { x: 0, v: 0 }; }), hold = [0, 0, 0, 0, 0];
+    return { glows: /^(cup\d|heart)$/,
+      tick: function (t, dt, calm) { var m = false; bells.forEach(function (b, i) { hold[i] = Math.max(0, hold[i] - dt); spring(lift[i], hold[i] > 0 ? 1 : 0, dt, 24, 6.5); if (b) b.lift = Math.max(0, lift[i].x) * 60; if (Math.abs(lift[i].v) > 0.01 || hold[i] > 0) m = true; }); return m; },
+      hover: function (o) { var mm = /^cup(\d)$/.exec(o); if (mm) lift[+mm[1]].v += 0.7; },
+      press: function (o) { snd(); var mm = /^cup(\d)$/.exec(o); if (mm) { var i = +mm[1]; hold[i] = 1.3; sayModel(ctx, i); return; } if (o === "heart") { hold = [0.5, 0.7, 0.9, 1.1, 1.3]; return; } H.wob.v += 3; } };
+  };
+  BEH.bookwheel = function (H, ctx) {   /* the bookwheel: it turns a book to the top when pressed; its books stay level as it turns */
+    var wh = H.lay.wheel, bk = H.lay.books, r = rot0(), st = 72 * DEG;
+    return { glows: /^(cup\d|heart)$/,
+      tick: function (t, dt, calm) { if (!calm && !r.free && Math.abs(r.goal - r.x) < 0.001) r.goal += dt * 0.025; var m = turnSpring(r, dt, 10, 5); if (wh) wh.ang = r.x; if (bk) bk.orbits.forEach(function (o) { o.ang = r.x; }); return m || !calm; },
+      hover: function (o) { if (/^cup/.test(o)) r.v += 0.12; },
+      press: function (o) { snd(); var mm = /^cup(\d)$/.exec(o); if (mm) { var i = +mm[1]; r.free = false; r.goal = nearest(r.x, -i * st, 2 * Math.PI); sayModel(ctx, i); return; }
+        if (o === "heart") { r.free = true; r.v += 5; return; } r.free = true; r.v += 1.2; },
+      drag: function (dx) { r.free = true; r.v -= dx * 9; } };
+  };
+  BEH.valves = function (H, ctx) {   /* the valves: the one pressed (or under the pointer) glows; the meter's needle answers */
+    var nd = H.lay.needle, ned = { x: 0, v: 0 }; H.lampOn = 0;
+    return { glows: /^(cup\d|meter|lamp)$/,
+      tick: function (t, dt, calm) { spring(ned, calm ? 0 : 0.07 * Math.sin(t * 1.3), dt, 18, 3); if (nd) nd.ang = ned.x; H.lampFlick = calm ? 1 : 0.9 + 0.1 * Math.sin(t * 6.1 + Math.sin(t * 2.3) * 2); return !calm || Math.abs(ned.v) > 0.01; },
+      hover: function (o) { var mm = /^cup(\d)$/.exec(o); if (mm) H.lampOn = +mm[1]; },
+      press: function (o) { snd(); var mm = /^cup(\d)$/.exec(o); if (mm) { var i = +mm[1]; H.lampOn = i; ned.v += 4; sayModel(ctx, i); return; } if (o === "meter") { ned.v += 6; return; } H.wob.v += 3; } };
+  };
+  /* ---------- Concordia's new options: one place for each model joined, and their joining ---------- */
+  function sayPart(ctx, i) { var ps = blendParts(); ctx.say(ps[i] ? t("model") + ": " + ps[i] : t("pick")); }
+  function sayBlend(ctx) { var ps = blendParts(); ctx.say(ps.length ? ps.join(" \u00b7 ") : t("pick")); }
+  BEH.alembic = function (H, ctx) {   /* the alembic: bubbles rise in each flask, and drops fall from the still into the blend */
+    var fx = H.A.fx || { bubbles: [] }, bub = [], drops = [], rings = [], boil = [1, 1, 0.5], dripT = 1.2, seed = 7;
+    function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+    return { glows: /^(left|right|still|blend)$/,
+      tick: function (t, dt, calm) { var s = calm ? 0 : 1; boil = boil.map(function (b, k) { return b + ((k === 2 ? 0.5 : 1) - b) * Math.min(1, dt * 0.5); });
+        fx.bubbles.forEach(function (fb, k) { if (rnd() < dt * 3.2 * boil[k] * s) bub.push({ k: k, u: 0.2 + rnd() * 0.6, v: 0.95, r: 1.6 + rnd() * 2.6, w: rnd() * 6.28 }); });
+        bub.forEach(function (b) { b.v -= dt * (0.22 + b.r * 0.04); b.w += dt * 5; }); bub = bub.filter(function (b) { return b.v > 0.08; });
+        dripT -= dt * s; if (fx.drop && dripT <= 0) { drops.push({ y: 0, v: 0 }); dripT = 2.6 + rnd() * 1.5; }
+        drops.forEach(function (d) { d.v += dt * 1.9; d.y += d.v * dt; if (d.y >= 1 && !d.done) { d.done = true; rings.push({ a: 0 }); } }); drops = drops.filter(function (d) { return d.y < 1; });
+        rings.forEach(function (r) { r.a += dt * 1.6; }); rings = rings.filter(function (r) { return r.a < 1; }); return !!(s || bub.length || drops.length || rings.length); },
+      paint: function (H, g) {
+        fx.bubbles.forEach(function (fb, k) { var b0 = fb.box; bub.forEach(function (b) { if (b.k !== k) return; var x = b0[0] + (b0[2] - b0[0]) * (b.u + 0.04 * Math.sin(b.w)), y = b0[1] + (b0[3] - b0[1]) * b.v, q = px2st(H, [x, y]), r = b.r * H.k;
+          var gr = g.createRadialGradient(q[0] - r * 0.35, q[1] - r * 0.35, 0, q[0], q[1], r); gr.addColorStop(0, "rgba(255,255,255,.95)"); gr.addColorStop(0.5, H.nt ? "rgba(214,196,255,.55)" : "rgba(236,230,255,.5)"); gr.addColorStop(1, "rgba(200,180,255,0)");
+          g.fillStyle = gr; g.beginPath(); g.arc(q[0], q[1], r, 0, 6.2832); g.fill(); }); });
+        if (fx.drop) { var a = fx.drop[0], b = fx.drop[1]; drops.forEach(function (d) { var q = px2st(H, [a[0] + (b[0] - a[0]) * d.y, a[1] + (b[1] - a[1]) * d.y]), r = 3.4 * H.k + 1;
+            var gr = g.createRadialGradient(q[0] - r * 0.3, q[1] - r * 0.4, 0, q[0], q[1], r); gr.addColorStop(0, "rgba(240,232,255,1)"); gr.addColorStop(0.45, "rgba(150,110,250,.95)"); gr.addColorStop(1, "rgba(110,70,220,.2)");
+            g.fillStyle = gr; g.beginPath(); g.ellipse(q[0], q[1], r * 0.8, r * 1.15, 0, 0, 6.2832); g.fill(); });
+          rings.forEach(function (rr) { var q = px2st(H, b), R = (4 + 22 * rr.a) * H.k; g.strokeStyle = "rgba(220,206,255," + (0.7 * (1 - rr.a)).toFixed(3) + ")"; g.lineWidth = 1.2; g.beginPath(); g.ellipse(q[0], q[1], R, R * 0.32, 0, 0, 6.2832); g.stroke(); }); }
+        return bub.length > 0 || drops.length > 0 || rings.length > 0; },
+      press: function (o) { snd(); if (o === "left") { boil[0] = 4; sayPart(ctx, 0); return; } if (o === "right") { boil[1] = 4; sayPart(ctx, 1); return; }
+        if (o === "still") { dripT = 0; boil = [3, 3, 1]; return; } if (o === "blend") { boil[2] = 4; sayBlend(ctx); return; } H.wob.v += 3; } };
+  };
+  BEH.harmonograph = function (H, ctx) {   /* the harmonograph: two pendulums, and the one figure their two motions draw on the card */
+    var A = H.lay.penA, B = H.lay.penB, a = { x: 0.05, v: 0 }, b = { x: 0, v: 0.18 }, trail = [], wa = 2 * Math.PI * 0.52, wb = 2 * Math.PI * 0.78, cd = H.A.card;
+    return { glows: /^(left|right|card)$/,
+      tick: function (t, dt, calm) { var n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n;
+        for (var i = 0; i < n; i++) { a.v += (-wa * wa * a.x - 0.06 * a.v) * h; a.x += a.v * h; b.v += (-wb * wb * b.x - 0.06 * b.v) * h; b.x += b.v * h; }
+        if (!calm) { if (Math.abs(a.x) + Math.abs(a.v) / wa < 0.03) a.v += 0.04 * (a.v < 0 ? -1 : 1); if (Math.abs(b.x) + Math.abs(b.v) / wb < 0.03) b.v += 0.04 * (b.v < 0 ? -1 : 1); }
+        if (A) A.ang = calm ? 0 : a.x; if (B) B.ang = calm ? 0 : b.x; if (!calm) { trail.push([a.x, b.x]); if (trail.length > 1400) trail.shift(); } return !calm; },
+      paint: function (H, g, t0, calm) { if (!cd || calm || trail.length < 2) return false; var P = H.A.P, kk = cd.r / 0.16;
+        g.lineWidth = 1.3; g.lineCap = "round"; var n = trail.length, prev = null;
+        for (var i = 0; i < n; i += 2) { var u = Math.max(-cd.r, Math.min(cd.r, trail[i][0] * kk)), v = Math.max(-cd.r, Math.min(cd.r, trail[i][1] * kk)), q = pr(P, [cd.centre[0] + u, cd.centre[1] + v, cd.centre[2]]), s = px2st(H, q);
+          if (prev) { g.strokeStyle = H.nt ? "rgba(214,196,255," + (0.15 + 0.75 * i / n).toFixed(3) + ")" : "rgba(84,52,170," + (0.12 + 0.7 * i / n).toFixed(3) + ")"; g.beginPath(); g.moveTo(prev[0], prev[1]); g.lineTo(s[0], s[1]); g.stroke(); } prev = s; }
+        return true; },
+      press: function (o) { snd(); if (o === "left") { a.v += 0.9; sayPart(ctx, 0); return; } if (o === "right") { b.v += 0.9; sayPart(ctx, 1); return; } if (o === "card") { trail = []; sayBlend(ctx); return; } H.wob.v += 3; },
+      drag: function (dx) { a.v += dx * 3; } };
+  };
+  BEH.forks = function (H, ctx) {   /* the tuning forks: a press sets a fork's tines ringing, and its sound spreads in faint rings */
+    var L = { fa: [H.lay.fa_t0, H.lay.fa_t1], fb: [H.lay.fb_t0, H.lay.fb_t1] }, e = { fa: 0, fb: 0 }, ph = 0, rings = [], P = H.A.P;
+    var tips = { fa: pr(P, [-0.36, 0.05, 1.83]), fb: pr(P, [0.36, 0.05, 1.62]) };
+    function strike(f) { e[f] = 1; rings.push({ f: f, a: 0 }); }
+    return { glows: /^(left|right|mallet)$/,
+      tick: function (t, dt, calm) { ph += dt; ["fa", "fb"].forEach(function (f) { e[f] *= Math.exp(-dt * 1.4); var w = f === "fa" ? 9 : 13.5, A = 0.014 * e[f] * Math.sin(ph * 2 * Math.PI * w); if (L[f][0]) L[f][0].ang = A; if (L[f][1]) L[f][1].ang = -A; });
+        rings.forEach(function (r) { r.a += dt * 0.7; }); rings = rings.filter(function (r) { return r.a < 1; }); return e.fa > 0.005 || e.fb > 0.005 || rings.length > 0; },
+      paint: function (H, g) { rings.forEach(function (r) { var q = px2st(H, tips[r.f]), R = (10 + 120 * r.a) * H.k; g.strokeStyle = (H.nt ? "rgba(214,196,255," : "rgba(120,90,210,") + (0.5 * (1 - r.a)).toFixed(3) + ")"; g.lineWidth = 1.4; g.beginPath(); g.arc(q[0], q[1], R, 0, 6.2832); g.stroke(); }); return rings.length > 0; },
+      press: function (o) { snd(); if (o === "left") { strike("fa"); sayPart(ctx, 0); return; } if (o === "right") { strike("fb"); sayPart(ctx, 1); return; } if (o === "mallet") { strike("fa"); strike("fb"); sayBlend(ctx); return; } H.wob.v += 3; } };
+  };
+  /* ---------- Adamas's holders (8.92): beneath the page's own live diamond (modules/r292.js), which keeps every press of its own ----------
+     The owner's words (27 December 2026): "I don't want the diamond to be osbtructed, I want it in full view and with all of its
+     clickability and animation preserved"; her choices: the armillary bowl, the low coronet and the halo plinth, her drum kept as a choice.
+     The scene is told which holder stands beneath it (it hides its own drum, and raises the stone as far as a taller holder needs); a
+     press beneath the stone comes here from the scene; the star engraved in a holder sends the light through the stone. */
+  function holdTell(H, A) { H.holdWant = A ? [H.id, A.lift || 0] : ["", 0]; H.holdTries = 0; holdSend(H); }
+  function holdSend(H) { var w = H.holdWant; if (!w) return;
+    try { if (W.IngDiamond && IngDiamond.hold) { IngDiamond.hold(w[0], w[1]); holdVis(H); return; } } catch (e) {}
+    if (++H.holdTries < 90) setTimeout(function () { holdSend(H); }, 400); }
+  function holdVis(H) { var still = false; try { still = !!(W.IngDiamond && IngDiamond.still && IngDiamond.still()); } catch (e) {}   /* (the still stone, where the graphics card cannot draw the scene, has no holder) */
+    H.box.style.visibility = still ? "hidden" : ""; }
+  function holdShine() { try { if (W.IngDiamond && IngDiamond.shine) IngDiamond.shine(); } catch (e) {} }
+  function twinkle(H, n) { var u = 0, i = 0, chk = 0;   /* its stones lit one after another, softly; none at rest */
+    return function (t, dt, calm) { chk += dt; if (chk > 1.5) { chk = 0; holdVis(H); } if (calm) { H.lampOn = 0; H.lampFlick = 0; return false; }
+      u += dt / 1.1; if (u >= 1) { u = 0; i = (i + 1 + Math.floor(n / 3)) % n; } H.lampOn = i; H.lampFlick = Math.pow(Math.sin(Math.PI * u), 2); return true; }; }
+  BEH.hcradle = function (H, ctx) { var tw = twinkle(H, 4);
+    return { glows: /^(stones|horizon|meridians|star|base)$/, tick: function (t, dt, calm) { return tw(t, dt, calm); },
+      press: function (o) { snd(); if (o === "star") { holdShine(); return; } H.wob.v += 2.5; } };
+  };
+  BEH.hcrown = function (H, ctx) { var tw = twinkle(H, 8);
+    return { glows: /^(points|stones|coronet|star|foot)$/, tick: function (t, dt, calm) { return tw(t, dt, calm); },
+      press: function (o) { snd(); if (o === "star") { holdShine(); return; } H.wob.v += 2.5; } };
+  };
+  BEH.hhalo = function (H, ctx) { var ring = H.lay.halo, r = rot0(), st = 2 * Math.PI / 24, chk = 0;
+    return { glows: /^(halo|pearls|star|seat|plinth)$/,
+      tick: function (t, dt, calm) { chk += dt; if (chk > 1.5) { chk = 0; holdVis(H); } if (!calm && !r.free && Math.abs(r.goal - r.x) < 0.001) r.goal += dt * 0.05; var m = turnSpring(r, dt, 10, 5); if (ring) ring.ang = r.x; return m || !calm; },
+      press: function (o) { snd(); if (o === "halo") { r.free = false; r.goal = Math.round((r.x + 3 * st) / st) * st; return; } if (o === "star") { holdShine(); r.free = true; r.v += 3; return; } H.wob.v += 2.5; } };
   };
   BEH.globe = function (H, ctx) {
     var mk2 = H.lay.marks, v = 0;

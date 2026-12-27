@@ -40,7 +40,7 @@ def build(s, look):
         C.cyl("piv%d" % k, 0.04, 0.12, I.steel(look), loc=(x, 0, TZ - 0.06), rot=(math.radians(90), 0, 0), verts=24)
         C.tube("rod%d" % k, [(x, -0.02, TZ - 0.08), (x, -0.02, 0.36)], 0.014, I.silver(look, True))
         bob = C.cyl("bob%d" % k, 0.15, 0.06, I.enamel(look), verts=96); rim = C.torus("bobr%d" % k, 0.15, 0.018, I.silver(look, True), major=96, minor=12)
-        stand_up([bob, rim], (x, -0.04, 0.28))
-        hs = I.heart("bh%d" % k, 0.05, look, (0, 0, 0.03)); stand_up([o for o in s.objects if o.name.startswith("bh%d" % k)], (x, -0.075, 0.28))
+        star = I.engraved_star("bh%d" % k, 0.1, look, loc=(0, 0, 0.03), plate_r=0.125, into=[bob])   # her star engraved flush on each bob
+        stand_up([bob, rim] + star, (x, -0.04, 0.28))
 if __name__ == "__main__":
     I.main(build, "harmonograph", dict(el=18.0, az=-16.0))

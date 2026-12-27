@@ -157,6 +157,11 @@ def point(name, length, width, height, mats, rot=0.0, loc=(0, 0, 0)):
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o)
     for m in mats: me.materials.append(m)
     o.location = loc; o.rotation_euler = (0, 0, rot); return o
+def _crisp_cut(o):
+    """after a cut: the faces either side of a sharp edge keep their own shading, so that a flat face stays flat right up to the cut (without
+    it the cut's long thin faces borrow the walls' shading and the face shows streaks fanning out from the cut)"""
+    if not any(m.type == "EDGE_SPLIT" for m in o.modifiers):
+        es = o.modifiers.new("crisp", "EDGE_SPLIT"); es.split_angle = math.radians(50); es.use_edge_sharp = False
 def star_metal(look):
     """the engraved star's own colour, as her picture drew it and the turret's centre filled it (r304: violet by Day, pale lilac by Night)"""
     m, nt, b = C._bsdf("starm_" + look); C._set(b, "Base Color", ((0.141, 0.052, 0.497, 1) if look == "day" else (0.716, 0.617, 0.955, 1)))
@@ -185,10 +190,10 @@ def engraved_star(name, R, look, loc=(0, 0, 0), plate_r=None, plate_mat=None, de
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
     for f in me.polygons: f.use_smooth = False
     st = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(st); st.data.materials.append(star_metal(look)); obs.append(st)
-    cut(disc, cutters)
+    cut(disc, cutters); _crisp_cut(disc)
     if into:   # the part it lies in is cut round to take the disc, so that the disc lies level with it
         rc = C.cyl(name + "seat", pr + 0.002, 0.06, None, loc=(x0, y0, z0 - 0.03 + 0.012), verts=128)
-        for o in into: cut(o, [rc])
+        for o in into: cut(o, [rc]); _crisp_cut(o)
         cutters.append(rc)
     if rings:
         for k, rr in enumerate((pr * 0.92, pr * 0.97)): obs.append(C.torus(name + "ring%d" % k, rr, 0.0022, faint(look), loc=(x0, y0, z0 + 0.0003), major=160, minor=6))

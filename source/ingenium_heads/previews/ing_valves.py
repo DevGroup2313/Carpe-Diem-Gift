@@ -51,7 +51,7 @@ def build(s, look):
         C.lathe("getter%d" % i, [(0.1, z0 + 0.6), (0.06, z0 + 0.655), (0.015, z0 + 0.683), (0, z0 + 0.69)], 72, I.silver(look, True)).location = (x, 0.05, 0)
         C.box("plate%d" % i, (0.13, 0.05, 0.3), I.steel(look), loc=(x, 0.05, z0 + 0.32), bevel=0.006)
         C.tube("grid%d" % i, [(x - 0.045 + 0.09 * ((k % 2)), 0.05 - 0.03, z0 + 0.18 + k * 0.025) for k in range(13)], 0.003, I.silver(look, True))
-        C.tube("fil%d" % i, [(x - 0.02, 0.05 - 0.032, z0 + 0.16), (x - 0.02, 0.05 - 0.032, z0 + 0.48), (x + 0.02, 0.05 - 0.032, z0 + 0.48), (x + 0.02, 0.05 - 0.032, z0 + 0.16)], 0.006, I.glow(look, 0.5))
+        C.tube("fil%d" % i, [(x - 0.02, 0.05 - 0.032, z0 + 0.16), (x - 0.02, 0.05 - 0.032, z0 + 0.48), (x + 0.02, 0.05 - 0.032, z0 + 0.48), (x + 0.02, 0.05 - 0.032, z0 + 0.16)], 0.006, I.glow(look, 1.0 if look == "night" else 0.5))
         C.cyl("mica%d" % i, 0.095, 0.006, I.faint(look), loc=(x, 0.05, z0 + 0.5), verts=48)
         st = I.stud("stud%d" % i, (0, 0, 0), 0.03, look, None); nm = I.text_flat("num%d" % i, NUM[i], (0, 0, 0.025), 0.024, I.ink(look), "caps"); stand_up([st, nm], (x, -D / 2 - 0.02, 0.305))
 if __name__ == "__main__":

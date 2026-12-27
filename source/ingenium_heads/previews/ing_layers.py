@@ -66,6 +66,35 @@ SPEC = {
   "globe": dict(cam=dict(el=14.0, az=-18.0), face=False, band=dict(z=1.216, r=1.0, n=6, first=90, step=-60), layers=[
       L("base", None), L("sphere", r"^globe$", "sphere", holdout=r"^(meridian|dg\d+|horizon|hz_o|hz_i|r\d+|pole)"), L("marks", r"^(cl\d+|cs\d+_\d+|st\d+)$", "marks")],
       parts=[("band", r"^(horizon|hz_o|hz_i|r\d)"), ("globe", r"^(globe|cl\d+|cs\d+_\d+|st\d+)$"), ("stand", r"^(meridian|dg\d+|leg|foot|rope|pole)")]),
+  # Mentes's new options: five places, one for each model kept (cup0..cup4, as the turret's chambers)
+  "cloches": dict(cam=dict(el=14.0, az=-14.0), face=False, layers=[L("base", None)] + [L("bell%d" % i, r"^(bell|bellr|knob|kgem)%d$" % i, "lift") for i in range(5)],
+      parts=[("cup%d" % i, r"^(bell|bellr|knob|kgem|plinth|pring|coll|mind|stud|num)%d$" % i) for i in range(5)] + [("heart", r"^(cstar|col)"), ("case", r"^(tray|rope|inlay|word|eng)")]),
+  "bookwheel": dict(cam=dict(el=10.0, az=-16.0), face=False, layers=[
+      L("base", None), L("wheel", r"^(band|bandb|ropeo|ropei|wtop\d+|wbot\d+|spoke\d|bead\d|hub|hubr|heart)", "spin", pivot=(0, -0.02, 1.42), axis=(0, -1, 0)),
+      L("books", r"^book\d", "orbit", groups=[dict(rx=r"^book%d" % k, centre=(0.9 * math.cos(math.radians(90 + k * 72)), -0.16, 1.42 + 0.9 * math.sin(math.radians(90 + k * 72))),
+                                                 axis_point=(0, -0.16, 1.42), e1=(1, 0, 0), e2=(0, 0, 1)) for k in range(5)])],
+      parts=[("cup%d" % i, r"^book%d" % i) for i in range(5)] + [("heart", r"^(hub|heart)"), ("wheel", r"^(band|bandb|ropeo|ropei|wtop|wbot|spoke|bead)"), ("stand", r"^(foot|fband|rope|word|leg|brace|axle|boss)")]),
+  "valves": dict(cam=dict(el=16.0, az=-14.0), face=False, lamps=dict(rx=r"^fil%d$", n=5, k=2.6), layers=[
+      L("base", None), L("needle", r"^needle$", "spin", pivot=(0.5, -0.4, 0.104), axis=(0, -1, 0))],
+      parts=[("cup%d" % i, r"^(sock|sring|bulb|getter|plate|grid|fil|mica|stud|num)%d$" % i) for i in range(5)] + [("meter", r"^(meter|mrim|mt\d+|needle)$"), ("lamp", r"^(lamp|lampr)$"), ("case", r"^(chassis|deck|rope|band|word)")]),
+  # Concordia's: two places, one for each model joined (left, right), and their joining
+  "alembic": dict(cam=dict(el=14.0, az=-14.0), face=False, fx=dict(bubbles=["fl0q", "fl1q", "blendq"], drop=((0.0, -0.42, 0.75), (0.0, -0.42, 0.34))), layers=[L("base", None)],
+      parts=[("left", r"^(fl0|fl0q|fl0c|ring0|tl0\d|neck0)$"), ("right", r"^(fl1|fl1q|fl1c|ring1|tl1\d|neck1)$"), ("still", r"^(still|sband|word\d+|sh|finial|fgem)"),
+             ("blend", r"^(blend|blendq|blendc|spout|drop)$"), ("base", r"^base$")]),
+  "harmonograph": dict(cam=dict(el=18.0, az=-16.0), face=False, card=dict(centre=(0, 0, 1.02 + 0.066), r=0.33), layers=[
+      L("base", None), L("penA", r"^(rod0|bob0|bobr0|bh0.*)$", "spin", pivot=(-0.42, -0.02, 1.02 - 0.08), axis=(0, -1, 0)),
+      L("penB", r"^(rod1|bob1|bobr1|bh1.*)$", "spin", pivot=(0.42, -0.02, 1.02 - 0.08), axis=(0, -1, 0))],
+      parts=[("left", r"^(rod0|bob0|bobr0|bh0)"), ("right", r"^(rod1|bob1|bobr1|bh1)"), ("card", r"^(card|figure|turn|pen|tip|arm|post)"), ("table", r"^(table|band|rope|word|leg|foot|bar|piv)")]),
+  # the Adamas holders (Ingenium 8.93), beneath the page's own live diamond: seen through its scene's camera (ing_hold.py)
+  "hcradle": dict(module="ing_hold", shader_cam=True, face=False, lamps=dict(rx=r"^hs%d$", n=4, k=2.2), layers=[L("base", None)],
+      parts=[("stones", r"^hs\d"), ("horizon", r"^(horizon|horizone)$"), ("meridians", r"^(mer\d|tropic)$"), ("star", r"^star"), ("base", r"^(base|rope|band|word|post)")]),
+  "hcrown": dict(module="ing_hold", shader_cam=True, face=False, lamps=dict(rx=r"^cs%d$", n=8, k=2.2), layers=[L("base", None)],
+      parts=[("points", r"^fl\d"), ("stones", r"^cs\d"), ("coronet", r"^(coronet|corrim|corband)$"), ("star", r"^star"), ("foot", r"^(foot|rope|band|word|stem|knop)")]),
+  "hhalo": dict(module="ing_hold", shader_cam=True, face=False, layers=[L("base", None), L("halo", r"^(halo\d+|hring)$", "spin", pivot=(0, 0, 0.505), axis=(0, 0, 1))],
+      parts=[("halo", r"^(halo\d+|hring)$"), ("pearls", r"^pearl\d+"), ("star", r"^star"), ("seat", r"^seat$"), ("plinth", r"^(plinth|band)$")]),
+  "forks": dict(cam=dict(el=12.0, az=-14.0), face=False, layers=[
+      L("base", None)] + [L("%s_t%d" % (f, k), r"^%st%d$" % (f, k), "spin", pivot=(x, 0.05, 0.4 + 0.38 + 0.1), axis=(0, -1, 0)) for f, x in (("fa", -0.36), ("fb", 0.36)) for k in (0, 1)],
+      parts=[("left", r"^fa(t\d|col|stem|crown|gem)$"), ("right", r"^fb(t\d|col|stem|crown|gem)$"), ("mallet", r"^(cr\d|handle|head|hend)$"), ("box", r"^(box|face|rope|hole|dark|holer|word)")]),
 }
 
 def objs(s):
@@ -139,26 +168,31 @@ def id_render(s, out, names_ids, size):
 def main():
     args = sys.argv[sys.argv.index("--") + 1:]; name, out = args[0], args[1]; looks = ["day", "night"] if len(args) < 3 or args[2] == "both" else [args[2]]
     size = int(args[3]) if len(args) > 3 else 1100; samples = int(os.environ.get("ING_SAMPLES", "160")); spec = SPEC[name]
-    mod = importlib.import_module("ing_" + name); os.makedirs(out, exist_ok=True); meta = {"name": name, "size": size, "looks": {}}
+    mod = importlib.import_module(spec.get("module", "ing_" + name)); os.makedirs(out, exist_ok=True); meta = {"name": name, "size": size, "looks": {}}
+    build = mod.build_for(name) if hasattr(mod, "build_for") else mod.build
     for look in looks:
         d = os.path.join(out, look); os.makedirs(d, exist_ok=True)
-        C.reset(); I._F.clear(); s = bpy.context.scene; mod.build(s, look)
+        C.reset(); I._F.clear(); s = bpy.context.scene; build(s, look)
         if name == "panel":   # every lamp dark in the picture; the lit lamp is drawn on it in the app (the open room's)
             for o in s.objects:
                 if re.match(r"^lamp\d$", o.name): o.data.materials.clear(); o.data.materials.append(I.jewel(look))
         if spec["face"]: I.face_on(s)
-        I.lights(s, look); kw = dict(dict(dist=7.0, el=18.0, az=-14.0, lens=80), **spec["cam"]); cam = C.camera(s, **kw); C.fit(s, cam, 1.08)
+        I.lights(s, look)
+        if spec.get("shader_cam"): cam = s.camera   # (the Adamas holders: the scene's own camera, set by the build; nothing fitted)
+        else: kw = dict(dict(dist=7.0, el=18.0, az=-14.0, lens=80), **spec["cam"]); cam = C.camera(s, **kw); C.fit(s, cam, 1.08)
         bpy.context.view_layer.update(); root = s.objects.get("root"); M = root.matrix_world.copy() if (spec["face"] and root) else Matrix.Identity(4)
+        if spec.get("shader_cam") and "ing_M" in s: v = list(s["ing_M"]); M = Matrix([v[0:4], v[4:8], v[8:12], v[12:16]])   # (pivots given in the holder's own frame)
         P = proj_matrix(s, cam, size, size); allo = objs(s); names = [o.name for o in allo]
         lay_of = {o.name: layer_of(spec, o.name) for o in allo}
         lm = {"P": P, "layers": [], "parts": [p for p, _ in spec["parts"]]}
         # the whole picture first, as approved
-        def R(path, part=None):
+        def R(path, part=None, sz=None):
             if os.environ.get("ING_LAYER_REUSE") and os.path.exists(path): return
             if part: border(s, cam, part)
             else: s.render.use_border = False
-            I.render(s, path, look, size, samples); crisp(path); s.render.use_border = False
-        set_vis(s, set(names)); R(os.path.join(d, "full.png"), names)
+            I.render(s, path, look, sz or size, samples); crisp(path); s.render.use_border = False
+        # the whole picture, at half size: the app shows it only while the layers are made ready, and takes the sheen's outline from it
+        set_vis(s, set(names)); R(os.path.join(d, "full.png"), names, size // 2); lm["full_scale"] = 0.5
         for k, Ly in enumerate(spec["layers"]):
             mine = [n for n in names if lay_of[n] == k]
             if not mine: continue
@@ -169,6 +203,13 @@ def main():
             if Ly["kind"] in ("spin",):
                 piv = M @ Vector(Ly["pivot"]); ax = (M.to_3x3() @ Vector(Ly.get("axis", (0, 0, 1)))).normalized()
                 entry["pivot"] = list(piv); entry["axis"] = list(ax)
+            if Ly["kind"] == "orbit" and Ly.get("groups"):   # sprites carried round a wheel, kept upright (the bookwheel's books)
+                orb = []
+                for i, g in enumerate(Ly["groups"]):
+                    keep = {n for n in mine if re.search(g["rx"], n)}; set_vis(s, keep, catch=set(below)); f = os.path.join(d, "sprite_%s%d.png" % (Ly["name"], i)); R(f, list(keep))
+                    c = Vector(g["centre"]); ap = Vector(g["axis_point"]); e1 = Vector(g["e1"]); e2 = Vector(g["e2"]); v = c - ap
+                    orb.append({"i": i, "centre": list(c), "axis_point": list(ap), "e1": list(e1), "e2": list(e2), "r": v.length, "a0": math.atan2(v.dot(e2), v.dot(e1)), "box": bbox(f), "file": "sprite_%s%d.png" % (Ly["name"], i)})
+                entry["orbits"] = orb; entry["upright"] = True; lm["layers"].append(entry); continue
             if Ly["kind"] == "orbit":   # the planets apart: each a sprite; the arms drawn in the app from these points
                 orb = []
                 for i in range(6):
@@ -217,9 +258,36 @@ def main():
             for o in lamps:
                 q = world_to_camera_view(s, cam, o.matrix_world.translation); pts.append([q.x * size, (1 - q.y) * size])
             lm["lamps"] = {"file": "sprite_lamps.png", "at": pts, "r": 0.06 * size / 2.9}
+        if spec.get("lamps"):   # the lit pieces, one picture, and each piece's place in it (its box)
+            lp = spec["lamps"]; lit = [s.objects[n] for n in names if re.match(lp["rx"].replace("%d", r"\d"), n)]
+            for o in lit: o.data.materials.clear(); o.data.materials.append(I.glow(look, lp.get("k", 2.0)))
+            set_vis(s, set(o.name for o in lit)); f = os.path.join(d, "sprite_lamps.png"); R(f, [o.name for o in lit])
+            boxes = []
+            for i in range(lp["n"]):
+                o = s.objects[lp["rx"].replace("^", "").replace("$", "") % i]; xs, ys = [], []
+                for c in o.bound_box:
+                    q = world_to_camera_view(s, cam, o.matrix_world @ Vector(c)); xs.append(q.x * size); ys.append((1 - q.y) * size)
+                boxes.append([min(xs) - 6, min(ys) - 6, max(xs) + 6, max(ys) + 6])
+            lm["lamps"] = {"file": "sprite_lamps.png", "boxes": boxes}
+        if spec.get("fx"):   # the alembic's bubbles and its drop: where they are drawn in the picture
+            fx = spec["fx"]; fxo = {"bubbles": []}
+            for k, n in enumerate(fx.get("bubbles", [])):
+                o = s.objects[n]; xs, ys = [], []
+                for c in o.bound_box:
+                    q = world_to_camera_view(s, cam, o.matrix_world @ Vector(c)); xs.append(q.x * size); ys.append((1 - q.y) * size)
+                fxo["bubbles"].append({"box": [min(xs), min(ys), max(xs), max(ys)], "k": k})
+            if fx.get("drop"):
+                pts = []
+                for p in fx["drop"]:
+                    q = world_to_camera_view(s, cam, Vector(p)); pts.append([q.x * size, (1 - q.y) * size])
+                fxo["drop"] = pts
+            lm["fx"] = fxo
+        if spec.get("card"):   # the harmonograph's card, where the trace is drawn: its plane
+            cd = spec["card"]; lm["card"] = {"centre": list(M @ Vector(cd["centre"])), "e1": [1, 0, 0], "e2": [0, 1, 0], "r": cd["r"]}
         if spec.get("band"):
             b = spec["band"]; c = M @ Vector((0, 0, b["z"])); n = (M.to_3x3() @ Vector((0, 0, 1))).normalized(); e1 = (M.to_3x3() @ Vector((1, 0, 0))).normalized(); e2 = n.cross(e1)
             lm["band"] = {"centre": list(c), "e1": list(e1), "e2": list(e2), "r": b["r"], "n": b["n"], "first": b["first"], "step": b["step"]}
+        if spec.get("shader_cam"): lm["exact"] = True; lm["lift"] = float(s.get("ing_lift", 0.0)); lm["fit"] = float(s.get("ing_fit", 1.0))
         meta["looks"][look] = lm
         print("LAYERS", name, look, [x["name"] for x in lm["layers"]])
     json.dump(meta, open(os.path.join(out, "layers.json"), "w"), indent=1)

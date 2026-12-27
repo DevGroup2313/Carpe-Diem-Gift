@@ -33,7 +33,7 @@ def build(s, look):
     Z = 1.42; R = 0.9
     # the foot: a turned base with a rope edge, its enamel band engraved MENTES, and the frame's two legs rising to the axle
     C.lathe("foot", [(0, 0), (0.72, 0), (0.76, 0.05), (0.7, 0.12), (0.2, 0.16), (0.12, 0.2), (0, 0.2)], 120, I.body(look)); I.rope("rope", 0.74, 0.035, I.silver(look, True), z=0.06)
-    C.lathe("band", [(0.45, 0.13), (0.68, 0.11), (0.69, 0.13), (0.46, 0.155)], 120, I.enamel(look))
+    C.lathe("fband", [(0.45, 0.13), (0.68, 0.11), (0.69, 0.13), (0.46, 0.155)], 120, I.enamel(look))
     I.letters("word", "MENTES", 0.57, 0.152, 0.055, I.silver(look, True), "caps", start=270.0, inward=True, spacing=1.4)
     for sx in (-1, 1):
         C.tube("leg%d" % (sx > 0), [(sx * 0.42, 0.22, 0.12), (sx * 0.28, 0.22, 0.75), (sx * 0.08, 0.22, Z)], 0.035, I.silver(look))
@@ -49,8 +49,8 @@ def build(s, look):
     for k in range(5):
         a = math.radians(90 + k * 72); parts.append(C.tube("spoke%d" % k, [(0.12 * math.cos(a), 0.12 * math.sin(a), 0.0), ((R - 0.1) * math.cos(a), (R - 0.1) * math.sin(a), 0.0)], 0.024, I.silver(look, True)))
         a2 = a + math.radians(36); parts.append(C.sphere("bead%d" % k, 0.026, I.violet_metal(look), loc=((R - 0.02) * math.cos(a2), (R - 0.02) * math.sin(a2), 0.045), segs=16))
-    parts.append(C.cyl("hub", 0.15, 0.09, I.silver(look, True), verts=64)); parts.append(C.torus("hubr", 0.15, 0.014, I.silver(look, True), loc=(0, 0, 0.045), major=96, minor=8))
-    parts += [o for o in I.heart("heart", 0.09, look, (0, 0, 0.05))]; parts += [o for o in s.objects if o.name.startswith("heart") and o not in parts]
+    hub = C.cyl("hub", 0.15, 0.09, I.silver(look, True), verts=64); parts.append(hub); parts.append(C.torus("hubr", 0.15, 0.014, I.silver(look, True), loc=(0, 0, 0.045), major=96, minor=8))
+    parts += I.engraved_star("heart", 0.11, look, loc=(0, 0, 0.045), plate_r=0.135, into=[hub])   # her star engraved flush at the hub
     stand_up(parts, (0, -0.02, Z))
     # the five lecterns, each hanging level from its pin on the rim
     for k in range(5):
