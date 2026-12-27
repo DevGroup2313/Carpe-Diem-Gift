@@ -1,0 +1,62 @@
+/* PASS 1117 · THE PAGE: Carpe Diem's own look for it, by Day and by Night. A part lifts under the pointer (flat at rest, popped out under
+   it, sinking when pressed) and the chosen part wears a ring: Carpe Diem's teal by Day, its gold by Night. Never a light fill. */
+:root{--cdpg-ring:#1B6B93;--cdpg-gold:#8a6418;--cdpg-slate:#3f5068;--cdpg-soft:#4a4852}
+body[data-theme="night"]{--cdpg-ring:#d4b26a;--cdpg-gold:#e0bb63;--cdpg-slate:#b9c6d8;--cdpg-soft:#d8d2c4}
+.cd-pg-up{position:relative;z-index:3;transform:translateY(-2px);background-color:#ffffff;border-radius:12px;box-shadow:0 12px 26px rgba(16,42,58,.16),0 3px 8px rgba(16,42,58,.10);
+  transition:transform .16s ease,box-shadow .16s ease,background-color .16s ease;cursor:pointer}
+.cd-pg-ch{position:relative;z-index:3;outline:2px solid var(--cdpg-ring);outline-offset:3px;border-radius:12px}
+.cd-pg-ch.cd-pg-up{transform:translateY(-1px)}
+[data-cd-pg-hidden]{display:none !important}
+.cd-pg-add{margin:10px 0}
+#cd-pg-bar,#cd-pg-look{position:fixed;z-index:2147482000;display:flex;flex-wrap:wrap;align-items:center;padding:6px 8px;border-radius:16px;color:#1D1D1F;font-family:inherit;
+  background:linear-gradient(#ffffff,#f4f7f9);border:1px solid rgba(27,107,147,.22);box-shadow:0 16px 36px rgba(16,42,58,.20),0 3px 8px rgba(16,42,58,.12),inset 0 1px 0 #fff}
+#cd-pg-bar[hidden]{display:none}
+#cd-pg-look{flex-direction:column;align-items:stretch;padding:10px 12px}
+.cd-pg-what{margin:0 6px 0 4px;font-weight:600;font-size:12px;line-height:1.2;color:#454549;max-width:168px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cd-pg-k{margin:3px 2px;padding:6px 9px;border:0;border-radius:11px;font:inherit;font-weight:600;font-size:13px;line-height:1.2;color:#1D1D1F;cursor:pointer;
+  background:linear-gradient(#ffffff,#f1f5f8);box-shadow:0 2px 0 rgba(16,42,58,.12),0 3px 8px rgba(16,42,58,.08),inset 0 1px 0 #fff;transition:transform .12s ease,box-shadow .12s ease}
+.cd-pg-k:hover{transform:translateY(-2px);box-shadow:0 4px 0 rgba(16,42,58,.10),0 9px 18px rgba(16,42,58,.15),inset 0 1px 0 #fff}
+.cd-pg-k:active{transform:translateY(1px);box-shadow:inset 0 2px 5px rgba(16,42,58,.2)}
+.cd-pg-k[aria-pressed="true"]{background:linear-gradient(#e3eef4,#f1f6f9);box-shadow:inset 0 2px 5px rgba(16,42,58,.18);color:#145671}
+.cd-pg-lrow{display:flex;align-items:center;flex-wrap:wrap;margin:3px 0}
+.cd-pg-lname{min-width:76px;margin-right:6px;font-weight:600;font-size:12px;color:#454549}
+.cd-pg-sec{margin:16px 2px 4px;font-weight:700;font-size:13px;letter-spacing:.01em;color:#145671}
+.cd-pg-outline{margin-top:4px}
+.cd-pg-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:4px 0;padding:6px 8px;border-radius:12px;
+  transition:transform .16s ease,box-shadow .16s ease,background-color .16s ease}
+.cd-pg-row:hover{transform:translateY(-2px);background-color:#ffffff;box-shadow:0 10px 22px rgba(16,42,58,.12),0 2px 6px rgba(16,42,58,.08)}
+.cd-pg-sub{margin-left:18px}
+.cd-pg-off .cd-pg-name{opacity:.55}
+.cd-pg-name{flex:1 1 200px;min-width:0;margin-right:8px;padding:0;border:0;background:none;text-align:left;font:inherit;font-size:13px;line-height:1.35;color:inherit}
+button.cd-pg-name{cursor:pointer}
+button.cd-pg-name:hover .cd-pg-txt{text-decoration:underline}
+.cd-pg-kw{font-weight:600}
+.cd-pg-keys{display:flex;align-items:center;flex-wrap:wrap}
+.cd-pg-gone{margin:0 6px;font-style:italic;font-size:12px;opacity:.75}
+.cd-pg-field{flex:1 1 140px;min-width:0;padding:7px 10px;border-radius:10px;border:1px solid rgba(16,42,58,.16);background:#fbfcfd;color:inherit;font:inherit}
+/* the Studio steps aside to the right while The page is on */
+html body.cd-au-open.cd-pg-dock #cd-author{left:auto !important;right:0 !important;width:440px !important;max-width:46vw !important;
+  box-shadow:-18px 0 44px rgba(16,42,58,.20) !important;border-left:1px solid rgba(27,107,147,.22) !important}
+html body.cd-au-open.cd-pg-dock #cd-author .au-shell > #cd-au-rail{display:none !important}
+html body.cd-au-open.cd-pg-dock #cd-author .au-row .au-b{white-space:nowrap !important}
+html body.cd-au-open.cd-pg-dock #cd-author .au-shell > .au-pane{padding:16px 16px 48px 16px !important}
+html body.cd-au-open.cd-pg-dock #sticky-fab,html body.cd-au-open.cd-pg-dock #reminders-fab,html body.cd-au-open.cd-pg-dock #cd-quiet-fab,
+html body.cd-au-open.cd-pg-dock #cd-thought-fab,html body.cd-au-open.cd-pg-dock #cd-theme-fab,html body.cd-au-open.cd-pg-dock #horo-fab{right:calc(min(440px,46vw) + 44px) !important}
+html body.cd-au-open.cd-pg-dock #cd-dock-toggle{right:calc(min(440px,46vw) + 16px) !important}
+#cd-pg-note{position:fixed;top:16px;z-index:2147482001;transform:translateX(-50%);max-width:min(520px,48vw);padding:9px 15px;border-radius:12px;font-size:13px;font-weight:600;line-height:1.35;
+  color:#1D1D1F;background:linear-gradient(#ffffff,#f4f7f9);border:1px solid rgba(27,107,147,.24);box-shadow:0 14px 30px rgba(16,42,58,.18),0 3px 8px rgba(16,42,58,.10);pointer-events:none}
+#cd-pg-note[hidden]{display:none}
+/* by Night */
+body[data-theme="night"] .cd-pg-up{background-color:#1d2333;box-shadow:0 14px 30px rgba(0,0,0,.5),0 3px 9px rgba(0,0,0,.36)}
+body[data-theme="night"] #cd-pg-bar,body[data-theme="night"] #cd-pg-look{color:#ece7db;background:linear-gradient(#1d2333,#161b27);border-color:rgba(198,166,104,.42);
+  box-shadow:0 18px 40px rgba(0,0,0,.55),0 3px 9px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.06)}
+body[data-theme="night"] .cd-pg-what,body[data-theme="night"] .cd-pg-lname{color:#d8d2c4}
+body[data-theme="night"] .cd-pg-k{color:#ece7db;background:linear-gradient(#262d40,#1c2232);box-shadow:0 2px 0 rgba(0,0,0,.45),0 3px 8px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.07)}
+body[data-theme="night"] .cd-pg-k:hover{box-shadow:0 4px 0 rgba(0,0,0,.4),0 10px 20px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.07)}
+body[data-theme="night"] .cd-pg-k:active,body[data-theme="night"] .cd-pg-k[aria-pressed="true"]{background:linear-gradient(#161b27,#1d2333);box-shadow:inset 0 2px 6px rgba(0,0,0,.55);color:#e0bb63}
+body[data-theme="night"] .cd-pg-sec{color:#d4b26a}
+body[data-theme="night"] .cd-pg-row:hover{background-color:#1d2333;box-shadow:0 12px 26px rgba(0,0,0,.45),0 2px 7px rgba(0,0,0,.32)}
+body[data-theme="night"] .cd-pg-field{background:#161b27;border-color:rgba(198,166,104,.3)}
+body[data-theme="night"] #cd-pg-note{color:#ece7db;background:linear-gradient(#1d2333,#161b27);border-color:rgba(198,166,104,.42);box-shadow:0 16px 34px rgba(0,0,0,.55)}
+html body[data-theme="night"].cd-au-open.cd-pg-dock #cd-author{box-shadow:-18px 0 44px rgba(0,0,0,.55) !important;border-left-color:rgba(198,166,104,.38) !important}
+@media (prefers-reduced-motion:reduce){.cd-pg-up,.cd-pg-row,.cd-pg-k{transition:none}}
