@@ -24,14 +24,22 @@
     if (!o) {
       o = made[pg] = K.hero({ eyebrow: say(EYE[pg]), title: h ? h.textContent.trim() : "", lede: l ? l.textContent.trim() : "", keys: [], hint: "" });
       o.el.classList.add("ihx-plaque", "ihx-" + pg); sec.insertBefore(o.el, h || sec.firstChild); sec.classList.add("sk-on", "ihx-on");
+      /* 8.92: the head says what the page's own title and lede say, whenever they change (the Guide's first title, "Short guide", is
+         put in the place of "Guide" when the page is first shown; the head had kept the first words). Any change in the page outside
+         the head is enough to read them again, once a frame; words() writes only words that differ, so the head's own changes never
+         call it back */
+      if (W.MutationObserver) try { var q = 0, hd = o.el;
+        new W.MutationObserver(function (rs) { for (var i = 0; i < rs.length; i++) if (!hd.contains(rs[i].target)) { if (!q) q = W.requestAnimationFrame(function () { q = 0; words(pg); }); return; } })
+          .observe(sec, { childList: true, characterData: true, subtree: true }); } catch (e) {}
     }
     words(pg); return o.el;
   }
   function words(pg) { var o = made[pg], sec = D.getElementById("page-" + pg); if (!o || !sec) return;
     var h = sec.querySelector(":scope > .page-title"), l = sec.querySelector(":scope > .lede");
     var eb = o.el.querySelector(".skh-eyebrow span"), t = o.el.querySelector(".skh-title"), le = o.el.querySelector(".skh-lede");
-    if (eb) eb.textContent = say(EYE[pg]); if (t && h) t.textContent = h.textContent.trim(); if (le && l) le.textContent = l.textContent.trim();
-    o.el.setAttribute("aria-label", h ? h.textContent.trim() : ""); }
+    function put(n, v) { if (n && n.textContent !== v) n.textContent = v; }
+    put(eb, say(EYE[pg])); if (h) put(t, h.textContent.trim()); if (l) put(le, l.textContent.trim());
+    var al = h ? h.textContent.trim() : ""; if (o.el.getAttribute("aria-label") !== al) o.el.setAttribute("aria-label", al); }
   function hostOf(pg) {
     if (pg === "models") return D.querySelector("#page-models .tr-head");
     if (pg === "blend") return D.querySelector("#page-blend .bx-head");
@@ -42,12 +50,25 @@
       var host = hostOf(pg); if (!host) return; host.classList.add("ihx-head");
       if (!W.IngHeadPool || !W.ING_HX_CITIES || !W.ING_HX_CITIES[KIND[pg]] || host.querySelector(":scope > .ihx-pool")) return;
       host.classList.add("ihx-head");
-      try { var hd = W.IngHeadPool.head(host, KIND[pg]); if (hd) { live.push(hd); ask(); } } catch (e) { try { console.warn("Ingenium: the city of a head could not be drawn", e); } catch (x) {} }
+      try { var hd = W.IngHeadPool.head(host, KIND[pg]); if (hd) { live.push(hd); calm(host, hd); ask(); } } catch (e) { try { console.warn("Ingenium: the city of a head could not be drawn", e); } catch (x) {} }
     });
   }
-  var t0 = Date.now();
-  function frame() { raf = 0; if (D.hidden) return; var t = (Date.now() - t0) / 1000;
-    live.forEach(function (x) { if (x.cv && x.cv.offsetParent) { try { x.draw(t); } catch (e) {} } });
+  /* 8.92, the owner's words (27 December 2026): "please also make sure that these new 3D animations and designs are not overheating my
+     devices and making my fans go louder". A city is drawn at most 30 times a second while it is only looked at (a screen of 120 Hz drew
+     it 120 times), as often as the screen allows for a moment and a half after a touch, a drag or a wheel over its head, and not at all
+     while its head is out of view (scrolled away, or its page not shown); the rest after 30 s without a touch (IngGate) holds it as before */
+  var t0 = Date.now(), LASTF = 0, HOT = 0;
+  var IO = W.IntersectionObserver ? new W.IntersectionObserver(function (es) { es.forEach(function (e) { var x = e.target.__ihxCity; if (x) x.ihxSeen = e.isIntersecting; }); ask(); }) : null;
+  function calm(host, hd) {
+    if (IO) { host.__ihxCity = hd; IO.observe(host); }
+    ["pointerdown", "pointermove", "wheel", "touchstart", "touchmove"].forEach(function (ev) { host.addEventListener(ev, function () { HOT = Date.now(); ask(); }, { passive: true }); });
+  }
+  function frame(ts) { raf = 0; if (D.hidden) return;
+    var on = live.filter(function (x) { return x.ihxSeen !== false && x.cv && x.cv.offsetParent; });
+    if (!on.length) { LASTF = 0; return; }   /* woken again when a head comes into view */
+    if (Date.now() - HOT > 1500 && LASTF && ts - LASTF < 32) { ask(); return; }
+    LASTF = ts; var t = (Date.now() - t0) / 1000;
+    on.forEach(function (x) { try { x.draw(t); } catch (e) {} });
     ask(); }
   function ask() { if (!raf && !D.hidden) raf = W.requestAnimationFrame(frame); }
   D.addEventListener("visibilitychange", function () { if (!D.hidden) ask(); });
