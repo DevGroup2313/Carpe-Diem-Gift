@@ -44,12 +44,13 @@ SPEC = {
       parts=[("band", r"^(band|r\d)"), ("g1", r"^g1$"), ("g2", r"^g2$"), ("g3", r"^g3$"), ("bal", r"^(bal|arm\d|ts\d+|hair)$"), ("bridge", r"^(br\d|sc\d|cht\d|j\d|mk)"),
              ("case", r"^(case|rope|plate)")]),
   "dial": dict(cam=dict(el=14.0, az=-14.0), face=True, band=dict(z=0.163, r=1.11, n=8, first=90, step=-45), layers=[
-      L("base", None), L("face", r"^(face|t\d+|n\d+|eng\d)", "spin", pivot=(0, 0, 0.163)),
+      L("base", None), L("face", r"^(face|t\d+|n\d+|eng\d)", "spin", pivot=(0, 0, 0.163)), L("knob", r"^(knob|kn\d+|cap|rose|heart)", "static"),
       L("lever", r"^(lever|lb)$", "spin", pivot=(1.48, -0.25, 0.0), axis=(1, 0, 0))],
       parts=[("band", r"^(band|r\d)"), ("knob", r"^(knob|kn\d+|cap|rose|heart)"), ("face", r"^(face|t\d+|n\d+|eng\d)"), ("lever", r"^(lever|lb)$"), ("case", r"^(bezel|rope|idx)")]),
   "gyro": dict(cam=dict(el=10.0, az=-20.0), face=False, layers=[
       L("base", None), L("outer", r"^(outer|outer_e|s\d(n)?)$", "spin", pivot=(0, 0, 1.25), axis=(0, -1, 0)),
-      L("rotor", r"^(rstar.*)$", "spin", pivot=(0.06 * math.sin(math.radians(35)), -0.06 * math.cos(math.radians(35)), 1.25), axis=(math.sin(math.radians(35)), -math.cos(math.radians(35)), 0), holdout=r"^mid$")],
+      L("rotor", r"^(rstar.*)$", "spin", pivot=(0.06 * math.sin(math.radians(35)), -0.06 * math.cos(math.radians(35)), 1.25), axis=(math.sin(math.radians(35)), -math.cos(math.radians(35)), 0), holdout=r"^mid$"),
+      L("over", r"^(axle|j1)$", "static")],
       parts=[("s%d" % i, r"^s%d(n)?$" % i) for i in range(8)] + [("outer", r"^(outer|outer_e)$"), ("rotor", r"^(rotor|rrim|axle|j1|rstar.*)$"), ("frame", r"^(mid|fork|foot|rope|post)")]),
   "panel": dict(cam=dict(el=16.0, az=-12.0), face=True, layers=[
       L("base", None), L("sel", r"^pointer$", "spin", pivot=(-0.6, -0.05, 0.32)), L("kb0", r"^kd0$", "spin", pivot=(0.5, 0.48, 0.175)),
@@ -97,8 +98,10 @@ SPEC = {
       parts=[("left", r"^fa(t\d|col|stem|crown|gem)$"), ("right", r"^fb(t\d|col|stem|crown|gem)$"), ("mallet", r"^(cr\d|handle|head|hend)$"), ("box", r"^(box|face|rope|hole|dark|holer|word)")]),
 }
 
+CUT = set()   # (27 December 2026) the cutters: the meshes the build left hidden, taken once, before any layer hides a part
 def objs(s):
-    return [o for o in s.objects if o.type in ("MESH", "CURVE", "FONT") and not (o.type == "MESH" and (o.display_type == "WIRE" or (o.hide_render and o.name.startswith(("hole", "h")))))]
+    # a part a layer hid stays a part (it was taken for a cutter when its name began with h: the halo's stones, the hub, her star "heart")
+    return [o for o in s.objects if o.type in ("MESH", "CURVE", "FONT") and not (o.type == "MESH" and (o.display_type == "WIRE" or o.name in CUT))]
 def layer_of(spec, name):
     for k, Ly in enumerate(spec["layers"]):
         if k and Ly["rx"] and re.search(Ly["rx"], name): return k
@@ -177,6 +180,7 @@ def main():
             for o in s.objects:
                 if re.match(r"^lamp\d$", o.name): o.data.materials.clear(); o.data.materials.append(I.jewel(look))
         if spec["face"]: I.face_on(s)
+        CUT.clear(); CUT.update(o.name for o in s.objects if o.type == "MESH" and o.hide_render)
         I.lights(s, look)
         if spec.get("shader_cam"): cam = s.camera   # (the Adamas holders: the scene's own camera, set by the build; nothing fitted)
         else: kw = dict(dict(dist=7.0, el=18.0, az=-14.0, lens=80), **spec["cam"]); cam = C.camera(s, **kw); C.fit(s, cam, 1.08)
