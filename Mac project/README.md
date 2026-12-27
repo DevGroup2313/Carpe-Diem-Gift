@@ -7,11 +7,19 @@ distributed copy carries a build marker.
 
 # Carpe Diem for Mac
 
-**Build 1116, 26 December 2026.** The About panel in the app ends with
-"Build 1116 · 528171116". Finder's Get Info on the app shows
-version 1116.
+**Build 1117, 27 December 2026.** The About panel in the app ends with
+"Build 1117 · 528171117". Finder's Get Info on the app shows
+version 1117.
 
-## New in build 1116
+## New in build 1117
+
+The Author Studio has a new room, The page. Point at any part of Carpe Diem and it lifts; press it, and a bar beside it
+rewrites it where it stands, copies, cuts, pastes, deletes or moves it, chooses the part around it, adds after it, or changes
+its look: its size, its weight, its alignment and its colour, in colours of its own by Day and by Night. The Studio steps aside
+to the right while you work, so the page stays in view. Every change is kept on your device, written in the Studio's log with
+its Undo, held in your saved versions, and laid again each time Carpe Diem draws the page. The room reads in English and in French.
+
+## Earlier, in build 1116
 
 On the Quiet Screen, the waterfalls of the elven valley and of Velaris are now real water, filmed at real falls in Yosemite
 and in the Grand Canyon, and each stands where such a fall would: the great falls at the head of their valleys, down a high
