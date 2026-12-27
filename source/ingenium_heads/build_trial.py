@@ -17,7 +17,7 @@ with tempfile.TemporaryDirectory() as tmp:
     ccss = open(tmp + "/port/ing_cities.css", encoding="utf-8").read()
 glue = open(os.path.join(HERE, "ing_heads.js"), encoding="utf-8").read(); hcss = open(os.path.join(HERE, "ing_heads.css"), encoding="utf-8").read()
 with tempfile.TemporaryDirectory() as tmp2:
-    subprocess.run([sys.executable, os.path.join(HERE, "instruments", "port_inst.py"), tmp2], check=True)
+    subprocess.run([sys.executable, os.path.join(HERE, "instruments", "port_inst_img.py"), tmp2], check=True)
     ijs = open(tmp2 + "/ing_inst3d.js", encoding="utf-8").read(); icss = open(tmp2 + "/ing_inst3d.css", encoding="utf-8").read()
 cities = {}
 for kind, c in ((("summit", "babylon"), ("ridge2", "rome"), ("sea", "pharos"), ("ridge", "athens")) if WITH_CITIES else ()):
@@ -26,6 +26,11 @@ for kind, c in ((("summit", "babylon"), ("ridge2", "rome"), ("sea", "pharos"), (
     m["places"] = [dict(id=p[0], az=round((p[1] + p[2]) / 2, 2), w=round((p[2] - p[1]) / 2, 2), el=round((p[3] + p[4]) / 2, 2), h=round((p[4] - p[3]) / 2, 2), n=said[p[0]]["n"], l=said[p[0]]["l"]) for p in words["places"]]
     planes = {k: "data:image/webp;base64," + base64.b64encode(open(d + "/city_%s.webp" % k, "rb").read()).decode() for k in ("Y_day", "C_day", "Y_night", "C_night", "A", "D")}
     cities[kind] = dict(id=words["id"], name=name, part=part, walk=words.get("walk", 0), meta=m, planes=planes)
+# the approved instruments: their models (ing_export.py, compressed by gltfpack), and the loader and decoder of three r128 (MIT)
+# 27 December 2026: the approved instruments as their own pictures, in layers (ing_layers.py, packed by instruments/pack_img.py)
+IMG_JS = OPTS.get("img", "/tmp/claude-0/-home-user-Carpe-Diem-Gift/f64f15f9-a17b-5c43-ba45-c59f8db15518/scratchpad/lay/ing_inst_img.js")
+glb = open(IMG_JS, encoding="utf-8").read() if os.path.exists(IMG_JS) else "window.ING_INST_IMG={};"
+vend = ""
 heights = "data:image/webp;base64," + base64.b64encode(open("/home/user/ingenium-mac-mini/source/build/phaistos/renders/land/heights.webp", "rb").read()).decode()
 s = open(os.path.join(page, "ingenium.html"), encoding="utf-8", errors="surrogateescape").read()
 # the heads' kit's colours, given to the Guide and Settings as to the four pages that share them (only the lists naming all four)
@@ -51,7 +56,7 @@ for a, b in (('var root=$("ingQuiet");if(!root)return;opener=from||null;', 'var 
     s = s.replace(a, b)
 i = s.rindex("</body>")
 js = ("window.ING_HX_HEIGHTS=" + json.dumps(heights) + ";\nwindow.ING_HX_CITIES=" + json.dumps(cities, separators=(",", ":"), ensure_ascii=False) + ";\n"
-      + pool + "\n" + ui + "\n" + glue + "\n" + ijs).replace("</script", "<\\/script").replace("</", "<\\/")
+      + pool + "\n" + ui + "\n" + glue + "\n" + vend + "\n" + glb + "\n" + ijs).replace("</script", "<\\/script").replace("</", "<\\/")
 s = s[:i] + '<style id="ihx-css">' + ccss + "\n" + hcss + "\n" + icss + "</style><script>" + js + "</script>" + s[i:]
 open(os.path.join(out, "ingenium.html"), "w", encoding="utf-8", errors="surrogateescape").write(s)
 for f in os.listdir(page):

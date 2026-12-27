@@ -17,6 +17,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "phaistos_heads", "instruments", "previews"))
 import ipv_common as C   # noqa: E402  (reset, shapes, camera, fit; its materials and lights are Phaistos's and are not used here)
 FINISH = os.environ.get("FINISH", "both")
+# ING_LOOK: "v1" is the look the owner approved on 27 December 2026; "v2" (the default) is that look refined at her word the same day:
+# "the light silver metal is too smooth and glossy and [lacks] colour contrast and definition for the Settings page instrument and the
+# control panel, basically they all need to be sharpened and look more crisp and sharp, this goes for all of the pages and their
+# instruments." So in v2 the silver is satin, turned with fine lines that break its light; the markings are darker; the edges catch a
+# smaller, crisper light; and the pictures are rendered larger and sharper.
+V2 = os.environ.get("ING_LOOK", "v2") != "v1"
 FONTS = os.environ.get("ING_FONTS", "")
 _F = {}
 def font(kind):
@@ -35,19 +41,57 @@ def _bump(nt, b, scale, strength, kind="noise"):
     else:
         t.wave_type = "RINGS"; t.inputs["Scale"].default_value = scale; t.inputs["Distortion"].default_value = 0.6; t.inputs["Detail"].default_value = 2
     nt.links.new(t.outputs["Fac"] if "Fac" in t.outputs else t.outputs[0], bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"], b.inputs["Normal"]); return t
+def _grain(nt, b, period=0.010, strength=0.05, distortion=2.0, kind="rings", tangent=True, profile="SIN"):
+    """the metal's own grain (v2): fine lines turned round the part's own centre (or drawn straight across it), cut so shallow that they
+    only break the light, as on a turned or brushed watch part; and its sheen drawn out along them"""
+    tc = nt.nodes.new("ShaderNodeTexCoord"); w = nt.nodes.new("ShaderNodeTexWave"); w.wave_type = "RINGS" if kind == "rings" else "BANDS"
+    try:
+        if kind == "rings": w.rings_direction = "Z"
+        else: w.bands_direction = "X"
+    except Exception: pass
+    w.inputs["Scale"].default_value = 0.314 / period; w.inputs["Distortion"].default_value = distortion; w.inputs["Detail"].default_value = 3
+    try: w.wave_profile = profile
+    except Exception: pass
+    try: w.inputs["Detail Scale"].default_value = 1.5
+    except Exception: pass
+    nt.links.new(tc.outputs["Object"], w.inputs["Vector"])
+    bp = nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = strength
+    try: bp.inputs["Distance"].default_value = 0.01
+    except Exception: pass
+    nt.links.new(w.outputs["Fac"], bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"], b.inputs["Normal"])
+    if tangent and kind == "rings":
+        tg = nt.nodes.new("ShaderNodeTangent"); tg.direction_type = "RADIAL"; tg.axis = "Z"
+        try: nt.links.new(tg.outputs["Tangent"], b.inputs["Tangent"])
+        except Exception: pass
+    return w
 def silver(look, polish=False):
     if look == "night": rgb, r = ((0.42, 0.41, 0.47) if polish else (0.30, 0.29, 0.34)), (0.18 if polish else 0.30)
     else: rgb, r = ((0.95, 0.95, 0.97) if polish else (0.86, 0.86, 0.90)), (0.16 if polish else 0.28)
+    if V2: r = (0.27 if polish else 0.40) + (0.02 if look == "night" else 0.0)
     m, nt, b = C._bsdf("silver%s_%s" % ("p" if polish else "", look)); C._set(b, "Base Color", (*rgb, 1)); C._set(b, "Metallic", 1.0); C._set(b, "Roughness", r)
+    if V2:
+        g = float(os.environ.get("ING_GRAIN", "1")); C._set(b, "Anisotropic", 0.45 if polish else 0.6); _grain(nt, b, 0.011 if polish else 0.014, (0.07 if polish else 0.13) * g, 1.2); return m
     C._set(b, "Anisotropic", 0.35); _bump(nt, b, 900, 0.03); return m
+def steel(look):
+    """(v2) a darker satin steel beside the bright silver, so that the parts stand apart: grey steel by Day, near black by Night"""
+    rgb = (0.36, 0.355, 0.40) if look == "day" else (0.16, 0.155, 0.19)
+    m, nt, b = C._bsdf("steel_" + look); C._set(b, "Base Color", (*rgb, 1)); C._set(b, "Metallic", 1.0); C._set(b, "Roughness", 0.36)
+    C._set(b, "Anisotropic", 0.5); _grain(nt, b, 0.010, 0.05); return m
 def violet_metal(look):
     m, nt, b = C._bsdf("vmetal_" + look); C._set(b, "Base Color", ((0.50, 0.33, 0.90, 1) if look == "day" else (0.46, 0.29, 0.86, 1))); C._set(b, "Metallic", 1.0); C._set(b, "Roughness", 0.26); return m
 def enamel(look):
     m, nt, b = C._bsdf("enamel_" + look); C._set(b, "Base Color", ((0.052, 0.016, 0.175, 1) if look == "day" else (0.038, 0.011, 0.13, 1))); C._set(b, "Roughness", 0.24)
     C._set(b, "Coat Weight", 0.55); C._set(b, "Coat Roughness", 0.12); C._set(b, "Subsurface Weight", 0.06); _bump(nt, b, 260, 0.04); return m
-def face(look):
+def face(look, turned=True):
     """a pearl dial turned with fine engine lines by Day; deep violet with the same lines by Night"""
-    m, nt, b = C._bsdf("face_" + look)
+    m, nt, b = C._bsdf("face_" + look + ("" if turned else "_paper"))
+    if V2:
+        # (v2) the pearl a shade deeper, so that it never washes out; turned with a fine guilloche of waved rings (paper stays plain)
+        if look == "day": C._set(b, "Base Color", (0.88, 0.87, 0.93, 1)); C._set(b, "Roughness", 0.40); C._set(b, "Sheen Weight", 0.4); C._set(b, "Coat Weight", 0.15)
+        else: C._set(b, "Base Color", (0.075, 0.04, 0.17, 1)); C._set(b, "Roughness", 0.40); C._set(b, "Coat Weight", 0.2)
+        if turned: _grain(nt, b, 0.016, 0.10, 3.5, tangent=False)
+        else: _bump(nt, b, 260, 0.02)
+        return m
     if look == "day": C._set(b, "Base Color", (0.93, 0.92, 0.97, 1)); C._set(b, "Roughness", 0.42); C._set(b, "Sheen Weight", 0.5); C._set(b, "Coat Weight", 0.15)
     else: C._set(b, "Base Color", (0.075, 0.04, 0.17, 1)); C._set(b, "Roughness", 0.40); C._set(b, "Coat Weight", 0.2)
     _bump(nt, b, 42, 0.06, "wave"); return m
@@ -60,6 +104,7 @@ def glow(look, k=1.0):
     C._set(b, "Emission Strength", (2.4 if look == "night" else 0.25) * k); C._set(b, "Roughness", 0.3); return m
 def ink(look):
     m, nt, b = C._bsdf("ink_" + look); C._set(b, "Base Color", ((0.16, 0.10, 0.34, 1) if look == "day" else (0.78, 0.70, 0.98, 1))); C._set(b, "Roughness", 0.5)
+    if V2 and look == "day": C._set(b, "Base Color", (0.075, 0.04, 0.20, 1))
     if look == "night": C._set(b, "Emission Color", (0.70, 0.58, 1.0, 1)); C._set(b, "Emission Strength", 0.6)
     return m
 def jewel(look):
@@ -72,12 +117,14 @@ def body(look):
 # ---------- parts in the compass's family ----------
 def rope(name, R, r, mat, twists=None, z=0.0):
     """a twisted silver rope round a ring: two strands wound about each other"""
-    tw = twists or int(R * 90); obs = []
+    tw = twists or int(R * 90); obs = []; light = bool(os.environ.get("ING_EXPORT")); N = 4 * tw * 3 if light else 1440
     for ph in (0.0, math.pi):
         pts = []
-        for k in range(0, 1441):
-            t = k / 1440 * 2 * math.pi; a = tw * t + ph; rad = R + r * 0.42 * math.cos(a); pts.append((rad * math.cos(t), rad * math.sin(t), z + r * 0.42 * math.sin(a)))
-        obs.append(C.tube(name + str(ph), pts, r * 0.58, mat, closed=True, res=6))
+        for k in range(0, N + 1):
+            t = k / N * 2 * math.pi; a = tw * t + ph; rad = R + r * 0.42 * math.cos(a); pts.append((rad * math.cos(t), rad * math.sin(t), z + r * 0.42 * math.sin(a)))
+        tb = C.tube(name + str(ph), pts, r * 0.58, mat, closed=True, res=2 if light else 6)
+        if light: tb.data.resolution_u = 1     # (for the app: a few points to each twist, made round by its normals)
+        obs.append(tb)
     return C.join(name, obs)
 def letters(name, text, R, z, size, mat, kind="caps", start=90.0, inward=False, spacing=1.0, depth=0.006):
     """words set round a circle, each letter standing on the ring, read from left to right across the top (or the foot)"""
@@ -86,6 +133,7 @@ def letters(name, text, R, z, size, mat, kind="caps", start=90.0, inward=False, 
     for i, ch in enumerate(text):
         if ch == " ": continue
         cu = bpy.data.curves.new(name + str(i), "FONT"); cu.body = ch; cu.size = size; cu.extrude = depth; cu.align_x = "CENTER"; cu.align_y = "CENTER"
+        if os.environ.get("ING_EXPORT"): cu.resolution_u = 3
         if f: cu.font = f
         o = bpy.data.objects.new(name + str(i), cu); bpy.context.scene.collection.objects.link(o); o.data.materials.append(mat)
         a = a0 - per * i * (1 if not inward else -1); o.location = (R * math.cos(a), R * math.sin(a), z)
@@ -93,6 +141,7 @@ def letters(name, text, R, z, size, mat, kind="caps", start=90.0, inward=False, 
     return obs
 def text_flat(name, s, loc, size, mat, kind="caps", rot=0.0, depth=0.006):
     cu = bpy.data.curves.new(name, "FONT"); cu.body = s; cu.size = size; cu.extrude = depth; cu.align_x = "CENTER"; cu.align_y = "CENTER"
+    if os.environ.get("ING_EXPORT"): cu.resolution_u = 3
     f = font(kind)
     if f: cu.font = f
     o = bpy.data.objects.new(name, cu); bpy.context.scene.collection.objects.link(o); o.data.materials.append(mat); o.location = loc; o.rotation_euler = (0, 0, rot); return o
@@ -117,7 +166,9 @@ def rose(name, R, look, n=8, z=0.0):
     return obs
 def faint(look):
     """an engraved line: grey silver by Day, a faint lilac by Night (never a bright ring)"""
-    m, nt, b = C._bsdf("faint_" + look); C._set(b, "Base Color", ((0.55, 0.54, 0.60, 1) if look == "day" else (0.30, 0.24, 0.46, 1))); C._set(b, "Metallic", 0.6); C._set(b, "Roughness", 0.4); return m
+    m, nt, b = C._bsdf("faint_" + look); C._set(b, "Base Color", ((0.55, 0.54, 0.60, 1) if look == "day" else (0.30, 0.24, 0.46, 1))); C._set(b, "Metallic", 0.6); C._set(b, "Roughness", 0.4)
+    if V2 and look == "day": C._set(b, "Base Color", (0.36, 0.35, 0.42, 1))
+    return m
 def engine_rings(name, r0, r1, n, z, look, width=0.0025, skip=None):
     """fine engraved circles across a face, as the compass's dial has; none across the openings listed in skip ((radius, half width))"""
     out = []
@@ -136,6 +187,10 @@ def striped(look):
     """a movement's plate: satin silver turned with broad, fine stripes (as the finest watch plates are), gunmetal by Night"""
     m, nt, b = C._bsdf("striped_" + look); C._set(b, "Base Color", ((0.84, 0.84, 0.88, 1) if look == "day" else (0.33, 0.32, 0.38, 1))); C._set(b, "Metallic", 1.0)
     C._set(b, "Roughness", 0.3); C._set(b, "Anisotropic", 0.6)
+    if V2:
+        # (v2) a darker plate, so that the bright bridges and wheels stand out on it, its broad stripes (Geneva waves) cut deeper
+        C._set(b, "Base Color", ((0.40, 0.40, 0.45, 1) if look == "day" else (0.20, 0.195, 0.235, 1))); C._set(b, "Roughness", 0.34); C._set(b, "Anisotropic", 0.0)
+        _grain(nt, b, 0.15, 0.24 * float(os.environ.get("ING_GRAIN", "1")), 0.0, kind="bands", tangent=False, profile="SAW"); return m
     w = nt.nodes.new("ShaderNodeTexWave"); w.wave_type = "BANDS"; w.inputs["Scale"].default_value = 7.0; w.inputs["Distortion"].default_value = 0.0
     bp = nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = 0.12; nt.links.new(w.outputs["Fac"], bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"], b.inputs["Normal"]); return m
 def satin_enamel(look):
@@ -185,18 +240,26 @@ def lights(s, look):
     nt.links.new(sp.outputs["Z"], mr.inputs["Value"]); nt.links.new(mr.outputs["Result"], ramp.inputs["Fac"]); nt.links.new(ramp.outputs["Color"], bg.inputs["Color"])
     E = ramp.color_ramp.elements
     if look == "day": cols = [(0.0, (0.20, 0.19, 0.25)), (0.46, (0.55, 0.53, 0.62)), (0.52, (0.86, 0.84, 0.92)), (1.0, (1.0, 0.99, 1.0))]
+    if look == "day" and V2:
+        # (v2) a studio with a darker wall where the faces look, so that silver shows a defined dark band beside its bright edges
+        cols = [(0.0, (0.10, 0.10, 0.13)), (0.45, (0.30, 0.29, 0.35)), (0.50, (0.70, 0.69, 0.76)), (0.535, (0.42, 0.41, 0.48)), (0.64, (0.30, 0.29, 0.35)), (0.80, (0.62, 0.61, 0.68)), (1.0, (1.0, 0.99, 1.0))]
     else: cols = [(0.0, (0.008, 0.007, 0.012)), (0.47, (0.04, 0.035, 0.06)), (0.53, (0.16, 0.15, 0.22)), (1.0, (0.03, 0.028, 0.045))]
     E[0].position, E[0].color = cols[0][0], (*cols[0][1], 1); E[1].position, E[1].color = cols[-1][0], (*cols[-1][1], 1)
     for pos, c in cols[1:-1]: e = E.new(pos); e.color = (*c, 1)
     if look == "day":
         bg.inputs["Strength"].default_value = 0.75
-        area("key", 520, 3.5, (1.0, 0.99, 0.97), (-3.0, -3.2, 4.2)); area("fill", 160, 5.0, (0.90, 0.88, 1.0), (3.6, -2.4, 1.2)); area("rim", 260, 3.0, (0.86, 0.84, 1.0), (1.0, 4.0, 3.0))
-        area("floor", 60, 6.0, (0.85, 0.82, 0.95), (0, -1.0, -3.0))
+        if V2:   # (v2) a smaller key for crisper edges and shadows; a strip light high behind for a bright line on every rim
+            area("key", 600, 2.0, (1.0, 0.99, 0.97), (-3.0, -3.2, 4.2)); area("fill", 150, 4.0, (0.90, 0.88, 1.0), (3.6, -2.4, 1.2)); area("rim", 300, 2.4, (0.86, 0.84, 1.0), (1.0, 4.0, 3.0))
+            area("floor", 50, 6.0, (0.85, 0.82, 0.95), (0, -1.0, -3.0)); st = area("strip", 220, 0.4, (1.0, 1.0, 1.0), (0.0, 2.0, 5.0)); st.data.shape = "RECTANGLE"; st.data.size = 4.0; st.data.size_y = 0.35
+        else:
+            area("key", 520, 3.5, (1.0, 0.99, 0.97), (-3.0, -3.2, 4.2)); area("fill", 160, 5.0, (0.90, 0.88, 1.0), (3.6, -2.4, 1.2)); area("rim", 260, 3.0, (0.86, 0.84, 1.0), (1.0, 4.0, 3.0))
+            area("floor", 60, 6.0, (0.85, 0.82, 0.95), (0, -1.0, -3.0))
     else:
         bg.inputs["Strength"].default_value = 1.0
         # neutral light by Night, as on the compass: the metal stays gunmetal with white highlights; only the enamel and the glow are violet
-        area("key", 420, 2.6, (0.95, 0.95, 1.0), (-3.0, -3.0, 4.0)); area("rim", 300, 3.0, (0.86, 0.82, 1.0), (1.4, 4.0, 2.6)); area("fill", 70, 5.0, (0.80, 0.78, 0.95), (3.8, -2.6, 0.6))
+        area("key", 420 if not V2 else 460, 2.6 if not V2 else 1.8, (0.95, 0.95, 1.0), (-3.0, -3.0, 4.0)); area("rim", 300, 3.0 if not V2 else 2.4, (0.86, 0.82, 1.0), (1.4, 4.0, 2.6)); area("fill", 70, 5.0, (0.80, 0.78, 0.95), (3.8, -2.6, 0.6))
         area("under", 40, 4.0, (0.70, 0.60, 1.0), (0, -1.5, -2.5))
+        if V2: st = area("strip", 160, 0.4, (0.92, 0.92, 1.0), (0.0, 2.0, 5.0)); st.data.shape = "RECTANGLE"; st.data.size = 4.0; st.data.size_y = 0.35
 def render(s, out, look, size=900, samples=128):
     """Cycles, denoised, its background left clear for the head behind; AgX at a medium high contrast, so that by Day nothing washes out
     and by Night the metal still shows its light"""
@@ -208,16 +271,23 @@ def render(s, out, look, size=900, samples=128):
     try: s.cycles.use_denoising = True; s.cycles.denoiser = "OPENIMAGEDENOISE"
     except Exception: pass
     s.cycles.max_bounces = 12; s.cycles.transmission_bounces = 12; s.cycles.glossy_bounces = 8
+    if V2:   # (v2) crisper: a narrower pixel filter and the denoiser's careful prefilter, which keeps fine lines and letters sharp
+        s.cycles.filter_width = 1.0; s.cycles.adaptive_threshold = 0.01
+        try: s.cycles.denoising_prefilter = "ACCURATE"; s.cycles.denoising_input_passes = "RGB_ALBEDO_NORMAL"
+        except Exception: pass
     s.render.film_transparent = True
     try: s.cycles.film_transparent_glass = True
     except Exception: pass
     s.render.resolution_x = s.render.resolution_y = size; s.render.resolution_percentage = 100
     s.render.image_settings.file_format = "PNG"; s.render.image_settings.color_mode = "RGBA"
     s.view_settings.view_transform = "AgX"
-    for lk in ("AgX - Medium High Contrast", "AgX - Punchy"):
+    for lk in ((os.environ.get("ING_AGX"),) if os.environ.get("ING_AGX") else ()) + ("AgX - Medium High Contrast", "AgX - Punchy"):
         try: s.view_settings.look = lk; break
         except Exception: pass
     s.view_settings.exposure = -0.15 if look == "day" else 0.35
+    if os.environ.get("ING_BORDER"):   # (a test of one part of the picture, at full size)
+        x0, y0, x1, y1 = [float(v) for v in os.environ["ING_BORDER"].split(",")]; s.render.use_border = True; s.render.use_crop_to_border = True
+        s.render.border_min_x, s.render.border_min_y, s.render.border_max_x, s.render.border_max_y = x0, y0, x1, y1
     s.render.filepath = out; bpy.ops.render.render(write_still=True)
 def face_on(s):
     """a dial built flat (its face up) is turned to face the eye"""

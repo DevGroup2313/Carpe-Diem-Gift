@@ -17,7 +17,7 @@ def pages(name, side, W, H, look, lift=0.11):
         for j in (0, 1): bm.faces.new((top[i][j], bot[i][j], bot[i + 1][j], top[i + 1][j]) if (side > 0) == (j == 0) else (top[i][j], top[i + 1][j], bot[i + 1][j], bot[i][j]))
     e = top[-1] + bot[-1][::-1]; bm.faces.new(e if side > 0 else e[::-1])
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o)
-    o.data.materials.append(I.face(look)); return o
+    o.data.materials.append(I.face(look, turned=False)); return o
 def build(s, look):
     W, H = 0.95, 1.3
     for sx in (-1, 1):
