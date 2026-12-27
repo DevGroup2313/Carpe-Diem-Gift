@@ -27,6 +27,8 @@ def build(s, look):
         C.lathe("bowl%d" % i, [(0.157, 0.215), (0.14, 0.17), (0.09, 0.135), (0, 0.125)], 64, I.enamel(look)).location = (x, y, 0)
         I.stone("jewel%d" % i, 0.05, look, (x, y, 0.15))
         sa = a + math.pi / 5; I.stud("stud%d" % i, (0.70 * math.cos(sa), 0.70 * math.sin(sa), 0.19), 0.05, look, ["I", "II", "III", "IV", "V"][i])
-    I.heart("heart", 0.18, look, (0, 0, 0.2))
+    # the centre (the owner's words, 27 December 2026: "I want Ignenium's logo symbols to be engraved into the turret and some of the other
+    # instruments like they were done originally"): her star, engraved flush in a silver disc level with the drum, as r304's centre was
+    I.engraved_star("heart", 0.15, look, loc=(0, 0, 0.19), plate_r=0.205, into=[drum])
 if __name__ == "__main__":
     I.main(build, "turret", dict(el=14.0, az=-14.0), face=True)

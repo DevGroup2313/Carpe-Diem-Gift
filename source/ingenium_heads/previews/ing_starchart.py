@@ -16,7 +16,7 @@ def build(s, look):
         I.letters("room%d" % i, r, 1.11, 0.143, 0.05, I.silver(look, True), "caps", start=a, inward=(i in (2, 3, 4)), spacing=1.0)
         aa = math.radians(a - 30); C.sphere("sep%d" % i, 0.022, I.silver(look, True), loc=(1.11 * math.cos(aa), 1.11 * math.sin(aa), 0.145), segs=12)
     # the star wheel: deep enamel by Night, pearl by Day, its constellations engraved, Ingenium's star at the pole
-    C.lathe("wheel", [(0, 0.10), (0.96, 0.10), (0.97, 0.12), (0.96, 0.14), (0, 0.14)], 160, I.face(look) if look == "day" else I.enamel(look))
+    wheel = C.lathe("wheel", [(0, 0.10), (0.96, 0.10), (0.97, 0.12), (0.96, 0.14), (0, 0.14)], 160, I.face(look) if look == "day" else I.enamel(look))
     rnd = random.Random(11)
     for k in range(140):
         a = rnd.random() * 6.283; r = 0.08 + math.sqrt(rnd.random()) * 0.85; sz = 0.004 + rnd.random() ** 3 * 0.016
@@ -35,6 +35,6 @@ def build(s, look):
     so = o.modifiers.new("solid", "SOLIDIFY"); so.thickness = 0.02
     C.tube("horizon", [(x, -0.33 - 0.07 * (1 - (x / 0.902) ** 2) + 0.004, 0.172) for x in [0.902 - 1.804 * k / 40 for k in range(41)]], 0.008, I.silver(look, True))
     I.text_flat("hz", "THE GUIDE", (0, -0.62, 0.182), 0.085, I.ink(look), "caps")
-    C.sphere("pole", 0.05, I.jewel(look), loc=(0, 0, 0.17), segs=8); I.rose("rose", 0.12, look, z=0.16)
+    I.engraved_star("rose", 0.1, look, loc=(0, 0, 0.142), plate_r=0.13, into=[wheel])   # her star engraved flush at the pole (27 December 2026)
 if __name__ == "__main__":
     I.main(build, "starchart", dict(el=14.0, az=-14.0), face=True)

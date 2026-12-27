@@ -20,7 +20,8 @@ def build(s, look):
     I.engine_rings("eng", 0.42, 0.6, 3, 0.162, look)
     C.lathe("knob", [(0, 0.16), (0.36, 0.16), (0.38, 0.2), (0.38, 0.32), (0.34, 0.37), (0, 0.39)], 96, I.silver(look, True))
     for k in range(80): a = k * 2 * math.pi / 80; C.box("kn%d" % k, (0.02, 0.03, 0.15), I.silver(look, True), loc=(0.385 * math.cos(a), 0.385 * math.sin(a), 0.265), rot=(0, 0, a))
-    C.lathe("cap", [(0, 0.39), (0.25, 0.39), (0.26, 0.405), (0, 0.41)], 72, I.enamel(look)); I.rose("rose", 0.21, look, z=0.41); C.sphere("heart", 0.04, I.jewel(look), loc=(0, 0, 0.43), segs=8)
+    cap = C.lathe("cap", [(0, 0.39), (0.25, 0.39), (0.262, 0.4), (0.255, 0.41), (0, 0.41)], 96, I.silver(look, True))
+    I.engraved_star("rose", 0.19, look, loc=(0, 0, 0.41), plate_r=0.235, into=[cap])   # her star engraved flush in the knob's cap (27 December 2026)
     I.point("idx", 0.14, 0.06, 0.03, [I.silver(look, True), I.glow(look)], rot=-math.pi / 2, loc=(0, 1.32, 0.14))
     C.box("lever", (0.09, 0.55, 0.08), I.silver(look, True), loc=(1.48, -0.5, 0.0), bevel=0.02); C.sphere("lb", 0.09, I.enamel(look), loc=(1.48, -0.82, 0.0), segs=24)
 if __name__ == "__main__":

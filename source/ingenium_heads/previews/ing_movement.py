@@ -31,16 +31,15 @@ def build(s, look):
         import random; rnd = random.Random(7)
         for k in range(46):
             a = rnd.random() * 6.283; r = 0.15 + rnd.random() * 0.8; C.sphere("star%d" % k, 0.006 + rnd.random() * 0.007, I.glow(look, 0.8), loc=(r * math.cos(a), r * math.sin(a), 0.072), segs=6)
-    gear("big", 0.58, 30, 0.07, I.silver(look, True), (0, 0, 0.12), spokes=6)
+    big = gear("big", 0.58, 30, 0.07, I.silver(look, True), (0, 0, 0.12), spokes=6)
     C.lathe("ring", [(0.22, 0.155), (0.38, 0.155), (0.39, 0.17), (0.38, 0.185), (0.22, 0.185), (0.21, 0.17)], 120, I.enamel(look))
-    I.heart("heart", 0.17, look, (0, 0, 0.17))
+    I.engraved_star("heart", 0.15, look, loc=(0, 0, 0.155), plate_r=0.205, into=[big])   # her star engraved flush at the heart (27 December 2026)
     off = 0.58 + 0.31 - 0.055
     for k, x in enumerate((-off, off)):
         gear("side%d" % k, 0.31, 16, 0.06, I.violet_metal(look), (x, 0, 0.11), rot=math.pi / 16)
         C.cyl("boss%d" % k, 0.085, 0.04, I.silver(look, True), loc=(x, 0, 0.16), verts=48)
         C.box("ph%d" % k, (0.1, 0.018, 0.012), I.ink(look), loc=(x, 0, 0.185)); C.box("pv%d" % k, (0.018, 0.1, 0.012), I.ink(look), loc=(x, 0, 0.185))
-    for x in (-off, 0.0, off):
-        C.sphere("jewel%g" % x, 0.032, I.jewel(look), loc=(x, 0.0 if x else 0.0, 0.215 if x == 0 else 0.2), segs=8) if x == 0 else None
+    pass   # (the stone that stood on the heart gives way to the engraved star's own point of light)
     for k, (x, y) in enumerate(((-0.55, 0.62), (0.55, 0.62), (-0.55, -0.62), (0.55, -0.62))):
         C.cyl("chaton%d" % k, 0.05, 0.03, I.silver(look, True), loc=(x, y, 0.085), verts=32); I.stone("cj%d" % k, 0.04, look, (x, y, 0.11))
 if __name__ == "__main__":

@@ -157,6 +157,43 @@ def point(name, length, width, height, mats, rot=0.0, loc=(0, 0, 0)):
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o)
     for m in mats: me.materials.append(m)
     o.location = loc; o.rotation_euler = (0, 0, rot); return o
+def star_metal(look):
+    """the engraved star's own colour, as her picture drew it and the turret's centre filled it (r304: violet by Day, pale lilac by Night)"""
+    m, nt, b = C._bsdf("starm_" + look); C._set(b, "Base Color", ((0.141, 0.052, 0.497, 1) if look == "day" else (0.716, 0.617, 0.955, 1)))
+    C._set(b, "Metallic", 0.85); C._set(b, "Roughness", 0.24); return m
+def engraved_star(name, R, look, loc=(0, 0, 0), plate_r=None, plate_mat=None, depth=None, rings=True, into=()):
+    """Ingenium's star, engraved flush, as the original turret's centre was (r304; the owner's words of 15 November 2026: "I want the inside
+    of the turret where the logo drawing is to be flat and not pop out. I want the drawing to look engraved and not just pasted on top of
+    the turret"): four long points and four short, each point a V-cut whose two halves take the light the other way round, filled with the
+    star's violet, cut into a flat disc of the instrument's own metal with two hairline rings, nothing standing proud of it; a point of
+    light at its heart. The disc lies in the XY plane at loc, its face up (+Z)."""
+    x0, y0, z0 = loc; d = depth or R * 0.07; pr = plate_r or R * 1.25; pm = plate_mat or silver(look)
+    disc = C.cyl(name + "disc", pr, 0.03, pm, loc=(x0, y0, z0 - 0.015), verts=128)
+    cutters, obs = [], [disc]
+    pts = [(math.pi / 2 + k * math.pi / 2, R, R * 0.17) for k in range(4)] + [(math.pi / 2 + math.pi / 4 + k * math.pi / 2, R * 0.48, R * 0.11) for k in range(4)]
+    bm = bmesh.new(); mats = []
+    for k, (a, L, wd) in enumerate(pts):
+        ux, uy = math.cos(a), math.sin(a); vx, vy = -uy, ux
+        tip = (x0 + ux * L, y0 + uy * L); sa = (x0 + vx * wd, y0 + vy * wd); sb = (x0 - vx * wd, y0 - vy * wd)
+        # the cutter: the point's triangle, from above the face to below the cut
+        cb = bmesh.new(); vs = [cb.verts.new((px, py, z0 + 0.02)) for px, py in (sa, tip, sb)]; f = cb.faces.new(vs)
+        ex = bmesh.ops.extrude_face_region(cb, geom=[f]); bmesh.ops.translate(cb, verts=[e for e in ex["geom"] if isinstance(e, bmesh.types.BMVert)], vec=(0, 0, -(0.02 + d * 1.6)))
+        cme = bpy.data.meshes.new(name + "cut%d" % k); cb.to_mesh(cme); cb.free(); co = bpy.data.objects.new(name + "cut%d" % k, cme); bpy.context.scene.collection.objects.link(co); cutters.append(co)
+        # the cut itself: two facets falling from the outline to the point's spine, deepest at the heart
+        c = bm.verts.new((x0, y0, z0 - d)); tv = bm.verts.new((tip[0], tip[1], z0 - 0.0004)); va = bm.verts.new((sa[0], sa[1], z0 - 0.0004)); vb = bm.verts.new((sb[0], sb[1], z0 - 0.0004))
+        bm.faces.new((c, tv, va)); bm.faces.new((c, vb, tv))
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    for f in me.polygons: f.use_smooth = False
+    st = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(st); st.data.materials.append(star_metal(look)); obs.append(st)
+    cut(disc, cutters)
+    if into:   # the part it lies in is cut round to take the disc, so that the disc lies level with it
+        rc = C.cyl(name + "seat", pr + 0.002, 0.06, None, loc=(x0, y0, z0 - 0.03 + 0.012), verts=128)
+        for o in into: cut(o, [rc])
+        cutters.append(rc)
+    if rings:
+        for k, rr in enumerate((pr * 0.92, pr * 0.97)): obs.append(C.torus(name + "ring%d" % k, rr, 0.0022, faint(look), loc=(x0, y0, z0 + 0.0003), major=160, minor=6))
+    obs.append(C.sphere(name + "pin", R * 0.06, silver(look, True), loc=(x0, y0, z0 - d * 0.4), segs=16))
+    return obs + cutters
 def rose(name, R, look, n=8, z=0.0):
     """Ingenium's star as a compass rose: the four long points violet and silver, the four short ones silver"""
     obs = []

@@ -15,7 +15,12 @@ def build(s, look):
     for o in [ob for ob in s.objects if ob.name.startswith("s") and ob.type in ("MESH", "FONT")]:
         o.rotation_euler = (math.radians(90), 0, o.rotation_euler[2]) if o.type == "MESH" else (math.radians(90), 0, 0)
     C.torus("mid", 0.82, 0.04, I.silver(look), loc=(0, 0, Z), rot=(math.radians(90), 0, math.radians(35)), major=200, minor=16)
-    C.cyl("rotor", 0.56, 0.12, I.enamel(look), loc=(0, 0, Z), rot=(math.radians(90), 0, math.radians(35)), verts=96)
+    rotor = C.cyl("rotor", 0.56, 0.12, I.enamel(look), verts=96)
+    # her star engraved flush in the rotor's face, so that it whirls as the rotor spins (27 December 2026)
+    obs = [rotor] + I.engraved_star("rstar", 0.3, look, loc=(0, 0, 0.06), plate_r=0.38, into=[rotor])
+    from mathutils import Matrix, Euler
+    M = Matrix.Translation((0, 0, Z)) @ Euler((math.radians(90), 0, math.radians(35))).to_matrix().to_4x4(); bpy.context.view_layer.update()
+    for o in obs: o.matrix_world = M @ o.matrix_world
     C.torus("rrim", 0.56, 0.035, I.silver(look, True), loc=(0, 0, Z), rot=(math.radians(90), 0, math.radians(35)), major=160, minor=12)
     C.cyl("axle", 0.03, 1.66, I.silver(look, True), loc=(0, 0, Z), rot=(math.radians(90), 0, math.radians(35)), verts=24)
     C.sphere("j1", 0.05, I.jewel(look), loc=(0.83 * math.sin(math.radians(35)), -0.83 * math.cos(math.radians(35)), Z), segs=8)

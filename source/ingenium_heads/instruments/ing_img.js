@@ -219,10 +219,10 @@
     return api;
   };
   BEH.gyro = function (H, ctx) {
-    var outer = H.lay.outer, rotor = H.lay.rotor, r = rot0(), w = 2.4, ra = 0, cur = -1;
+    var outer = H.lay.outer, rotor = H.lay.rotor, r = rot0(), w = 1.2, ra = 0, cur = -1;   /* (her star turns on the rotor's face: a calm spin at rest) */
     function aim(i) { r.free = false; r.goal = nearest(r.x, i * 45 * DEG, 2 * Math.PI); }
     return { glows: /^(s\d|rotor)$/,
-      tick: function (t, dt, calm) { var i = roomOpen(ctx.pg); if (i !== cur) { cur = i; aim(i); } w += ((calm ? 0 : 2.4) - w) * Math.min(1, dt * 0.3); ra += w * dt; rotor.ang = ra; var m = turnSpring(r, dt, 12, 4.5); outer.ang = r.x; return m || w > 0.01; },
+      tick: function (t, dt, calm) { var i = roomOpen(ctx.pg); if (i !== cur) { cur = i; aim(i); } w += ((calm ? 0 : 1.2) - w) * Math.min(1, dt * 0.3); ra += w * dt; rotor.ang = ra; var m = turnSpring(r, dt, 12, 4.5); outer.ang = r.x; return m || w > 0.01; },
       hover: function (o) { if (o === "rotor") w += 0.8; },
       press: function (o) { snd(); if (/^s\d$/.test(o)) { var i = +o.slice(1); openRoom(ctx.pg, i); aim(i); sayRoom2(ctx, i); return; } if (o === "rotor") { w += 10; return; } if (o === "outer") { r.free = true; r.v += 3; return; } H.wob.v += 3; },
       drag: function (dx) { r.free = true; r.v += dx * 8; } };

@@ -49,8 +49,8 @@ SPEC = {
       parts=[("band", r"^(band|r\d)"), ("knob", r"^(knob|kn\d+|cap|rose|heart)"), ("face", r"^(face|t\d+|n\d+|eng\d)"), ("lever", r"^(lever|lb)$"), ("case", r"^(bezel|rope|idx)")]),
   "gyro": dict(cam=dict(el=10.0, az=-20.0), face=False, layers=[
       L("base", None), L("outer", r"^(outer|outer_e|s\d(n)?)$", "spin", pivot=(0, 0, 1.25), axis=(0, -1, 0)),
-      L("rotor", r"^(rotor|rrim|axle|j1)$", "spin", pivot=(0, 0, 1.25), axis=(math.sin(math.radians(35)), -math.cos(math.radians(35)), 0), holdout=r"^mid$")],
-      parts=[("s%d" % i, r"^s%d(n)?$" % i) for i in range(8)] + [("outer", r"^(outer|outer_e)$"), ("rotor", r"^(rotor|rrim|axle|j1)$"), ("frame", r"^(mid|fork|foot|rope|post)")]),
+      L("rotor", r"^(rotor|rrim|axle|j1|rstar.*)$", "spin", pivot=(0, 0, 1.25), axis=(math.sin(math.radians(35)), -math.cos(math.radians(35)), 0), holdout=r"^mid$")],
+      parts=[("s%d" % i, r"^s%d(n)?$" % i) for i in range(8)] + [("outer", r"^(outer|outer_e)$"), ("rotor", r"^(rotor|rrim|axle|j1|rstar.*)$"), ("frame", r"^(mid|fork|foot|rope|post)")]),
   "panel": dict(cam=dict(el=16.0, az=-12.0), face=True, layers=[
       L("base", None), L("sel", r"^(sel|sk\d+|pointer)$", "spin", pivot=(-0.6, -0.05, 0.2)), L("kb0", r"^(kb0|kd0)$", "spin", pivot=(0.5, 0.48, 0.1)),
       L("kb1", r"^(kb1|kd1)$", "spin", pivot=(0.98, 0.48, 0.1)), L("needle", r"^needle$", "spin", pivot=(0.728, -0.072, 0.08)),
