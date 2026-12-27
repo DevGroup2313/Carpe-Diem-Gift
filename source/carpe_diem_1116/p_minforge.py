@@ -16,14 +16,19 @@ among them the Editor's live preview that holds still while the room scrolls (64
 The loading page (the Forge's own, from 643) is given Carpe Diem's language and day or night by the Studio each time
 it opens the Forge, and says its words in French when Carpe Diem is in French. "Edit this app" still hands the mini
 Forge this very build each time it opens: in the owner's edition, the full Carpe Diem."""
-import base64, gzip, hashlib, json, re
+import base64, gzip, hashlib, json, os, re
 
-FORGE_FULL = "/home/user/Forge-windows/the_forge.html"
+# 27 December 2026 (the owner's rule that each app stands on its own): The Forge's page is given, never found by itself in The Forge's
+# repository. Making the mini Forge again is an optional step that brings in a newer Forge; trust() below needs no Forge at all.
+FORGE_FULL = os.environ.get("FORGE_PAGE", "")
 NEW_REC = 'CD_BUILD={date:"2026-10-28",pass:"656",stamp:"9s88"}'
 OLD_REC = 'CD_BUILD={date:"2026-10-19",pass:"641",stamp:"9s73"}'
 
 
 def lean656():
+    if not FORGE_FULL:
+        raise SystemExit("making the mini Forge again reads The Forge's full page, an optional step: give it with FORGE_PAGE. "
+                         "Carpe Diem itself never needs it; its page carries the mini Forge it was given.")
     s = open(FORGE_FULL, encoding="utf-8").read()
     meta = json.loads(re.search(r'<script type="application/json" id="forge-bi-meta">(.*?)</script>', s, re.S).group(1))
     want = [a for a in meta["apps"] if a["id"] == "forge-bi-self"][0]

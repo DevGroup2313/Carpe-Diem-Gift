@@ -4,7 +4,8 @@ the Forge's does, and the programs of build 1116 in its install kits. Pass 1115 
 (source/door_v3_1115), which is not in this pass.
 
 usage: cd1116.py IN_1114.html OUT.html
-The places are Ingenium's (thoughts/quiet_v3/lands, given by INGENIUM_LANDS or found beside the repositories). The edition is read
+The places are Ingenium's (its thoughts/quiet_v3/lands), given by INGENIUM_LANDS. Since 27 December 2026 (the owner's rule that each
+app stands on its own) that is an optional step, to bring in newer places: without INGENIUM_LANDS the pass stops and says so. The edition is read
 from the page's build record (none: the owner's full edition). The public sample's evaluation copy and the committee demonstration
 are not made in this pass."""
 import os, re, sys, importlib
@@ -15,7 +16,7 @@ import lib, selfsrc
 
 DATE, PASS, STAMP, PREV = "2026-12-26", "1116", "528171116", "1114"
 PARTS = ["p_quiet116", "p_fold", "p_builders"]
-LANDS = os.environ.get("INGENIUM_LANDS") or "/home/user/Ingenium-Mac-Mini/source/build/thoughts/quiet_v3/lands"
+LANDS = os.environ.get("INGENIUM_LANDS", "")   # 27 December 2026: never found by itself in another app's repository
 
 
 def boot_map(p):
@@ -38,6 +39,9 @@ def main(src, dst):
     if p.edition() != "" or "window.CD_EVAL=" in p.s:
         raise SystemExit("%s: this pass is made on the owner's full edition only" % src)
     print("%s: edition full (the owner's)" % p.label)
+    if not LANDS:
+        raise SystemExit("this pass brings in the Quiet Screen's places from Ingenium, an optional step: give their folder with "
+                         "INGENIUM_LANDS. Carpe Diem itself never needs it; its page carries the places it was given.")
     importlib.import_module("p_quiet116").LAND_DIR = LANDS
     for name in PARTS:
         importlib.import_module(name).apply(p, True)
