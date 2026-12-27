@@ -26,7 +26,10 @@ def rope_line(name, p0, p1, r, mat, per=0.06):
 def stand_up(obs, at, ang=90):
     from mathutils import Matrix
     M = Matrix.Translation(at) @ Matrix.Rotation(math.radians(ang), 4, "X"); bpy.context.view_layer.update()
-    for o in obs: o.matrix_world = M @ o.matrix_world
+    seen = set()
+    for o in obs:   # (each part once, though a caller name it twice)
+        if o.name in seen: continue
+        seen.add(o.name); o.matrix_world = M @ o.matrix_world
 def build(s, look):
     W, D, H = 2.3, 0.78, 0.4
     C.box("chassis", (W, D, H), I.body(look), loc=(0, 0, H / 2), bevel=0.03)
