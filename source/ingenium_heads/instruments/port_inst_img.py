@@ -133,6 +133,16 @@ WORDS["de"] += [("drum", "Die Trommel mit dem Planetarium", "Die silberne Tromme
   ("hcradle", "Die Armillarschale", "Ein Horizontring in Silber und violettem Email auf vier halben Meridianen, über einem runden Sockel mit dem Stern von Ingenium in der Mitte graviert. Der Diamant schwebt darüber."),
   ("hcrown", "Die niedrige Krone", "Ein Reif aus acht facettierten Spitzen und geschliffenen Steinen auf einem gedrechselten Stiel, der Stern von Ingenium in seinen Boden graviert. Der Diamant schwebt darüber."),
   ("hhalo", "Der Sockel mit dem Halo", "Ein Sockel, in acht Facetten geschliffen wie ein Stein, oben ein Halo aus violetten Steinen um den Stern von Ingenium. Drück den Halo, um ihn zu drehen.")]
+# Adamas's list is headed with the holder, and its key names it (8.92)
+HOLDW = {"en": ("The holder", "Choose the diamond's holder"), "fr": ("Le support", "Choisir le support du diamant"), "ht": ("Sip\\u00f2 a", "Chwazi sip\\u00f2 dyaman an"),
+         "es": ("El soporte", "Elegir el soporte del diamante"), "pt": ("O suporte", "Escolher o suporte do diamante"), "it": ("Il sostegno", "Scegli il sostegno del diamante"),
+         "nl": ("De houder", "Kies de houder van de diamant"), "de": ("Der Halter", "Den Halter des Diamanten w\\u00e4hlen")}
+for c, (ti, ky) in HOLDW.items():
+    i = s.index('    %s: { key:' % c); j = s.index('movement: [', i); k = s.index('\n', j)
+    s = s[:k] + '\n          holdTitle: "%s", holdKey: "%s",' % (ti, ky) + s[k:]
+once('H.panel.appendChild(mk("div", "ihx-ic-title", t("title")));', 'H.panel.appendChild(mk("div", "ihx-ic-title", t(PAGES[H.pg].kind === "holder" ? "holdTitle" : "title")));')
+once('H.key.setAttribute("aria-label", t("key")); H.key.title = t("key");', 'var kw = PAGES[H.pg].kind === "holder" ? "holdKey" : "key"; H.key.setAttribute("aria-label", t(kw)); H.key.title = t(kw);')
+once('H.panel.__k = key; H.panel.innerHTML = ""; H.panel.setAttribute("aria-label", t("key"));', 'H.panel.__k = key; H.panel.innerHTML = ""; H.panel.setAttribute("aria-label", t(kw));')
 for c, items in WORDS.items():
     i = s.index('    %s: { key:' % c); j = s.index('movement: [', i); k = s.index('\n', j)
     s = s[:k] + ''.join('\n          %s: ["%s", "%s"],' % (iid, n, d) for iid, n, d in items) + s[k:]
@@ -154,6 +164,8 @@ html body .ihx-i3.ihx-i3-build:not(#ihx-z) .ihx-i3-stage{position:absolute;inset
 html body .ihx-i3.ihx-i3-build:not(#ihx-z) .ihx-i3-say{display:none !important}
 html body .ihx-i3.ihx-i3-build.down:not(#ihx-z){transform:scale(.99)}
 html body[data-motion="minimal"] .ihx-i3.ihx-i3-build:not(#ihx-z){transition:none}
+/* the holder's round key beside the diamond's own colours key (modules/r314.js), not over it */
+html body #page-build section.skh > .ihx-ic-corner:not(#ihx-z){right:62px;top:13px}
 """
 open(c, "w", encoding="utf-8").write(css)
 print("port_inst_img.py: %s %d bytes, %s %d bytes" % (os.path.basename(p), len(s), os.path.basename(c), len(css)))

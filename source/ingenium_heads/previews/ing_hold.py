@@ -29,6 +29,9 @@ def build_for(name):
         getattr(HO, fn)(s, look)
         st = s.objects.get("stone")
         if st: bpy.data.objects.remove(st, do_unlink=True)   # the stone is the page's own live one
+        for o in s.objects:   # (the halo's stones turn on a layer of their own: in faceted violet, as the preview showed them, since a
+            if o.name.startswith("halo") and o.name[4:].isdigit() and o.type == "MESH":   #  clear crystal alone on a layer lets the light through to nothing)
+                o.data.materials.clear(); o.data.materials.append(I.violet_metal(look))
         cam = shader_camera(s); bpy.context.view_layer.update()
         k = R_STONE / Rb; Zg = HO.float_at(top, Rb)
         # beneath the scene's stone as approved: its point GAP (at this size) above the holder's top

@@ -158,7 +158,7 @@
     if (fx.width !== Math.round(bw * dpr)) { fx.width = Math.round(bw * dpr); fx.height = Math.round(bh * dpr); fx.style.width = bw + "px"; fx.style.height = bh + "px"; }
     var g = fx.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, bw, bh); var sunW = pr(P, [0, 0, 1.3])[2];
     Ly.orbits.forEach(function (o) { var c = orbPt(o), p = pr(P, c), p0 = pr(P, o.centre), q0 = pr(P, o.axis_point);
-      if (Ly.upright) { place(H, o.el, T3(p[0] - p0[0], p[1] - p0[1]), o.box, 0.4, null); return; }
+      if (Ly.upright) { place(H, o.el, T3(p[0] - p0[0], p[1] - p0[1]), o.box, Ly.depth + 0.4, null); return; }   /* (the bookwheel's books: before the wheel, as rendered) */
       var s0 = ap3(H.F, q0[0], q0[1]), s1 = ap3(H.F, p[0], p[1]), gr = g.createLinearGradient(s0[0], s0[1], s1[0], s1[1]);
       gr.addColorStop(0, H.nt ? "rgba(150,146,170,.9)" : "rgba(236,234,244,.95)"); gr.addColorStop(1, H.nt ? "rgba(96,92,114,.9)" : "rgba(176,172,190,.95)");
       g.strokeStyle = gr; g.lineWidth = Math.max(1, 0.014 * 380 * H.k * 1.0); g.lineCap = "round"; g.beginPath(); g.moveTo(s0[0], s0[1]); g.lineTo(s1[0], s1[1]); g.stroke();

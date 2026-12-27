@@ -35,7 +35,7 @@ SPEC = {
       L("big", r"^(big|ring|heart|jewel0)", "spin", pivot=(0, 0, 0.12))],
       parts=[("left", r"^(side0|boss0|ph0|pv0)$"), ("right", r"^(side1|boss1|ph1|pv1)$"), ("big", r"^(big|ring|heart|jewel0)"), ("case", r"^(case|rope|band|word|floor|eng|star|chaton|cj)")]),
   "starchart": dict(cam=dict(el=14.0, az=-14.0), face=True, band=dict(z=0.143, r=1.11, n=6, first=90, step=-60), layers=[
-      L("base", None), L("wheel", r"^(wheel|st\d+|con\d|eng\d)", "spin", pivot=(0, 0, 0.12)),
+      L("base", None), L("wheel", r"^(st\d+|con\d|eng\d)", "spin", pivot=(0, 0, 0.145)),
       L("cover", r"^(plate|horizon|hz|pole|rose)", "static")],
       parts=[("band", r"^(band|room\d|sep\d)"), ("wheel", r"^(wheel|st\d+|con\d|eng\d)"), ("cover", r"^(plate|horizon|hz)"), ("pole", r"^(pole|rose)"), ("case", r"^(case|rope)")]),
   "watch": dict(cam=dict(el=14.0, az=-14.0), face=True, band=dict(z=0.143, r=1.12, n=8, first=90, step=-45), layers=[
@@ -44,16 +44,16 @@ SPEC = {
       parts=[("band", r"^(band|r\d)"), ("g1", r"^g1$"), ("g2", r"^g2$"), ("g3", r"^g3$"), ("bal", r"^(bal|arm\d|ts\d+|hair)$"), ("bridge", r"^(br\d|sc\d|cht\d|j\d|mk)"),
              ("case", r"^(case|rope|plate)")]),
   "dial": dict(cam=dict(el=14.0, az=-14.0), face=True, band=dict(z=0.163, r=1.11, n=8, first=90, step=-45), layers=[
-      L("base", None), L("face", r"^(face|t\d+|n\d+|eng\d|knob|kn\d+|cap|rose|heart)", "spin", pivot=(0, 0, 0.16)),
+      L("base", None), L("face", r"^(face|t\d+|n\d+|eng\d)", "spin", pivot=(0, 0, 0.163)),
       L("lever", r"^(lever|lb)$", "spin", pivot=(1.48, -0.25, 0.0), axis=(1, 0, 0))],
       parts=[("band", r"^(band|r\d)"), ("knob", r"^(knob|kn\d+|cap|rose|heart)"), ("face", r"^(face|t\d+|n\d+|eng\d)"), ("lever", r"^(lever|lb)$"), ("case", r"^(bezel|rope|idx)")]),
   "gyro": dict(cam=dict(el=10.0, az=-20.0), face=False, layers=[
       L("base", None), L("outer", r"^(outer|outer_e|s\d(n)?)$", "spin", pivot=(0, 0, 1.25), axis=(0, -1, 0)),
-      L("rotor", r"^(rotor|rrim|axle|j1|rstar.*)$", "spin", pivot=(0, 0, 1.25), axis=(math.sin(math.radians(35)), -math.cos(math.radians(35)), 0), holdout=r"^mid$")],
+      L("rotor", r"^(rstar.*)$", "spin", pivot=(0.06 * math.sin(math.radians(35)), -0.06 * math.cos(math.radians(35)), 1.25), axis=(math.sin(math.radians(35)), -math.cos(math.radians(35)), 0), holdout=r"^mid$")],
       parts=[("s%d" % i, r"^s%d(n)?$" % i) for i in range(8)] + [("outer", r"^(outer|outer_e)$"), ("rotor", r"^(rotor|rrim|axle|j1|rstar.*)$"), ("frame", r"^(mid|fork|foot|rope|post)")]),
   "panel": dict(cam=dict(el=16.0, az=-12.0), face=True, layers=[
-      L("base", None), L("sel", r"^(sel|sk\d+|pointer)$", "spin", pivot=(-0.6, -0.05, 0.2)), L("kb0", r"^(kb0|kd0)$", "spin", pivot=(0.5, 0.48, 0.1)),
-      L("kb1", r"^(kb1|kd1)$", "spin", pivot=(0.98, 0.48, 0.1)), L("needle", r"^needle$", "spin", pivot=(0.728, -0.072, 0.08)),
+      L("base", None), L("sel", r"^pointer$", "spin", pivot=(-0.6, -0.05, 0.32)), L("kb0", r"^kd0$", "spin", pivot=(0.5, 0.48, 0.175)),
+      L("kb1", r"^kd1$", "spin", pivot=(0.98, 0.48, 0.175)), L("needle", r"^needle$", "spin", pivot=(0.728, -0.072, 0.08)),
       L("tg0", r"^(tg0|tt0)$", "swap"), L("tg1", r"^(tg1|tt1)$", "swap"), L("tg2", r"^(tg2|tt2)$", "swap")],
       parts=[("lamp%d" % i, r"^(lamp|lc|ln)%d$" % i) for i in range(8)] + [("sel", r"^(sel|sk\d+|pointer)$"), ("kb0", r"^(kb0|kd0)$"), ("kb1", r"^(kb1|kd1)$"),
              ("tg0", r"^(tg0|tt0|tb0)$"), ("tg1", r"^(tg1|tt1|tb1)$"), ("tg2", r"^(tg2|tt2|tb2)$"), ("meter", r"^(meter|mrim|mring|mt\d+|needle)$"), ("plate", r"^(plate|fr|field|frim|title)")]),
@@ -180,6 +180,9 @@ def main():
         I.lights(s, look)
         if spec.get("shader_cam"): cam = s.camera   # (the Adamas holders: the scene's own camera, set by the build; nothing fitted)
         else: kw = dict(dict(dist=7.0, el=18.0, az=-14.0, lens=80), **spec["cam"]); cam = C.camera(s, **kw); C.fit(s, cam, 1.08)
+        # (27 December 2026) the instrument is framed as it always was, in Blender's first frame; its camera is then taken in the square
+        # frame its pictures are made in (taken in the first frame, it stretched every place the app reckons, nine to sixteen, up and down)
+        s.render.resolution_x = s.render.resolution_y = size; s.render.pixel_aspect_x = s.render.pixel_aspect_y = 1.0
         bpy.context.view_layer.update(); root = s.objects.get("root"); M = root.matrix_world.copy() if (spec["face"] and root) else Matrix.Identity(4)
         if spec.get("shader_cam") and "ing_M" in s: v = list(s["ing_M"]); M = Matrix([v[0:4], v[4:8], v[8:12], v[12:16]])   # (pivots given in the holder's own frame)
         P = proj_matrix(s, cam, size, size); allo = objs(s); names = [o.name for o in allo]
