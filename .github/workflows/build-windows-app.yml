@@ -376,3 +376,18 @@ jobs:
           } else {
             gh release create $tag Carpe-Diem-Windows.zip "out/$env:SETUP_NAME" "out/carpe-diem-windows-setup.exe" --target $env:GITHUB_SHA --title "Carpe Diem for Windows" --notes $notes
           }
+          # 28 December 2026: the release's name carries the build and the day, and the first build of each day publishes it again (a draft
+          # for a moment), marked the latest, so GitHub shows the newest build and its day on the Releases page and the front page, not the
+          # day it was first made (the owner, of Ingenium's release, which read so: "the Ingenium new builds are still not on GitHub").
+          $day = (Get-Date).ToUniversalTime().ToString('d MMMM yyyy', [Globalization.CultureInfo]::InvariantCulture)
+          gh release edit $tag --title "Carpe Diem $pass for Windows ($day)"
+          $rid = gh api "repos/$env:GH_REPO/releases/tags/$tag" --jq .id
+          $pub = "" + (gh api "repos/$env:GH_REPO/releases/tags/$tag" --jq .published_at)
+          if ($pub.Length -ge 10 -and $pub.Substring(0, 10) -ne (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')) {
+            gh api -X PATCH "repos/$env:GH_REPO/releases/$rid" -F draft=true *> $null
+            if ($LASTEXITCODE -eq 0) {
+              for ($i = 1; $i -le 6; $i++) { gh api -X PATCH "repos/$env:GH_REPO/releases/$rid" -F draft=false -f make_latest=true *> $null; if ($LASTEXITCODE -eq 0) { break }; Start-Sleep -Seconds (5 * $i) }
+            }
+          }
+          gh api "repos/$env:GH_REPO/releases/tags/$tag" --jq '"\(.name), published \(.published_at)"'
+          if ($LASTEXITCODE -ne 0) { Write-Output "::error::the release $tag was left as a draft: open it on the Releases page and press Publish release"; exit 1 }

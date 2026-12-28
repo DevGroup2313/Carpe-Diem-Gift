@@ -123,3 +123,15 @@ jobs:
             gh release create "$TAG" carpe-diem.apk --target "$GITHUB_SHA" \
               --title "Carpe Diem for Fire tablet" --notes "$NOTES"
           fi
+          PASS=$(grep -m1 '^Pass:' "Fire tablet project/BUILD_INFO.txt" 2>/dev/null | tr -dc '0-9' || true)
+          # 28 December 2026: the release's name carries the build and the day, and the first build of each day publishes it again (a draft
+          # for a moment), marked the latest, so GitHub shows the newest build and its day on the Releases page and the front page, not the
+          # day it was first made (the owner, of Ingenium's release, which read so: "the Ingenium new builds are still not on GitHub").
+          DAY="$(( 10#$(date -u +%d) )) $(LC_ALL=C date -u +%B) $(date -u +%Y)"
+          gh release edit "$TAG" --title "Carpe Diem${PASS:+ $PASS} for Fire tablet (${DAY})"
+          RID=$(gh api "repos/$GH_REPO/releases/tags/$TAG" --jq .id)
+          PUB=$(gh api "repos/$GH_REPO/releases/tags/$TAG" --jq .published_at)
+          if [ "${PUB:0:10}" != "$(date -u +%Y-%m-%d)" ] && gh api -X PATCH "repos/$GH_REPO/releases/$RID" -F draft=true > /dev/null; then
+            for i in 1 2 3 4 5 6; do gh api -X PATCH "repos/$GH_REPO/releases/$RID" -F draft=false -f make_latest=true > /dev/null && break; sleep $((i * 5)); done
+          fi
+          gh api "repos/$GH_REPO/releases/tags/$TAG" --jq '"\(.name), published \(.published_at)"' || { echo "::error::the release $TAG was left as a draft: open it on the Releases page and press Publish release"; exit 1; }
