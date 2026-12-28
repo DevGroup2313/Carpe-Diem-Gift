@@ -8,9 +8,9 @@ distributed copy carries a build marker.
 CARPE DIEM FOR THE FIRE TABLET
 ==============================
 
-Build 1117, 27 December 2026. The About panel inside the app ends with
-"Build 1117 · 528171117".
-The app's own version is 1117 too; Android usually shows it on the
+Build 1118, 28 December 2026. The About panel inside the app ends with
+"Build 1118 · 528171118".
+The app's own version is 1118 too; Android usually shows it on the
 app's information page (on a Fire tablet: Settings, then Apps &
 Notifications).
 
@@ -22,7 +22,12 @@ whenever something in it can make use of a connection. It needs no app
 store, no account and no browser.
 
 
-NEW IN BUILD 1117
+NEW IN BUILD 1118
+  On a large display Carpe Diem's page now reaches across the window beside its side bar, as Ingenium's pages do, and the seal
+  behind Home spans the page, by Day and by Night. On a 16-inch screen and smaller nothing changes.
+
+
+EARLIER, IN BUILD 1117
   The Author Studio has a new room, The page. Point at any part of Carpe Diem and it lifts; press it, and a bar beside it
   rewrites it where it stands, copies, cuts, pastes, deletes or moves it, chooses the part around it, adds after it, or changes
   its look: its size, its weight, its alignment and its colour, in colours of its own by Day and by Night. The Studio steps aside
