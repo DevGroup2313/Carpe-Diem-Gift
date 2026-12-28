@@ -15,6 +15,9 @@ name: Build Carpe Diem APK
 
 on:
   push:
+    paths-ignore:
+      - '.github/mac-size/**'               # 28 December 2026: the window-size check, which makes no app
+      - '.github/workflows/check-mac-size.yml'
   workflow_dispatch:
 
 permissions:
