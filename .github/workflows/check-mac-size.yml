@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15-intel, macos-latest]
+        os: [macos-15-intel]          # GitHub's macOS 26 Mac has a screen of 1024 by 768, smaller than the sizes asked
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
@@ -47,3 +47,25 @@ jobs:
           ls -la "$HOME/Library/Application Support/CarpeDiem" || true
           cat "$HOME/Library/Application Support/CarpeDiem/window.json" 2>/dev/null || true
           tail -n 40 "$HOME/Library/Application Support/CarpeDiem/"*.log 2>/dev/null || true
+
+  app:
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    steps:
+      - name: Get the project
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1, runs on Node.js 24
+      - name: The app as she installs it, from the Releases page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/app" && cd "$RUNNER_TEMP/app"
+          gh release download carpe-diem-mac -R "$GITHUB_REPOSITORY" -p Carpe-Diem-Mac.zip
+          ditto -x -k Carpe-Diem-Mac.zip . && ls -la
+      - name: It opens at the size kept, and again at the size it is left at?
+        run: |
+          APP=$(find "$RUNNER_TEMP/app" -maxdepth 3 -name "Carpe Diem.app" | head -n 1); echo "$APP"
+          xattr -cr "$APP"
+          defaults read "$APP/Contents/Info.plist" CFBundleShortVersionString || true
+          python3 -m pip install --quiet --break-system-packages pyobjc-framework-Quartz 2>/dev/null || python3 -m pip install --quiet pyobjc-framework-Quartz
+          python3 .github/mac-size/t_app_size.py "$APP"
+
