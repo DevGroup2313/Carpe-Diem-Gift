@@ -7,10 +7,16 @@ distributed copy carries a build marker.
 
 # Carpe Diem for Windows — standalone app
 
-**Build 1118, 28 December 2026.** The About panel in the app ends with
-"Build 1118 · 528171118".
+**Build 1119, 28 December 2026.** The About panel in the app ends with
+"Build 1119 · 528171119".
 
-## New in build 1118
+## New in build 1119
+
+Carpe Diem's introduction door now wears the app's own colours, type and top bar, by Day and by Night. At its heart the centre
+of the logo stands in 3D: the fleur-de-lis as a shelf of gilt bronze and blue enamel (all gold by Night) holding the logo's five
+leather-bound books, with its gilt rays behind. Point at a book and it slides up from the shelf.
+
+## Earlier, in build 1118
 
 On a large display Carpe Diem's page now reaches across the window beside its side bar, as Ingenium's pages do, and the seal
 behind Home spans the page, by Day and by Night. On a 16-inch screen and smaller nothing changes.
