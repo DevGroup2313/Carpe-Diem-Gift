@@ -22,6 +22,8 @@ on:
     paths-ignore:
       - 'Gift editions/**'
       - '.github/workflows/build-*-gifts.yml'
+      - '.github/mac-size/**'               # 28 December 2026: the window-size check, which makes no app
+      - '.github/workflows/check-mac-size.yml'
   workflow_dispatch:
 
 permissions:

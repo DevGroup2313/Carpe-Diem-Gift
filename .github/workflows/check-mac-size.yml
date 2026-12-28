@@ -1,0 +1,49 @@
+# CARPE DIEM  |  Copyright (c) 2026 Yannie D. Forest. All rights reserved.
+# NO LICENCE IS GRANTED. See LICENCE.txt.
+#
+# A check, not a build: does Carpe Diem's window open at the size it was left at? The owner's words (27 December 2026): Carpe Diem,
+# the Forge and Lakay do "not open to the same window size of the last closed window like the rest of my apps". The Mac program is run
+# from its source (.github/mac-size/t_mac_size.py): its window is given a size and closed, then opened again and measured. It runs only
+# when this file or the check itself changes; it makes no app and publishes nothing.
+name: Check that the window opens at the size it was left at
+on:
+  push:
+    paths:
+      - '.github/workflows/check-mac-size.yml'
+      - '.github/mac-size/**'
+permissions:
+  contents: read
+jobs:
+  size:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - name: Get the project
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1, runs on Node.js 24
+      - name: Python and the window component, as the app's own build takes them
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0, runs on Node.js 24
+        with:
+          python-version: '3.12'
+      - name: Install pywebview
+        run: |
+          sw_vers; system_profiler SPDisplaysDataType 2>/dev/null | grep -E "Resolution|Main Display" || true
+          python -m pip install --quiet --upgrade pip
+          python -m pip install --quiet pywebview==6.2.1
+      - name: The window is given a size and closed
+        run: python .github/mac-size/t_mac_size.py "$GITHUB_WORKSPACE/Mac project" set 1151 711
+      - name: It opens again, at that size?
+        run: python .github/mac-size/t_mac_size.py "$GITHUB_WORKSPACE/Mac project" check 1151 711
+      - name: Once more, closed after a second size
+        run: |
+          python .github/mac-size/t_mac_size.py "$GITHUB_WORKSPACE/Mac project" set 1307 803
+          python .github/mac-size/t_mac_size.py "$GITHUB_WORKSPACE/Mac project" check 1307 803
+      - name: What the program wrote down
+        if: always()
+        run: |
+          ls -la "$HOME/Library/Application Support/CarpeDiem" || true
+          cat "$HOME/Library/Application Support/CarpeDiem/window.json" 2>/dev/null || true
+          tail -n 40 "$HOME/Library/Application Support/CarpeDiem/"*.log 2>/dev/null || true
