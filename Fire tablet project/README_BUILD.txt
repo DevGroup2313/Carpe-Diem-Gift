@@ -8,9 +8,9 @@ distributed copy carries a build marker.
 CARPE DIEM FOR THE FIRE TABLET
 ==============================
 
-Build 1120, 29 December 2026. The About panel inside the app ends with
-"Build 1120 · 528171120".
-The app's own version is 1120 too; Android usually shows it on the
+Build 1121, 29 December 2026. The About panel inside the app ends with
+"Build 1121 · 528171121".
+The app's own version is 1121 too; Android usually shows it on the
 app's information page (on a Fire tablet: Settings, then Apps &
 Notifications).
 
@@ -22,7 +22,13 @@ whenever something in it can make use of a connection. It needs no app
 store, no account and no browser.
 
 
-NEW IN BUILD 1120
+NEW IN BUILD 1121
+  The Quiet Screen's sky is now a real photograph of fair-weather clouds, sharp and drifting slowly. By Night its clouds are lit
+  by the moon, pass in front of it and hide the stars behind them. In the Quiet Screen's panel, under Sky, Day sky lets you choose
+  Carpe Diem's own sky colours or the photograph's true colours.
+
+
+EARLIER, IN BUILD 1120
   Carpe Diem's introduction door is refined. Its top bar now sits on the door's own frame line, clear of the greeting, with its own
   Day and Night looks. The shapes of the day are cards of the app's light blue by Day and deep blue slate by Night. The books of
   the shelf now lift whole and true: the light moves on a rising book, and the shelf beneath it shows as it then looks, with no gaps.

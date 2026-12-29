@@ -7,11 +7,17 @@ distributed copy carries a build marker.
 
 # Carpe Diem for Mac
 
-**Build 1120, 29 December 2026.** The About panel in the app ends with
-"Build 1120 · 528171120". Finder's Get Info on the app shows
-version 1120.
+**Build 1121, 29 December 2026.** The About panel in the app ends with
+"Build 1121 · 528171121". Finder's Get Info on the app shows
+version 1121.
 
-## New in build 1120
+## New in build 1121
+
+The Quiet Screen's sky is now a real photograph of fair-weather clouds, sharp and drifting slowly. By Night its clouds are lit
+by the moon, pass in front of it and hide the stars behind them. In the Quiet Screen's panel, under Sky, Day sky lets you choose
+Carpe Diem's own sky colours or the photograph's true colours.
+
+## Earlier, in build 1120
 
 Carpe Diem's introduction door is refined. Its top bar now sits on the door's own frame line, clear of the greeting, with its own
 Day and Night looks. The shapes of the day are cards of the app's light blue by Day and deep blue slate by Night. The books of
