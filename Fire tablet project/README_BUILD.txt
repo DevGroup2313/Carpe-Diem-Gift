@@ -8,9 +8,9 @@ distributed copy carries a build marker.
 CARPE DIEM FOR THE FIRE TABLET
 ==============================
 
-Build 1119, 28 December 2026. The About panel inside the app ends with
-"Build 1119 · 528171119".
-The app's own version is 1119 too; Android usually shows it on the
+Build 1120, 29 December 2026. The About panel inside the app ends with
+"Build 1120 · 528171120".
+The app's own version is 1120 too; Android usually shows it on the
 app's information page (on a Fire tablet: Settings, then Apps &
 Notifications).
 
@@ -22,7 +22,13 @@ whenever something in it can make use of a connection. It needs no app
 store, no account and no browser.
 
 
-NEW IN BUILD 1119
+NEW IN BUILD 1120
+  Carpe Diem's introduction door is refined. Its top bar now sits on the door's own frame line, clear of the greeting, with its own
+  Day and Night looks. The shapes of the day are cards of the app's light blue by Day and deep blue slate by Night. The books of
+  the shelf now lift whole and true: the light moves on a rising book, and the shelf beneath it shows as it then looks, with no gaps.
+
+
+EARLIER, IN BUILD 1119
   Carpe Diem's introduction door now wears the app's own colours, type and top bar, by Day and by Night. At its heart the centre
   of the logo stands in 3D: the fleur-de-lis as a shelf of gilt bronze and blue enamel (all gold by Night) holding the logo's five
   leather-bound books, with its gilt rays behind. Point at a book and it slides up from the shelf.

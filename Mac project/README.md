@@ -7,11 +7,17 @@ distributed copy carries a build marker.
 
 # Carpe Diem for Mac
 
-**Build 1119, 28 December 2026.** The About panel in the app ends with
-"Build 1119 · 528171119". Finder's Get Info on the app shows
-version 1119.
+**Build 1120, 29 December 2026.** The About panel in the app ends with
+"Build 1120 · 528171120". Finder's Get Info on the app shows
+version 1120.
 
-## New in build 1119
+## New in build 1120
+
+Carpe Diem's introduction door is refined. Its top bar now sits on the door's own frame line, clear of the greeting, with its own
+Day and Night looks. The shapes of the day are cards of the app's light blue by Day and deep blue slate by Night. The books of
+the shelf now lift whole and true: the light moves on a rising book, and the shelf beneath it shows as it then looks, with no gaps.
+
+## Earlier, in build 1119
 
 Carpe Diem's introduction door now wears the app's own colours, type and top bar, by Day and by Night. At its heart the centre
 of the logo stands in 3D: the fleur-de-lis as a shelf of gilt bronze and blue enamel (all gold by Night) holding the logo's five
