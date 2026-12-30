@@ -7,11 +7,18 @@ distributed copy carries a build marker.
 
 # Carpe Diem for Mac
 
-**Build 1121, 29 December 2026.** The About panel in the app ends with
-"Build 1121 · 528171121". Finder's Get Info on the app shows
-version 1121.
+**Build 1122, 30 December 2026.** The About panel in the app ends with
+"Build 1122 · 528171122". Finder's Get Info on the app shows
+version 1122.
 
-## New in build 1121
+## New in build 1122
+
+Tabula no longer flashes a pale band at the foot of the page while you type: the page and the grey around it now keep their
+height from one key to the next. By Night, Tabula's status bar is dark, Imago's ribbon, tabs, boxes and dividers are dark with clear
+lettering, and Abacus's formula examples and sheet tabs are easy to read. Every word in the five rooms now reads clearly by Day
+and by Night, and a room opened in its own window keeps Night.
+
+## Earlier, in build 1121
 
 The Quiet Screen's sky is now a real photograph of fair-weather clouds, sharp and drifting slowly. By Night its clouds are lit
 by the moon, pass in front of it and hide the stars behind them. In the Quiet Screen's panel, under Sky, Day sky lets you choose
