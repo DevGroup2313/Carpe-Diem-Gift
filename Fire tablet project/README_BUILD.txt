@@ -8,9 +8,9 @@ distributed copy carries a build marker.
 CARPE DIEM FOR THE FIRE TABLET
 ==============================
 
-Build 1122, 30 December 2026. The About panel inside the app ends with
-"Build 1122 · 528171122".
-The app's own version is 1122 too; Android usually shows it on the
+Build 1123, 1 January 2027. The About panel inside the app ends with
+"Build 1123 · 528171123".
+The app's own version is 1123 too; Android usually shows it on the
 app's information page (on a Fire tablet: Settings, then Apps &
 Notifications).
 
@@ -22,7 +22,14 @@ whenever something in it can make use of a connection. It needs no app
 store, no account and no browser.
 
 
-NEW IN BUILD 1122
+NEW IN BUILD 1123
+  On the Quiet Screen, the elven valley's middle waterfall slants again, as it was first made, in its own place, and now has its
+  pair beside it, slanting the same way: each pours from the cliff's own edge and widens as it falls, behind the bridge, which stays
+  steady; two more falls stand further along the cliffs. The valley's houses are quieter too: by Night moonlit stone, their windows
+  lit low and amber, as lamps and candles; by Day old ivory stone.
+
+
+EARLIER, IN BUILD 1122
   Tabula no longer flashes a pale band at the foot of the page while you type: the page and the grey around it now keep their
   height from one key to the next. By Night, Tabula's status bar is dark, Imago's ribbon, tabs, boxes and dividers are dark with clear
   lettering, and Abacus's formula examples and sheet tabs are easy to read. Every word in the five rooms now reads clearly by Day
