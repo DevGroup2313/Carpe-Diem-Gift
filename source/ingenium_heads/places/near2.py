@@ -121,7 +121,7 @@ def plate(nm, z0, up=True):
     return C.lathe(nm, [(r, z0 + z) for r, z in pr] if up else [(r, z0 - z) for r, z in reversed(pr)], 192, gold_frame)
 plate("base", 0.0, True); plate("cap", 1.405, False); I.rope("rope", 0.510, 0.0155, gold_frame, z=0.019); I.rope("rope2", 0.510, 0.0155, gold_frame, z=1.405 - 0.019)
 def old_enamel():
-    m, nt, b = nmat("old_enamel"); tc = nt.nodes.new("ShaderNodeTexCoord"); n = nd(nt, "ShaderNodeTexNoise", Scale=38.0, Detail=5.0, Roughness=0.6); nt.links.new(tc.outputs["Object"], n.inputs["Vector"]); nt.links.new(mixc(nt, mrng(nt, n.outputs["Fac"], 0.40, 0.66, 0.0, 1.0), (0.060, 0.018, 0.150), (0.115, 0.045, 0.240)), b.inputs["Base Color"]); b.inputs["Roughness"].default_value = 0.24; b.inputs["Coat Weight"].default_value = 0.8; b.inputs["Coat Roughness"].default_value = 0.10; return m
+    m, nt, b = nmat("old_enamel"); tc = nt.nodes.new("ShaderNodeTexCoord"); n = nd(nt, "ShaderNodeTexNoise", Scale=38.0, Detail=5.0, Roughness=0.6); nt.links.new(tc.outputs["Object"], n.inputs["Vector"]); nt.links.new(mixc(nt, mrng(nt, n.outputs["Fac"], 0.40, 0.66, 0.0, 1.0), (0.052, 0.020, 0.098), (0.094, 0.042, 0.158)), b.inputs["Base Color"]); b.inputs["Roughness"].default_value = 0.24; b.inputs["Coat Weight"].default_value = 0.8; b.inputs["Coat Roughness"].default_value = 0.10; return m
 EN = old_enamel(); C.torus("band", 0.489, 0.0095, EN, loc=(0, 0, 0.046), major=192, minor=16); C.torus("band2", 0.489, 0.0095, EN, loc=(0, 0, 1.405 - 0.046), major=192, minor=16)
 for nm, zc, sg in (("collar", 0.084, 1), ("collar2", 1.321, -1)):
     q = [(0.100, 0), (0.160, 0), (0.160, 0.010), (0.148, 0.016), (0.143, 0.024), (0.143, 0.040), (0.150, 0.046), (0.146, 0.054), (0.130, 0.058), (0.100, 0.058)]; C.lathe(nm, [(r, zc + sg * z) for r, z in (q if sg > 0 else q[::-1])], 128, gold_frame)
@@ -260,7 +260,7 @@ if PASS == "day":
     tc = wn.nodes.new("ShaderNodeTexCoord"); mp = wn.nodes.new("ShaderNodeMapping"); mp.inputs["Rotation"].default_value = (0, 0, -math.radians(324.6 - 90.0)); wn.links.new(tc.outputs["Generated"], mp.inputs["Vector"]); tx = wn.nodes.new("ShaderNodeTexEnvironment"); tx.image = bpy.data.images.load(S + "dl_hdri/radkow_4k.hdr"); wn.links.new(mp.outputs[0], tx.inputs["Vector"]); wn.links.new(tx.outputs["Color"], bg.inputs[0]); bg.inputs[1].default_value = 1.0
 else:
     bg.inputs[0].default_value = (0, 0, 0, 1)
-    for (p, e, sz) in (((-3.4, -2.3, 1.75), 46.0, 0.22), ((3.1, -2.9, 2.0), 15.0, 0.25)):
+    for (p, e, sz) in (((-2.7, -1.9, 0.85), 34.0, 0.17), ((-2.3, 3.4, 1.5), 16.0, 0.45)):
         l = bpy.data.lights.new("fire", "AREA"); l.shape = "DISK"; l.size = sz * 2; l.energy = e; l.color = (1.0, 0.56, 0.24); o = bpy.data.objects.new("fire", l); s.collection.objects.link(o); o.location = p; o.rotation_euler = (Vector((0, 0, 0.6)) - Vector(p)).to_track_quat("-Z", "Y").to_euler()
 X0, X1, TH = -0.3140, 0.4614, 0.27732; cam = bpy.data.cameras.new("cam"); cam.clip_start = 0.05; cam.clip_end = 400; co = bpy.data.objects.new("cam", cam); s.collection.objects.link(co); s.camera = co; co.location = (-0.295, -3.898, 1.108); co.rotation_euler = (math.radians(90 - 2.7), 0, 0)
 cam.sensor_fit = "HORIZONTAL"; cam.angle = 2 * math.atan((X1 - X0) / 2); cam.shift_x = ((X0 + X1) / 2) / (X1 - X0); W_, H_ = int(round(657 * KRES)), int(round(470 * KRES)); s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = W_, H_, 100
@@ -296,8 +296,14 @@ BX = [max(0, HB[0] - 6), max(0, HB[1] - 6), min(W_, HB[2] + 6), min(H_, HB[3] + 
 def turned(names, a): T_ = STEP(a); [setattr(s.objects[n], "matrix_world", T_ @ M0[n]) for n in names]; bpy.context.view_layer.update()
 if mode == "test": sand_at(float(os.environ.get("F", "0.45"))); bpy.context.view_layer.update(); M0 = {o.name: o.matrix_world.copy() for o in s.objects}; turned(WHEEL + [n for n in ("sandt", "sandb") if n in s.objects], math.radians(float(os.environ.get("TURN", "0")))); shot("test", None if os.environ.get("WHOLE", "1") == "1" else BX)
 elif mode == "slab": hide(HOUR); shot("slab")
-elif mode == "base": shot("base")
-elif mode == "rest": unseen(NEAR); shot("rest", BX)
+elif mode == "base": unseen(WHEEL); shot("base")
+elif mode == "rest": unseen(NEAR + STAND); shot("t00", BX)
+elif mode == "front":                                           # all that stands before the wheel: the cradle's near wall, a leaf or two
+    em = flat_white()
+    for n in NEAR + STAND: s.objects[n].data.materials.clear(); s.objects[n].data.materials.append(em)
+    for n in WHEEL: s.objects[n].is_holdout = True
+    for n in PL: s.objects[n].hide_render = True
+    quick(); shot("front")
 elif mode in ("states", "full"):
     unseen(NEAR)
     for n in HOUR:
@@ -311,7 +317,7 @@ elif mode in ("states", "full"):
             f = i / (N - 1); zf, za = sand_at(f); up = lambda z: px(UP_((0, 0, z)))[1]; meta["states"].append({"f": round(f, 4), "apex": up(za) if za else meta["floor"][1], "top": up(max(zf, ZNT)) if zf else meta["neck_top"][1]})
             if F_ <= i <= T_0: shot("s%02d_%s" % (i, SANDCOL), GB)
 elif mode == "turn":
-    unseen(NEAR); bpy.context.view_layer.update(); M0 = {n: s.objects[n].matrix_world.copy() for n in WHEEL}
+    unseen(NEAR + STAND); bpy.context.view_layer.update(); M0 = {n: s.objects[n].matrix_world.copy() for n in WHEEL}
     for i in range(N):
         if F_ <= i <= T_0 and i: turned(WHEEL, math.pi * i / N); shot("t%02d" % i, BX)
 elif mode in ("mask", "metal"):
