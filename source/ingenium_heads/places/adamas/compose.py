@@ -1,0 +1,6 @@
+import sys, os, numpy as np
+from PIL import Image
+S = '/tmp/claude-0/-home-user-Carpe-Diem-Gift/f64f15f9-a17b-5c43-ba45-c59f8db15518/scratchpad/vreal/'; EX = float(os.environ.get('AEX', '0.95'))
+def grade(c, EX=EX, SAT=1.12): c = np.maximum(c, 0) * EX; g = c @ np.array([0.2126, 0.7152, 0.0722], np.float32); c = np.maximum(g[..., None] + (c - g[..., None]) * SAT, 0) * np.array([1.0, 1.0, 1.02], np.float32); o = np.clip(c * (1 + c / 8.0) / (1 + c), 0, 1) ** (1 / 2.2); return np.clip(o + 0.22 * (o - 0.52) * (1 - np.abs(2 * o - 1)), 0, 1)
+if __name__ == '__main__':
+    pl = np.load(S + 'adamas/plate_r.npy').astype(np.float32); t = np.load(S + sys.argv[1]).astype(np.float32); x0, x1, y0, y1 = [int(v) for v in os.environ.get('BOX', '1180,1800,440,880').split(',')]; t = t[:y1 - y0, :x1 - x0]; a = np.clip(t[..., 3:], 0, 1); al = a[..., 0] > .95; print('building median', np.median(t[..., :3][al], 0).round(3), 'snow near', np.median(pl[800:900, 1100:1250].reshape(-1, 3), 0).round(3)); bg = grade(pl); o = grade(t[..., :3] / np.maximum(a, 1e-3)) * a + bg[y0:y1, x0:x1] * (1 - a); bg[y0:y1, x0:x1] = o; im = Image.fromarray((bg * 255).astype(np.uint8)); W = Image.new('RGB', (1127, 1010)); W.paste(im.resize((1127, 470), Image.LANCZOS), (0, 0)); W.paste(im.crop((1100, 430, 1860, 795)).resize((1121, 538), Image.LANCZOS), (3, 474)); W.save(S + '.three.jpg', quality=90)

@@ -1,0 +1,12 @@
+// cap2.js OUTDIR pg sel vis frames gap look : a head's own instrument in motion, alone, its surroundings clear (for a preview)
+const pw = require('playwright'), fs = require('fs'); const [OUT, pg, sel, vis, n, gap, look] = process.argv.slice(2);
+(async () => {
+  const b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.25 }); ctx.setDefaultNavigationTimeout(240000); const p = await ctx.newPage(); fs.mkdirSync(OUT, { recursive: true });
+  await p.goto('http://127.0.0.1:8193/ingenium.html'); await p.waitForFunction(() => window.__ingReady === true, null, { timeout: 240000, polling: 250 }); await p.waitForTimeout(800);
+  await p.evaluate((look) => { const k = document.getElementById('introEnter'); if (k) k.click(); try { tourEnd(); } catch (e) {} try { state.theme = look; applyTheme(); } catch (e) {} }, look); await p.waitForTimeout(500);
+  await p.evaluate((pg) => { try { tourEnd(); } catch (e) {} go(pg); window.scrollTo(0, 0); }, pg); await p.mouse.move(700, 860, { steps: 2 }); await p.waitForTimeout(4500); await p.evaluate(() => { try { tourEnd(); } catch (e) {} });
+  const r = await p.evaluate(([sel, vis]) => { const h = document.querySelector(sel); for (let e = h; e; e = e.parentElement) { e.style.setProperty('background', 'none', 'important'); e.style.setProperty('box-shadow', 'none', 'important'); e.style.setProperty('border-color', 'transparent', 'important'); } const st = document.createElement('style'); st.textContent = 'html,body{background:transparent!important}body *{visibility:hidden!important}body *::before,body *::after{visibility:hidden!important;background:none!important}' + vis.split(',').map((v) => sel + ' ' + v + ',' + sel + ' ' + v + ' *').join(',') + '{visibility:visible!important}'; document.head.appendChild(st); const B = h.getBoundingClientRect(); return [B.left, B.top, B.width, B.height]; }, [sel, vis]);
+  await p.mouse.move(r[0] + r[2] * 0.735, r[1] + r[3] * 0.97, { steps: 3 }); await p.waitForTimeout(600);
+  for (let i = 0; i < +n; i++) { await p.screenshot({ path: OUT + '/' + look + '_' + String(i).padStart(2, '0') + '.png', omitBackground: true, clip: { x: r[0], y: r[1], width: r[2], height: r[3] } }); await p.mouse.move(r[0] + r[2] * (0.735 + 0.002 * (i % 2)), r[1] + r[3] * 0.97); await p.waitForTimeout(+gap); }
+  console.log(pg, look, r.map(Math.round).join()); await b.close();
+})();

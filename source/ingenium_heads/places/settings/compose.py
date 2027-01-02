@@ -1,0 +1,6 @@
+import sys, os, numpy as np
+from PIL import Image
+S = '/tmp/claude-0/-home-user-Carpe-Diem-Gift/f64f15f9-a17b-5c43-ba45-c59f8db15518/scratchpad/vreal/'; W, H = 2818, 1176; EX = float(os.environ.get('SEX', '1.9'))
+def grade(c, EX=EX, SAT=1.14): c = np.maximum(c, 0) * EX; g = c @ np.array([0.2126, 0.7152, 0.0722], np.float32); c = np.maximum(g[..., None] + (c - g[..., None]) * SAT, 0) * np.array([1.02, 1.0, 0.98], np.float32); o = np.clip(c * (1 + c / 9.0) / (1 + c), 0, 1) ** (1 / 2.2); return np.clip(o + 0.12 * (o - 0.45) * (1 - np.abs(2 * o - 1)), 0, 1)
+if __name__ == '__main__':
+    bg = grade(np.load(S + 'settings/plate_r.npy').astype(np.float32)); t = np.load(S + sys.argv[1]).astype(np.float32); x0, x1, y0, y1 = [int(v) for v in os.environ.get('BOX', '640,1510,370,880').split(',')]; t = t[:y1 - y0, :x1 - x0]; a = np.clip(t[..., 3:], 0, 1); o = grade(t[..., :3] / np.maximum(a, 1e-3) * np.array([1.62, 1.55, 1.40]) * 1.0) * a + bg[y0:y1, x0:x1] * (1 - a); bg[y0:y1, x0:x1] = o; im = Image.fromarray((bg * 255).astype(np.uint8)); im.save(S + 'settings/comp.png'); im.resize((1127, 470), Image.LANCZOS).save(S + 'settings/.comp.jpg', quality=90); im.crop((800, 400, 1760, 960)).save(S + 'settings/.z.jpg', quality=90)

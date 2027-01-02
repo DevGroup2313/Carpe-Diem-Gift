@@ -1,0 +1,6 @@
+"""film.py WHO DIR FRAME : one picture of the app's own instrument by Day and one by Night, cut to what shows, for a preview"""
+import base64, io, json, sys
+from PIL import Image
+V = '/tmp/claude-0/-home-user-Carpe-Diem-Gift/f64f15f9-a17b-5c43-ba45-c59f8db15518/scratchpad/vreal/heads/'; who, d, n = sys.argv[1], sys.argv[2], sys.argv[3]; I = {l: Image.open(V + d + '/%s_%s.png' % (l, n)).convert('RGBA') for l in ('day', 'night')}; W = I['day'].width; k = W / 1127; bs = [I[l].split()[3].point(lambda v: 255 if v > 6 else 0).getbbox() for l in I]; b = [min(x[0] for x in bs), min(x[1] for x in bs), max(x[2] for x in bs), max(x[3] for x in bs)]
+def enc(im): o = io.BytesIO(); im.crop(b).save(o, 'WEBP', quality=int(sys.argv[4]) if len(sys.argv) > 4 else 86, method=6, alpha_quality=92); return 'data:image/webp;base64,' + base64.b64encode(o.getvalue()).decode()
+F = {'box': [round(b[0] / k, 1), round(b[1] / k, 1), round((b[2] - b[0]) / k, 1), round((b[3] - b[1]) / k, 1)], 'w': b[2] - b[0], 'h': b[3] - b[1], 'fps': 1, 'day': [enc(I['day'])], 'night': [enc(I['night'])]}; json.dump(F, open(V + 'film_%s.json' % who, 'w')); print(F['box'], F['w'], F['h'], [len(F[l][0]) // 1024 for l in ('day', 'night')], 'KB')
